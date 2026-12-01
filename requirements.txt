@@ -1,0 +1,11 @@
+streamlit>=1.30
+numpy
+pandas
+scipy
+scikit-learn==1.7.1
+opencv-python
+pillow
+plotly
+matplotlib
+torch
+ultralytics
