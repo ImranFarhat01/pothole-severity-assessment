@@ -1,7 +1,7 @@
 # EPICS DSN3099 — Master Project Technical Report
 **Project Title**: Vision-Inertial 3D Pothole Detection, Multimodal Bathymetric Profiling, and Rural Road Safety Engine  
 **Course Code**: DSN3099 — Engineering Projects in Community Service (EPICS)  
-**System Designation**: ROADAUDIT.AI // 3D Pothole Fusion Engine  
+**System Designation**: CAVIS (Cavity Assessment via Vision, Inertial and Segmentation)
 **Repository**: [DSNEPICS_Pothole_Detection](https://github.com/HimanshuMahajan2111/DSNEPICS_Pothole_Detection.git)  
 **Primary Standard**: Indian Roads Congress (IRC:82-2015) & ASTM D6433  
 
@@ -11,7 +11,7 @@
 
 Rural road networks represent over 70% of India's road infrastructure under initiatives such as the Pradhan Mantri Gram Sadak Yojana (PMGSY). However, rural roads suffer from accelerated bituminous deterioration, severe moisture-induced stripping, and unmonitored structural pothole formation. Conventional road inspection techniques—relying on manual visual surveys, walking rods, or expensive laser profiler vehicles (costing ₹50 Lakhs to ₹2 Crores)—are logistically and financially unviable for routine rural maintenance.
 
-This project introduces **ROADAUDIT.AI**, an edge-deployable, multi-modal vision-inertial pothole detection, 3D bathymetric profiling, and structural audit system. By fusing low-cost monocular road camera imagery with vehicle-mounted inertial measurement unit (IMU) telemetry through a calibrated 2-DOF Quarter-Car dynamic suspension model and deep learning networks, the system achieves:
+This project introduces **CAVIS** (Cavity Assessment via Vision, Inertial and Segmentation), an edge-deployable, multi-modal vision-inertial pothole detection, 3D bathymetric profiling, and structural audit system. By fusing low-cost monocular road camera imagery with vehicle-mounted inertial measurement unit (IMU) telemetry through a calibrated 2-DOF Quarter-Car dynamic suspension model and deep learning networks, the system achieves:
 1. **Real-time Spatial Detection**: 91.10% classification accuracy and robust cavity localization across diverse Indian road conditions.
 2. **Sub-Centimeter Depth Regression**: $\text{MAE} = 0.1758\text{ cm}$ and $R^2 = 0.9576$ on holdout test benchmarks.
 3. **Photorealistic 3D Bathymetry**: Physically realistic asphalt shear-cliff fracture modeling, aggregate roughness synthesis, and CAD `.PLY` point cloud generation.
@@ -76,7 +76,7 @@ Existing approaches suffer from fundamental limitations:
 - **Laser Profiling (LiDAR / ROMDAS)**: Prohibitively expensive capital expenditure ($>\$50,000$) requiring specialized vehicles that cannot navigate narrow village tracks.
 
 ### 1.3 Proposed EPICS Solution
-ROADAUDIT.AI bridges this gap by cross-calibrating visual features with vehicular vertical dynamic responses through physical principles. A bump detected optically is confirmed dynamically by the chassis shock wave; conversely, an accelerometer spike is spatially grounded by camera bounding boxes.
+CAVIS bridges this gap by cross-calibrating visual features with vehicular vertical dynamic responses through physical principles. A bump detected optically is confirmed dynamically by the chassis shock wave; conversely, an accelerometer spike is spatially grounded by camera bounding boxes.
 
 ---
 
@@ -374,7 +374,7 @@ The system outputs directly align with the maintenance mandates of the **Pradhan
 
 ## 12. Conclusion
 
-The EPICS DSN3099 **ROADAUDIT.AI** project delivers an operational, mathematically grounded, and community-relevant rural road safety system. By coupling computer vision with physical vehicle dynamics and civil engineering standards (IRC:82), it replaces subjective visual inspections with objective, sub-centimeter 3D bathymetry and automated repair logistics. The codebase, model weights, datasets, interactive dashboard, and CAD export engines are 100% functional, documented, and synchronized to the GitHub repository.
+The EPICS DSN3099 **CAVIS** project delivers an operational, mathematically grounded, and community-relevant rural road safety system. By coupling computer vision with physical vehicle dynamics and civil engineering standards (IRC:82), it replaces subjective visual inspections with objective, sub-centimeter 3D bathymetry and automated repair logistics. The codebase, model weights, datasets, interactive dashboard, and CAD export engines are 100% functional, documented, and synchronized to the GitHub repository.
 
 ---
 *Report compiled autonomously by Antigravity AI for EPICS DSN3099 Project Review.*

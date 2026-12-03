@@ -1,6 +1,6 @@
 """
 =============================================================================
-SKEUOBRUTALISM ROADAUDIT AI — MASTER MULTI-MODAL RECON CONSOLE
+SKEUOBRUTALISM CAVIS — MASTER MULTI-MODAL RECON CONSOLE
 =============================================================================
 Features:
   - Main Panel Drag-and-Drop Image & IMU Uploader (No Taskbar Upload)
@@ -48,7 +48,7 @@ from unified_pipeline import UnifiedPotholePipeline
 
 # Page Setup
 st.set_page_config(
-    page_title="ROADAUDIT AI // 3D CAVITY FUSION ENGINE",
+    page_title="CAVIS | Cavity Assessment via Vision, Inertial and Segmentation",
     page_icon="🕳️",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -91,7 +91,7 @@ st.markdown("""
                 </span>
                 <span class="screw"></span>
             </div>
-            <h1 class="brand-title">ROADAUDIT AI // 3D CAVITY FUSION ENGINE</h1>
+            <h1 class="brand-title">CAVIS | Cavity Assessment via Vision, Inertial and Segmentation</h1>
             <div class="brand-subtitle">► PHOTOREALISTIC 3D BATHYMETRY • ASPHALT SHEAR PROFILES • QUARTER-CAR IMU • CAD POINT CLOUDS</div>
         </div>
         <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
