@@ -190,14 +190,14 @@ with st.container(border=True):
                     st.warning(f"Using synthetic vehicle suspension model: {e}")
         else:
             # Fallback benchmark frame if no file uploaded yet
-            bench_imgs = sorted(glob.glob(str(DATA_DIR / "pothole_detector_dataset" / "images" / "test" / "*.jpg")))
+            bench_imgs = (sorted(glob.glob(str(DATA_DIR / "pothole_detector_dataset" / "images" / "test" / "*.jpg"))) or sorted(glob.glob(str(APP_DIR / "samples" / "*.jpg"))))
             if bench_imgs:
                 target_img_path = bench_imgs[1] # India_000173.jpg with 4 distinct potholes
                 file_key = f"default_{Path(target_img_path).name}"
             st.info("👆 Upload your own road image above or select a benchmark scene. (Currently previewing benchmark frame below)")
             
     else: # Pre-indexed benchmark
-        bench_imgs = sorted(glob.glob(str(DATA_DIR / "pothole_detector_dataset" / "images" / "test" / "*.jpg")))
+        bench_imgs = (sorted(glob.glob(str(DATA_DIR / "pothole_detector_dataset" / "images" / "test" / "*.jpg"))) or sorted(glob.glob(str(APP_DIR / "samples" / "*.jpg"))))
         if not bench_imgs:
             bench_imgs = sorted(glob.glob(str(DATA_DIR / "dashcam_data" / "**" / "*.jpg"), recursive=True))
         
