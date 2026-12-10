@@ -17,10 +17,14 @@ Developed as part of the EPICS project at VIT Bhopal.
 ## Results (held-out test set, 427 samples)
 | Metric | Value |
 |---|---|
-| Severity tier accuracy | 91.10% |
-| Balanced accuracy | 93.84% |
+| Severity tier accuracy | 89.46% |
+| Balanced accuracy | 92.72% |
 | Depth MAE | 0.1758 cm |
 | Depth R² | 0.9639 |
+
+> **Important note.** These numbers come from a benchmark in which the depth label is the formula-derived depth prior (a function of bounding-box width and slenderness), and the sensor and colour-segmentation features are simulated from that depth plus random noise (`multimodal_fusion_pipeline/scripts/02_build_fusion_dataset.py`). They show how well the model recovers the prior from its own noisy copies. They are **not** a measured accuracy on real potholes, because no dataset with an image and a matching sensor trace for the same pothole was available. Results are deterministic (fixed seed 42): re-running scripts 02, 03 and 04 gives the same values.
+>
+> The only result computed on real recorded data is vibration-only pothole detection (leave-one-trip-out ROC-AUC 0.89), reported in the research paper.
 
 Full evaluation: `multimodal_fusion_pipeline/reports/multimodal_fusion_evaluation_report.json`
 
