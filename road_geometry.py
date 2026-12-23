@@ -1,0 +1,92 @@
+"""
+Flat-ground camera geometry shared by every pipeline in this repository.
+
+A forward-facing camera at height H above a flat road sees a road point at
+distance Z in the image row
+
+    y = y_h + f_v * H / Z          so          Z = f_v * H / (y - y_h)
+
+where y and the horizon y_h are fractions of the image HEIGHT and f_v is the
+focal length as a fraction of the image HEIGHT. The horizontal field of view
+gives the focal length as a fraction of the image WIDTH, f_n, so
+f_v = f_n * image_width / image_height. The two are equal only for a square
+image.
+
+The camera height, horizon and field of view are assumed values, not a
+calibration of a particular camera. Sizes scale directly with camera height.
+
+The depth returned here is a prior estimated from the box shape. It has not
+been checked against a measured pothole depth.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+H_CAM = 1.25          # Assumed camera height above the road (m)
+Y_HORIZON = 0.45      # Assumed horizon row, as a fraction of image height
+FOV_H_RAD = 1.2217    # Assumed horizontal field of view (70 degrees)
+F_NORM = 0.5 / np.tan(FOV_H_RAD / 2.0)   # Focal length / image width, ~0.714
+
+HORIZON_MARGIN = 0.02   # Rows closer to the horizon than this are unusable
+MAX_RANGE_M = 15.0      # Beyond this, one pixel covers too much road
+
+TIER_1_MAX_CM = 3.2
+TIER_2_MAX_CM = 6.5
+
+
+@dataclass(frozen=True)
+class BoxGeometry:
+    distance_m: float      # Ground distance to the near edge of the box
+    width_m: float
+    length_m: float        # Along the road, near edge to far edge
+    reliable: bool         # False when the far edge is at or beyond MAX_RANGE_M
+
+
+def vertical_focal(img_w, img_h):
+    """Focal length as a fraction of image height."""
+    return F_NORM * float(img_w) / float(img_h)
+
+
+def ground_distance(y, img_w, img_h):
+    """Distance in metres to the road at image row y (fraction of height)."""
+    if y <= Y_HORIZON:
+        return float("inf")
+    return vertical_focal(img_w, img_h) * H_CAM / (y - Y_HORIZON)
+
+
+def box_geometry(norm_cy, norm_w, norm_h, img_w, img_h):
+    """
+    Size of a road patch from its normalised bounding box.
+
+    Returns None when the bottom of the box is at or above the horizon, because
+    such a box cannot lie on the road.
+    """
+    y_bottom = norm_cy + norm_h / 2.0
+    y_top = norm_cy - norm_h / 2.0
+    if y_bottom <= Y_HORIZON + HORIZON_MARGIN:
+        return None
+
+    near = ground_distance(y_bottom, img_w, img_h)
+    far = ground_distance(y_top, img_w, img_h)
+    reliable = far < MAX_RANGE_M
+    if not reliable:
+        far = max(MAX_RANGE_M, near)
+
+    width = norm_w * near / F_NORM
+    return BoxGeometry(float(near), float(width), float(far - near), bool(reliable))
+
+
+def depth_prior_cm(width_m, length_m):
+    """Depth in cm estimated from width and slenderness. Not a measurement."""
+    slenderness = width_m / max(length_m, 1e-6)
+    depth = 3.2 * np.sqrt(width_m) * slenderness ** 0.2
+    return float(np.clip(depth, 1.2, 12.0))
+
+
+def severity_tier(depth_cm):
+    if depth_cm < TIER_1_MAX_CM:
+        return 1
+    if depth_cm <= TIER_2_MAX_CM:
+        return 2
+    return 3
