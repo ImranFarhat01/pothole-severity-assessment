@@ -83,7 +83,7 @@ def road_plane(points):
     return fit_plane(near, tolerance=0.03)[0]
 
 
-def measure_hole(points, pixels, box):
+def measure_hole(points, pixels, box, range_m=RANGE_M):
     """
     Measure the hole inside a pixel box against the flat road around it.
 
@@ -92,7 +92,7 @@ def measure_hole(points, pixels, box):
     x0, y0, x1, y1 = box
     pad_x, pad_y = 0.5 * (x1 - x0), 0.5 * (y1 - y0)
     u, v = pixels[:, 0], pixels[:, 1]
-    in_range = (points[:, 2] > RANGE_M[0]) & (points[:, 2] < RANGE_M[1])
+    in_range = (points[:, 2] > range_m[0]) & (points[:, 2] < range_m[1])
     inside = in_range & (u >= x0) & (u <= x1) & (v >= y0) & (v <= y1)
     around = in_range & ~inside & (u >= x0 - pad_x) & (u <= x1 + pad_x) & (v >= y0 - pad_y) & (v <= y1 + pad_y)
     if inside.sum() < MIN_POINTS or around.sum() < MIN_POINTS:

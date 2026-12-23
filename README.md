@@ -21,7 +21,9 @@ Developed as part of the EPICS project at VIT Bhopal.
 | Pothole detection from vibration | 1,561 real windows, 5 trips, leave one trip out | ROC-AUC 0.888, precision 0.46, recall 0.62, F1 0.52 |
 | Pothole detection from images (YOLOv8s) | 153 test images, IoU 0.35, confidence 0.15 | Precision 0.60, recall 0.55, F1 0.57 |
 | Same detector, validation set | Validation split | mAP50 0.544 |
-| Depth and severity | None | Not measured |
+| Distance formula, with the camera measured | 2,793 car photos with laser scans (RSRD, China) | Typical error 4.7%, or 1.4% with a tilt correction |
+| Depth formula, given the true size | 8 clear potholes with laser depth (RSRD) | Error 0.94 cm, no better than a plain guess (0.86 cm) |
+| Depth and severity from the app's photo alone | None | Not measured |
 
 Notes:
 - The vibration result is not just a speed effect: speed alone scores 0.666, and comparing only windows driven within 1 m/s of each other still gives 0.868. Adding speed to vibration does not help.
@@ -38,7 +40,7 @@ python vibration_detection/robustness_checks.py
 python -m pytest tests
 ```
 
-To check the distance and depth formulas against laser scans, follow [depth_validation/README.md](depth_validation/README.md). It needs a separate download of about 2 GB.
+The checks of the distance and depth formulas, with their limits and downloads, are in [depth_validation/README.md](depth_validation/README.md).
 
 ## Quick Start
 ```bash
