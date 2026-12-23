@@ -70,6 +70,7 @@ The large model is optional: use `--model large` in the same two commands. It is
 - RDD2022 does not say that images without a pothole label are free of potholes. Some false alarms may be real, unlabelled potholes. `test_false_alarms_rdd.jpg` shows the strongest ones.
 - The look-alike check can miss the same place seen from a very different angle.
 - Many Indian Roads images are close-ups, so its scores are reported separately from RDD2022.
+- About 31% of the Indian Roads files named `PotHoles` have no pothole box. They are left out of training and testing, because the name and the label disagree.
 - Precision depends on how many images contain potholes. About 20% of the RDD2022 test images do.
 - The old detector's training list is lost, so it probably trained on some of the new test images. Its row in the results is likely too high and is not a fair comparison.
 

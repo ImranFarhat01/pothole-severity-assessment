@@ -61,6 +61,16 @@ def test_pothole_class_found_from_file_names():
     assert guess_pothole_class({k: [(0, box)] for k in labels})[0] is None
 
 
+def test_pothole_class_found_with_the_mixed_labels_of_the_real_data():
+    box, labels = [.5, .5, .1, .1], {}
+    shares = {"PotHoles_": (.122, .692, .265), "SB__": (.985, .015, 0), "UnPavedRoad__": (.061, .232, .718)}
+    for family, share in shares.items():
+        for i in range(1000):
+            rows = [(c, box) for c in range(3) if (i + 311 * c) % 1000 < share[c] * 1000]
+            labels[f"{family}{i}.jpg"] = rows
+    assert guess_pothole_class(labels)[0] == 1
+
+
 def test_committed_split_is_what_the_script_makes():
     with open(ROOT / "splits" / "split_v1.csv", newline="") as f:
         rows = [(r["source"], r["image"], r["split"]) for r in csv.DictReader(f)]

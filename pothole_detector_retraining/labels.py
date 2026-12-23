@@ -82,7 +82,8 @@ def guess_pothole_class(labels):
     """Find the Indian Roads class id that means pothole.
 
     The dataset has no class list, so compare file names with labels: the right
-    id is in nearly all PotHoles_* files and nearly no speed bump files.
+    id is in most PotHoles_* files and nearly no speed bump files. In the real data
+    class 1 is in 69% of PotHoles_* files and 1.5% of bump files.
     Returns (class id or None, table of shares for the report).
     """
     ids = sorted({c for rows in labels.values() for c, _ in rows})
@@ -93,5 +94,5 @@ def guess_pothole_class(labels):
             files = [rows for n, rows in labels.items() if ir_kind(n) == kind and rows]
             hits = sum(any(k == c for k, _ in rows) for rows in files)
             table[c][kind] = round(hits / len(files), 3) if files else 0.0
-    good = [c for c in ids if table[c]["pothole"] >= 0.8 and table[c]["bump"] <= 0.2]
+    good = [c for c in ids if table[c]["pothole"] >= 0.5 and table[c]["bump"] <= 0.2]
     return (good[0] if len(good) == 1 else None), table
