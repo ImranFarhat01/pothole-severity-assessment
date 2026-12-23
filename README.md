@@ -34,6 +34,8 @@ python vibration_detection/leave_one_trip_out.py
 python -m pytest tests
 ```
 
+To check the distance and depth formulas against laser scans, follow [depth_validation/README.md](depth_validation/README.md). It needs a separate download of about 2 GB.
+
 ## Quick Start
 ```bash
 # Run the interactive Streamlit dashboard

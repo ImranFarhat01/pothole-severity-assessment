@@ -36,6 +36,17 @@ TIER_2_MAX_CM = 6.5
 
 
 @dataclass(frozen=True)
+class Camera:
+    """Camera setup. The defaults are the assumed values above."""
+    height_m: float = H_CAM
+    horizon: float = Y_HORIZON     # Fraction of image height
+    focal_norm: float = F_NORM     # Focal length / image width
+
+
+DEFAULT_CAMERA = Camera()
+
+
+@dataclass(frozen=True)
 class BoxGeometry:
     distance_m: float      # Ground distance to the near edge of the box
     width_m: float
@@ -43,19 +54,19 @@ class BoxGeometry:
     reliable: bool         # False when the far edge is at or beyond MAX_RANGE_M
 
 
-def vertical_focal(img_w, img_h):
+def vertical_focal(img_w, img_h, camera=DEFAULT_CAMERA):
     """Focal length as a fraction of image height."""
-    return F_NORM * float(img_w) / float(img_h)
+    return camera.focal_norm * float(img_w) / float(img_h)
 
 
-def ground_distance(y, img_w, img_h):
+def ground_distance(y, img_w, img_h, camera=DEFAULT_CAMERA):
     """Distance in metres to the road at image row y (fraction of height)."""
-    if y <= Y_HORIZON:
+    if y <= camera.horizon:
         return float("inf")
-    return vertical_focal(img_w, img_h) * H_CAM / (y - Y_HORIZON)
+    return vertical_focal(img_w, img_h, camera) * camera.height_m / (y - camera.horizon)
 
 
-def box_geometry(norm_cy, norm_w, norm_h, img_w, img_h):
+def box_geometry(norm_cy, norm_w, norm_h, img_w, img_h, camera=DEFAULT_CAMERA):
     """
     Size of a road patch from its normalised bounding box.
 
@@ -64,16 +75,16 @@ def box_geometry(norm_cy, norm_w, norm_h, img_w, img_h):
     """
     y_bottom = norm_cy + norm_h / 2.0
     y_top = norm_cy - norm_h / 2.0
-    if y_bottom <= Y_HORIZON + HORIZON_MARGIN:
+    if y_bottom <= camera.horizon + HORIZON_MARGIN:
         return None
 
-    near = ground_distance(y_bottom, img_w, img_h)
-    far = ground_distance(y_top, img_w, img_h)
+    near = ground_distance(y_bottom, img_w, img_h, camera)
+    far = ground_distance(y_top, img_w, img_h, camera)
     reliable = far < MAX_RANGE_M
     if not reliable:
         far = max(MAX_RANGE_M, near)
 
-    width = norm_w * near / F_NORM
+    width = norm_w * near / camera.focal_norm
     return BoxGeometry(float(near), float(width), float(far - near), bool(reliable))
 
 
