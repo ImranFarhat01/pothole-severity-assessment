@@ -2,6 +2,7 @@
 
   python run.py check                     GPU and software check
   python run.py prepare --data "B:\\..."   build the training folder
+  python run.py time --model small        measure speed and memory in a few minutes
   python run.py train --model small       train (repeat with --model large)
   python run.py choose                    pick model and threshold on validation images
   python run.py test                      score the locked choice on the test images, once
@@ -22,8 +23,10 @@ OLD_MODEL = REPO / "pothole_detection_pipeline" / "checkpoints" / "best_pothole_
 OLD_THRESHOLD = 0.15
 
 # small matches the old detector's size, so the comparison shows what better data does.
-MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16),
-          "large": dict(weights="yolo11m.pt", imgsz=736, batch=8)}
+# batch is for GPUs with 7 GB or more, batch_4gb for smaller ones. Gradients are summed
+# to about 64 images per update either way, so the two train alike.
+MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8),
+          "large": dict(weights="yolo11m.pt", imgsz=640, batch=8, batch_4gb=4)}
 
 
 def device():
@@ -59,6 +62,62 @@ def cmd_prepare(a):
     prepare(a.data, DATASET, RESULTS, device(), a.ir_class)
 
 
+def settings(a):
+    """Model settings with a batch size that fits this GPU."""
+    import torch
+    cfg = dict(MODELS[a.model])
+    small_batch = cfg.pop("batch_4gb")
+    if torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory < 7e9:
+        cfg["batch"] = small_batch
+    if a.batch:
+        cfg["batch"] = a.batch
+    return cfg
+
+
+class Measured(Exception):
+    pass
+
+
+def cmd_time(a):
+    """Train for a few batches, then report speed and memory. Leaves the real run untouched."""
+    import tempfile
+    import time
+    import torch
+    from ultralytics import YOLO
+    if not (DATASET / "manifest.json").exists():
+        raise SystemExit("Run the prepare step first.")
+    cfg = settings(a)
+    skip, count, marks = 15, 75, []
+
+    def tick(trainer):
+        marks.append(time.time())
+        if len(marks) == skip + count:
+            raise Measured(trainer.batch_size)
+
+    model = YOLO(cfg.pop("weights"))
+    model.add_callback("on_train_batch_end", tick)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        try:
+            model.train(data=str(DATASET / "data.yaml"), device=device(), epochs=a.epochs, seed=0, plots=False,
+                        workers=a.workers, project=tmp, name="time", **cfg)
+        except Measured as m:
+            batch = m.args[0]
+        else:
+            raise SystemExit("Too few images to measure.")
+    speed = count * batch / (marks[-1] - marks[skip - 1])
+    n = {s: sum(m["split"] == s for m in json.loads((DATASET / "manifest.json").read_text())) for s in ("train", "val")}
+    # Validation has no backward pass; count each of its images as half a training image.
+    epoch = (n["train"] + n["val"] / 2) / speed
+    print(f"\nModel {a.model}, batch {batch}, {speed:.1f} images per second")
+    print(f"About {epoch / 60:.1f} minutes per epoch, so up to {epoch * a.epochs / 3600:.1f} hours for {a.epochs} epochs.")
+    print("It stops earlier if 20 epochs pass without improvement.")
+    if torch.cuda.is_available():
+        used, total = torch.cuda.max_memory_reserved() / 1e9, torch.cuda.get_device_properties(0).total_memory / 1e9
+        print(f"GPU memory: {used:.1f} of {total:.1f} GB")
+        if used > 0.9 * total:
+            print(f"That is too close to the limit. Add --batch {max(1, batch // 2)} to both time and train.")
+
+
 def cmd_train(a):
     from ultralytics import YOLO
     if not (DATASET / "manifest.json").exists():
@@ -66,9 +125,7 @@ def cmd_train(a):
     if (RESULTS / "final_test.json").exists():
         raise SystemExit("The test has already been used. Ask Claude before training again, "
                          "because tuning after seeing test results makes them unreliable.")
-    cfg = dict(MODELS[a.model])
-    if a.batch:
-        cfg["batch"] = a.batch
+    cfg = settings(a)
     last = RUNS / a.model / "weights" / "last.pt"
     if (RUNS / a.model / "FINISHED").exists():
         raise SystemExit(f"{a.model} is already trained. Delete {RUNS / a.model} to train it again.")
@@ -218,11 +275,12 @@ def main():
     q = s.add_parser("prepare")
     q.add_argument("--data", required=True, help="the folder that holds dashcam_data")
     q.add_argument("--ir-class", type=int, help="Indian Roads pothole class, only if prepare asks for it")
-    q = s.add_parser("train")
-    q.add_argument("--model", choices=MODELS, required=True)
-    q.add_argument("--epochs", type=int, default=80)
-    q.add_argument("--batch", type=int, help="use a smaller number if the GPU runs out of memory")
-    q.add_argument("--workers", type=int, default=4)
+    for name in ("time", "train"):
+        q = s.add_parser(name)
+        q.add_argument("--model", choices=MODELS, required=True)
+        q.add_argument("--epochs", type=int, default=80)
+        q.add_argument("--batch", type=int, help="use a smaller number if the GPU runs out of memory")
+        q.add_argument("--workers", type=int, default=2, help="use 0 if Windows reports a paging file error")
     s.add_parser("choose")
     s.add_parser("test")
     a = p.parse_args()

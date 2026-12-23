@@ -31,16 +31,20 @@ Your original files are only read, never changed. When it finishes, open these p
 
 If something looks wrong, stop here. It is easy to fix now and hard to fix later.
 
-**3. Train**
+**3. Measure, then train**
 
 ```powershell
+.\.venv-train\Scripts\python run.py time --model small
 .\.venv-train\Scripts\python run.py train --model small
-.\.venv-train\Scripts\python run.py train --model large
 ```
 
-If training stops for any reason, run the same line again and it continues. If the GPU runs out of memory, delete that model's folder in `runs\` and add `--batch 8` (small) or `--batch 4` (large).
+`time` takes a few minutes. It prints how long training will take on your laptop and how much GPU memory it uses. The batch size is set for your GPU automatically, including 4 GB ones.
 
-The small model should take about 2 hours, going by the old training log on an RTX 4060 laptop. The large one takes several times longer, so run it overnight. It is optional.
+You can stop training at any time with Ctrl+C. Run the same `train` line again and it continues from the last finished epoch.
+
+If you see a "paging file" error, add `--workers 0`. If the GPU runs out of memory, delete `runs\small` and add `--batch 4`.
+
+The large model is optional: use `--model large` in the same two commands. It is much slower, so check its `time` result first.
 
 **4. Choose, then test**
 
