@@ -26,7 +26,9 @@ OLD_THRESHOLD = 0.15
 # batch is for GPUs with 7 GB or more, batch_4gb for smaller ones. Gradients are summed
 # to about 64 images per update either way, so the two train alike.
 MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8),
-          "large": dict(weights="yolo11m.pt", imgsz=640, batch=8, batch_4gb=4)}
+          "large": dict(weights="yolo11m.pt", imgsz=640, batch=8, batch_4gb=4),
+          # Never sees Indian Roads, so it can be tested on that whole dataset.
+          "rdd-only": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8)}
 
 
 def device():
@@ -74,6 +76,17 @@ def settings(a):
     return cfg
 
 
+def data_file(model):
+    """The training list for this model. rdd-only leaves the Indian Roads photos out."""
+    if model != "rdd-only":
+        return str(DATASET / "data.yaml")
+    names = [m["image"] for m in items("train", "rdd")]
+    (DATASET / "train_rdd.txt").write_text("".join(f"./{n}\n" for n in names))
+    path = DATASET / "data_rdd.yaml"
+    path.write_text((DATASET / "data.yaml").read_text().replace("train: images/train", "train: train_rdd.txt"))
+    return str(path)
+
+
 class Measured(Exception):
     pass
 
@@ -98,14 +111,14 @@ def cmd_time(a):
     model.add_callback("on_train_batch_end", tick)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         try:
-            model.train(data=str(DATASET / "data.yaml"), device=device(), epochs=a.epochs, seed=0, plots=False,
+            model.train(data=data_file(a.model), device=device(), epochs=a.epochs, seed=0, plots=False,
                         workers=a.workers, project=tmp, name="time", **cfg)
         except Measured as m:
             batch = m.args[0]
         else:
             raise SystemExit("Too few images to measure.")
     speed = count * batch / (marks[-1] - marks[skip - 1])
-    n = {s: sum(m["split"] == s for m in json.loads((DATASET / "manifest.json").read_text())) for s in ("train", "val")}
+    n = {s: len(items(s, "rdd")) + (len(items(s, "ir")) if a.model != "rdd-only" else 0) for s in ("train", "val")}
     # Validation has no backward pass; count each of its images as half a training image.
     epoch = (n["train"] + n["val"] / 2) / speed
     print(f"\nModel {a.model}, batch {batch}, {speed:.1f} images per second")
@@ -139,7 +152,7 @@ def cmd_train(a):
             print("That run had already reached its last epoch.")
     else:
         YOLO(cfg.pop("weights")).train(
-            data=str(DATASET / "data.yaml"), device=device(), epochs=a.epochs, patience=20, seed=0,
+            data=data_file(a.model), device=device(), epochs=a.epochs, patience=20, seed=0,
             deterministic=True, workers=a.workers, project=str(RUNS), name=a.model, exist_ok=True,
             cos_lr=True, close_mosaic=10, plots=True, **cfg)
     (RUNS / a.model / "FINISHED").touch()
@@ -206,20 +219,26 @@ def cmd_test(a):
         raise SystemExit(f"The test was already run. The results are in {final}")
     choice = json.loads((RESULTS / "choice.json").read_text())
     c = choice["candidates"][choice["chosen"]]
-    weights = HERE / c["weights"]
-    if sha(weights) != c["sha256"]:
-        raise SystemExit("The model file changed after it was chosen. Run choose again.")
     report = dict(model=choice["chosen"], sha256=c["sha256"], thresholds=c["thresholds"],
                   threshold_source="chosen on RDD2022 validation images", when=datetime.now().isoformat("T", "minutes"))
     sheets = {}
-    for source in ("rdd", "ir"):
-        todo = items("test", source)
+    # Indian Roads bursts could not be separated cleanly, so its own test part is not used.
+    # The rdd-only model has seen none of that dataset, which makes all of it a fair test.
+    jobs = [("rdd", c, items("test", "rdd"))]
+    if "rdd-only" in choice["candidates"]:
+        jobs.append(("ir", choice["candidates"]["rdd-only"], items("train", "ir") + items("test", "ir")))
+    else:
+        raise SystemExit("Train the rdd-only model and run choose again first. It is needed for the Indian Roads test.")
+    for source, c, todo in jobs:
+        weights = HERE / c["weights"]
+        if sha(weights) != c["sha256"]:
+            raise SystemExit("A model file changed after choose. Run choose again.")
         pred = predict(weights, todo, c["imgsz"])
         paths = [DATASET / m["image"] for m in todo]
         for im, g in zip(pred, related(paths, embed(paths, "yolov8s.pt", device()))):
             im["cluster"] = g
         th = c["thresholds"]["balanced"]
-        report[source] = dict(balanced=M.evaluate(pred, th), low_alarm=M.evaluate(pred, c["thresholds"]["low_alarm"]),
+        report[source] = dict(model=choice["chosen"] if source == "rdd" else "rdd-only", threshold=th, balanced=M.evaluate(pred, th), low_alarm=M.evaluate(pred, c["thresholds"]["low_alarm"]),
                               ap50_95=M.ap50_95(pred), false_alarms=M.false_alarms_by_kind(pred, th),
                               recall_by_size=M.recall_by_size(pred, th))
         report[source]["independent_places"] = len({im["cluster"] for im in pred})
@@ -236,7 +255,7 @@ def cmd_test(a):
 
     red, green = (0, 0, 255), (0, 200, 0)
     for source, pred in sheets.items():
-        th = report["thresholds"]["balanced"]
+        th = report[source]["threshold"]
 
         def tile(im):
             both = [(im["truth"], green), (im["pred"][im["conf"] >= th], red)]
@@ -257,7 +276,8 @@ def write_summary(r):
     names = dict(precision="Precision", recall="Recall", f1="F1", ap="AP50", image_accuracy="Image accuracy",
                  image_balanced_accuracy="Image balanced accuracy", image_recall="Pothole images caught",
                  false_alarm_rate="False alarm rate on pothole-free images")
-    cols = [("New, RDD2022 India", r["rdd"]["balanced"]), ("New, Indian Roads", r["ir"]["balanced"])]
+    cols = [(f"{r['rdd']['model']} model, RDD2022 India test", r["rdd"]["balanced"]),
+            ("rdd-only model, Indian Roads (unseen dataset)", r["ir"]["balanced"])]
     if "old_model_on_rdd" in r:
         cols.append(("Old, RDD2022 India (likely too high)", r["old_model_on_rdd"]["at_its_own_threshold"]))
 
@@ -265,7 +285,8 @@ def write_summary(r):
         return "n/a" if m[k] is None else f"{m[k]:.3f} ({m['ci95'][k][0]:.3f} to {m['ci95'][k][1]:.3f})"
 
     lines = [f"# Test results: {r['model']} model", "",
-             f"Threshold {r['thresholds']['balanced']}, {r['threshold_source']}. Boxes match at IoU 0.5. "
+             f"Thresholds {r['rdd']['threshold']} (RDD2022) and {r['ir']['threshold']} (Indian Roads), "
+             f"{r['threshold_source']}. Boxes match at IoU 0.5. "
              "Brackets are 95% bootstrap intervals.", "",
              "| Metric | " + " | ".join(n for n, _ in cols) + " |", "|---" * (len(cols) + 1) + "|"]
     lines += [f"| {label} | " + " | ".join(cell(m, k) for _, m in cols) + " |" for k, label in names.items()]

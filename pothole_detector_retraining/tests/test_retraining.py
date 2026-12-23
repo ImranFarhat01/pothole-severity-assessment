@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import random
 import sys
 from collections import Counter
@@ -16,7 +17,7 @@ from lookalikes import describe, same_place  # noqa: E402
 from make_split import make_split  # noqa: E402
 from metrics import average_precision, choose_thresholds, evaluate, match  # noqa: E402
 from places import SHARES, choose_groups, deal, related, split_by_place  # noqa: E402
-from prepare import has_overlay  # noqa: E402
+from prepare import SPLIT_FILE, has_overlay  # noqa: E402
 
 SAMPLES = sorted((ROOT.parent / "streamlit_app" / "samples").glob("*.jpg"))
 
@@ -150,3 +151,14 @@ def test_drawn_label_box_is_found(tmp_path):
     cv2.rectangle(img, (0, 0), (int(.165 * w), int(.12 * h)), (255, 255, 255), -1)
     cv2.imwrite(str(tmp_path / "o.jpg"), img)
     assert has_overlay(tmp_path / "o.jpg") and not any(map(has_overlay, SAMPLES))
+
+
+def test_locked_split_keeps_every_place_in_one_split():
+    with open(SPLIT_FILE, newline="") as f:
+        rows = list(csv.DictReader(f))
+    places = {}
+    for r in rows:
+        if r["split"] != "unused":
+            places.setdefault(r["place"], set()).add(r["split"])
+    assert all(len(s) == 1 for s in places.values())
+    assert hashlib.sha256(SPLIT_FILE.read_bytes()).hexdigest().startswith("56094afa02b59cce")

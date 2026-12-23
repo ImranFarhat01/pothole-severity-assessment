@@ -28,9 +28,8 @@ This takes roughly 15 to 25 minutes. Your original files are only read, never ch
 
 - `check_labels_rdd.jpg` and `check_labels_ir.jpg`: the green boxes should be on potholes.
 - `check_places.jpg`: each A and B pair should show the same place.
-- `check_overlays.jpg`: images left out because another program's label is drawn on them.
 
-The split is saved in `splits\split_v2.csv`. Keep that file: running `prepare` again reuses it.
+The split is fixed in `splits\split_v2_locked.csv`, so `prepare` always gives the same data.
 
 **3. Measure, then train**
 
@@ -44,6 +43,12 @@ The split is saved in `splits\split_v2.csv`. Keep that file: running `prepare` a
 You can stop training at any time with Ctrl+C. Run the same `train` line again and it continues from the last finished epoch.
 
 If you see a "paging file" error, add `--workers 0`. If the GPU runs out of memory, delete `runs\small` and add `--batch 4`.
+
+Then train the comparison model, which uses only RDD2022. The Indian Roads test needs it:
+
+```powershell
+.\.venv-train\Scripts\python run.py train --model rdd-only
+```
 
 The large model is optional: use `--model large` in the same two commands. It is much slower, so check its `time` result first.
 
@@ -61,7 +66,8 @@ The large model is optional: use `--model large` in the same two commands. It is
 | Risk | What is done |
 |---|---|
 | Test set picked to look good | The rules for the split are in `places.py`. They were fixed before any training and before any test score was seen |
-| Same pothole in train and test | Photos of the same place are grouped, and each group goes to one split: 70% train, 10% validation, 20% test for RDD2022, and 80% train, 20% test for Indian Roads. Any training photo that still matches a held-out photo is left out |
+| Same pothole in train and test | Photos of the same place are grouped, and each group goes to one split: 70% train, 10% validation, 20% test for RDD2022. Any training photo that still matches a held-out photo is left out |
+| Indian Roads repeats | Its bursts could not be separated cleanly: 28 of 31 `PotHoles` test photos had a neighbouring number in training. That test part is not used. Instead, a model trained only on RDD2022 is tested on Indian Roads as an unseen dataset |
 | Threshold tuned on the test set | The model and confidence threshold are chosen on RDD2022 validation images only |
 | No pothole-free images | All RDD2022 test images are used, including those with no pothole label, so the false alarm rate is measured |
 | Small test set | Every score has a 95% bootstrap interval, resampled by place, because photos of one place are not independent |
@@ -71,8 +77,8 @@ The large model is optional: use `--model large` in the same two commands. It is
 - RDD2022 does not say that images without a pothole label are free of potholes. Some false alarms may be real, unlabelled potholes. `test_false_alarms_rdd.jpg` shows the strongest ones.
 - Places with very many photos always go to training, so the test set has shorter stretches of road.
 - The look-alike check can miss the same place seen from a very different angle.
-- Many Indian Roads images are close-ups, so its scores are reported separately from RDD2022.
-- Indian Roads labels are noisy. These are left out: `PotHoles` files with no pothole box (about 31%), the `frame` files, which are saved output of another detector with its boxes drawn on, and photos where one box covers nearly the whole picture.
+- Many Indian Roads images are close-ups of the road surface, unlike the dashcam views in RDD2022, so expect lower scores there. They show how well the detector carries over to a different kind of photo.
+- Indian Roads labels are noisy. These are left out: `PotHoles` files with no pothole box (about 31%), the `frame` files, which are saved output of another detector with its boxes drawn on, photos where one box covers nearly the whole picture, and 23 ordinary bump and unpaved photos that an automatic check for drawn labels removed by mistake.
 - Precision depends on how many images contain potholes. About 20% of the RDD2022 test images do.
 - The old detector's training list is lost, so it probably trained on some of the new test images. Its row in the results is likely too high and is not a fair comparison.
 

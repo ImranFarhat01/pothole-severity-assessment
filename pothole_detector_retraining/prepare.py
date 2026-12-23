@@ -16,7 +16,7 @@ from places import split_by_place
 
 HERE = Path(__file__).parent
 FILE_LIST = HERE / "splits" / "split_v1.csv"  # version 1, now used only as the list of files
-SPLIT_FILE = HERE / "splits" / "split_v2.csv"
+SPLIT_FILE = HERE / "splits" / "split_v2_locked.csv"  # the split all results use
 
 
 def collect(data_root, ir_class=None):
@@ -75,7 +75,12 @@ def collect(data_root, ir_class=None):
 
 
 def has_overlay(path):
-    """True if a white label box (such as "FPS: 4.79") is drawn in the top left corner."""
+    """Meant to find a white label box (such as "FPS: 4.79") in the top left corner.
+
+    On the real data it was wrong: the 15 of its 23 hits that were viewed are ordinary bump
+    and unpaved road photos with a bright sky. It stays because the locked split was made
+    with it, and leaving out those 23 photos does no harm.
+    """
     img = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
     white = (cv2.resize(img, (200, 200)).min(axis=2) > 225)
     inside, right, below = white[2:20, 2:28], white[2:20, 38:48], white[30:40, 2:28]
