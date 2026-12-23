@@ -1,19 +1,17 @@
 """
 =============================================================================
-SKEUOBRUTALISM CAVIS — MASTER MULTI-MODAL RECON CONSOLE
+CAVIS — POTHOLE DETECTION AND SIZE CONSOLE
 =============================================================================
 Features:
   - Main Panel Drag-and-Drop Image & IMU Uploader (No Taskbar Upload)
   - 100% Softcoded Dynamic Paths (Zero Hardcoded Drive Letters)
-  - Realistic 3D Bathymetry: Asphalt Bed, Shear-Cliff Fracture Rim, Aggregate Roughness
-  - Multi-Style 3D Rendering: Real Asphalt Texture, LiDAR Depth, True-Color 3D Point Cloud
-  - 2D Longitudinal & Transverse Engineering Cross-Section Elevation Profiles
-  - N-Pothole Multi-View: Individual 3D Models & Simultaneous All-N Gallery
-  - 1-Click CAD Point Cloud (.PLY), 6-Panel Dashboard (.PNG), and Manifest (.JSON) Exports
+  - Distance, width and length from the camera settings
+  - Summary picture (.PNG) and report (.JSON) exports
+
+Depth and severity are not shown, because they cannot be told from one photo.
 =============================================================================
 """
 
-import os
 import sys
 import json
 import glob
@@ -24,8 +22,6 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import plotly.graph_objects as go
-from scipy.ndimage import gaussian_filter
-from PIL import Image
 
 # ── 100% SOFTCODED PROJECT PATHS ──
 APP_DIR = Path(__file__).resolve().parent
@@ -90,18 +86,16 @@ st.markdown("""
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span class="screw"></span>
                 <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 900; letter-spacing: 1px; color: #0d0d0d;">
-                    SYSTEM HARDWARE // CUDA ENGINE • PHOTOREALISTIC 3D CAVITY BATHYMETRY
+                    POTHOLE DETECTION AND SIZE FROM ROAD PHOTOS
                 </span>
                 <span class="screw"></span>
             </div>
             <h1 class="brand-title">CAVIS | Cavity Assessment via Vision, Inertial and Segmentation</h1>
-            <div class="brand-subtitle">► PHOTOREALISTIC 3D BATHYMETRY • ASPHALT SHEAR PROFILES • QUARTER-CAR IMU • CAD POINT CLOUDS</div>
+            <div class="brand-subtitle">► DETECTION • WIDTH AND LENGTH • SHOCK WAVEFORMS</div>
         </div>
         <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <span class="tactical-badge badge-yellow"><span class="badge-led" style="background:#0d0d0d;"></span> SIZE-BASED ESTIMATE</span>
+            <span class="tactical-badge badge-yellow"><span class="badge-led" style="background:#0d0d0d;"></span> SIZE ESTIMATE</span>
             <span class="tactical-badge badge-green"><span class="badge-led" style="background:#00e676;"></span> RESEARCH PROTOTYPE</span>
-            <span class="tactical-badge badge-cyan"><span class="badge-led" style="background:#00f0ff;"></span> REAL ASPHALT 3D</span>
-            <span class="tactical-badge badge-orange"><span class="badge-led" style="background:#ff6b35;"></span> CAD (.PLY)</span>
         </div>
     </div>
 </div>
@@ -149,16 +143,10 @@ camera = Camera(camera_height, focal_norm=0.5 / np.tan(np.radians(camera_fov) / 
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("#### ⚡ SENSOR TELEMETRIC TUNING")
-st.sidebar.caption("Used only for the demonstration waveform in tab 4. These sliders do not change detection, size or depth.")
+st.sidebar.caption("Used only for the demonstration waveform in tab 4. These sliders do not change detection or size.")
 speed_kmh = st.sidebar.slider("VEHICLE SPEED (KM/H)", min_value=10.0, max_value=85.0, value=42.0, step=1.0)
 speed_mps = speed_kmh / 3.6
 shock_g = st.sidebar.slider("DYNAMIC SHOCK AMPLITUDE (g)", min_value=0.20, max_value=2.50, value=0.95, step=0.05)
-
-st.sidebar.markdown("---")
-st.sidebar.markdown("#### 🧊 3D BATHYMETRY RENDERING")
-mesh_res = st.sidebar.slider("3D MESH DENSITY (GRID)", min_value=30, max_value=80, value=50, step=5)
-roughness_weight = st.sidebar.slider("AGGREGATE STONE ROUGHNESS", min_value=0.10, max_value=0.70, value=0.35, step=0.05)
-color_palette = st.sidebar.selectbox("LIDAR COLORSCALE", ["Turbo", "Inferno", "Magma", "Viridis", "Plasma"], index=0)
 
 # ── MAIN SCREEN: INPUT SOURCE & IMAGE SELECTION (DIRECT ON MAIN PANEL) ──
 with st.container(border=True):
@@ -194,7 +182,7 @@ with st.container(border=True):
             user_imu = st.file_uploader(
                 "OPTIONAL: SENSOR CSV (ACCELEROMETER Z)",
                 type=["csv"],
-                help="Upload CSV with accelerometer readings, or use synthetic quarter-car dynamics."
+                help="Upload CSV with accelerometer readings, or leave empty to see a demonstration waveform."
             )
             
         if user_img is not None:
@@ -212,7 +200,7 @@ with st.container(border=True):
                         st.session_state.sensor_acc_z = df_imu[z_col[0]].values[:40]
                         st.success(f"Custom IMU Telemetry Loaded: {len(st.session_state.sensor_acc_z)} samples")
                 except Exception as e:
-                    st.warning(f"Using synthetic vehicle suspension model: {e}")
+                    st.warning(f"The file could not be read, so a demonstration waveform is used: {e}")
         else:
             # Fallback benchmark frame if no file uploaded yet
             bench_imgs = (sorted(glob.glob(str(DATA_DIR / "pothole_detector_dataset" / "images" / "test" / "*.jpg"))) or sorted(glob.glob(str(APP_DIR / "samples" / "*.jpg"))))
@@ -260,7 +248,7 @@ with col_bar2:
     force_run = st.button("🚀 EXECUTE FULL MULTIMODAL AUDIT", width="stretch")
 
 if (needs_execution or force_run) and target_img_path and Path(target_img_path).exists():
-    with st.spinner("Analyzing Cavity Morphology, Color Segmentation, and Sensor Inversion..."):
+    with st.spinner("Looking for potholes and working out their size..."):
         audit_res = pipeline.run_scene_inference(
             target_img_path,
             sensor_acc_z=acc_z,
@@ -286,62 +274,17 @@ if (needs_execution or force_run) and target_img_path and Path(target_img_path).
 potholes = st.session_state.potholes_data
 num_potholes = len(potholes)
 
-# ── HELPER: BUILD REALISTIC 3D ASPHALT BATHYMETRY & CROSS-SECTIONS ──
-def compute_realistic_3d_bathymetry(crop_padded, padded_mask, fused_depth_cm, phys_w_pad_cm, phys_l_pad_cm, grid_n=50, crevice_shading=0.35):
-    """
-    Computes true realistic physical 3D bathymetry of an asphalt road cavity:
-    1. Surrounding Road Bed: Z = 0.0 cm (level road pavement with subtle micro-roughness).
-    2. Fracture Rim: Steep asphalt wearing course shear cliff (abrupt 45% depth drop at crack perimeter).
-    3. Cavity Bedrock: Irregular broken stone floor modulated by real camera aggregate texture and fissures.
-    4. Metric coordinate scaling in cm.
-    """
-    mask_res = cv2.resize(padded_mask, (grid_n, grid_n), interpolation=cv2.INTER_NEAREST)
-    gray_res = cv2.resize(cv2.cvtColor(crop_padded, cv2.COLOR_BGR2GRAY), (grid_n, grid_n)).astype(np.float32)
-    rgb_res = cv2.resize(cv2.cvtColor(crop_padded, cv2.COLOR_BGR2RGB), (grid_n, grid_n))
-    
-    # High-pass aggregate stone texture from camera image
-    blur_gray = cv2.GaussianBlur(gray_res, (7, 7), 0)
-    texture_hp = (gray_res - blur_gray) / 255.0
-    rock_roughness = (1.0 - (gray_res / 255.0)) * 0.4 + texture_hp * 0.6
-    
-    # Distance transform from exact cavity fracture perimeter
-    dist_map = cv2.distanceTransform(mask_res, cv2.DIST_L2, 5)
-    max_dist = np.max(dist_map)
-    dist_norm = dist_map / (max_dist + 1e-6) if max_dist > 0 else np.zeros_like(dist_map, dtype=np.float32)
-    
-    # Realistic asphalt shear failure:
-    # 45% depth drop immediately at the fracture edge (asphalt wearing course shear cliff)
-    # then gradual descending to maximum crater depth with aggregate roughness
-    cliff_drop = np.where(dist_norm > 0, 0.45 + 0.55 * (dist_norm ** 0.40), 0.0)
-    
-    cavity_depth = fused_depth_cm * cliff_drop * (1.0 + crevice_shading * rock_roughness)
-    cavity_depth[mask_res == 0] = 0.0 # Flat road datum
-    cavity_depth = np.clip(cavity_depth, 0.0, fused_depth_cm * 1.30)
-    
-    # Subtle road pavement micro-texture outside cavity (+- 0.05 cm)
-    road_noise = (gaussian_filter(np.random.normal(0, 0.03, (grid_n, grid_n)), sigma=1.0)).astype(np.float32)
-    road_noise[mask_res > 0] = 0.0
-    
-    Z_surface = -cavity_depth + road_noise
-    
-    # Metric grid coordinates in cm
-    x_cm = np.linspace(-phys_w_pad_cm / 2.0, phys_w_pad_cm / 2.0, grid_n)
-    y_cm = np.linspace(-phys_l_pad_cm / 2.0, phys_l_pad_cm / 2.0, grid_n)
-    X_grid, Y_grid = np.meshgrid(x_cm, y_cm)
-    
-    return X_grid, Y_grid, Z_surface, rgb_res, gray_res, mask_res, x_cm, y_cm
-
 # ── MASTER TAB NAVIGATION ──
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🛰️ [1] FULL SCENE & 6-PANEL AUDIT",
-    "🧊 [2] ALL N POTHOLES 3D BATHYMETRY & CAD",
+    "🛰️ [1] FULL SCENE & SUMMARY",
+    "📏 [2] ALL POTHOLES",
     "🎨 [3] MULTI-SPECTRAL SEGMENTATION",
     "📈 [4] SENSOR KINEMATICS & DYNAMICS",
-    "📋 [5] AUDIT MANIFEST & BENCHMARKS"
+    "📋 [5] REPORT"
 ])
 
 # ─────────────────────────────────────────────────────────────────────────────
-# TAB 1: FULL SCENE & 6-PANEL AUDIT DASHBOARD
+# TAB 1: FULL SCENE & SUMMARY
 # ─────────────────────────────────────────────────────────────────────────────
 with tab1:
     if num_potholes > 0:
@@ -364,12 +307,12 @@ with tab1:
             st.warning("The detector found no pothole in this image. The result below is only the largest dark area, which may be a shadow or a patch.")
         if not camera_is_real:
             st.warning("The camera settings have not been confirmed, so distance, width and length are only guesses. Set the camera height, tilt and lens in the sidebar.")
-        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Depth is a rough guess from the size. If there is water in the hole, its bottom is hidden, so treat the depth as unknown.")
+        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Depth and severity cannot be told from one photo, and water can hide a deep hole. Measure the depth on site.")
         
         # Horizontal Multi-Pothole Selector
         if num_potholes > 1:
             pothole_options = [
-                f"🕳️ Pothole #{p['pothole_id']} | Depth: {p['est_depth_cm']:.1f} cm | {p['severity']['tier_label'].split(':')[1].strip()}"
+                f"🕳️ Pothole #{p['pothole_id']} | {p['dimensions']['width_cm']:.0f} x {p['dimensions']['length_cm']:.0f} cm"
                 for p in potholes
             ]
             sel_str = st.radio("SELECT POTHOLE TO INSPECT IN DETAIL", pothole_options, horizontal=True)
@@ -408,11 +351,11 @@ with tab1:
 
         # 4 Tactical Digital Readout Tiles for selected pothole
         if not cur_pothole.get("geometry_reliable", True):
-            st.warning("This box reaches too close to the horizon to be sized. Treat its length, volume and depth as unknown.")
-        d_cm = cur_pothole["est_depth_cm"]
+            st.warning("This box reaches too close to the horizon to be sized. Treat its length as unknown.")
         w_cm = cur_pothole["dimensions"]["width_cm"]
-        t_code = cur_pothole["severity"]["tier_code"]
-        t_label = cur_pothole["severity"]["tier_label"]
+        l_cm = cur_pothole["dimensions"]["length_cm"]
+        length_tile = f'{l_cm:.0f}<span class="unit-tag">CM</span>' if cur_pothole.get("geometry_reliable", True) else "UNKNOWN"
+        size_note = "ESTIMATE" if camera_is_real else "GUESS, CAMERA NOT CONFIRMED"
         ptp_shock = cur_pothole["sensor_telemetry"]["sen_acc_ptp"]
         confidence = cur_pothole.get("confidence")
         weak_detection = confidence is None or confidence < WEAK_CONFIDENCE
@@ -423,15 +366,15 @@ with tab1:
         with k1:
             st.markdown(f"""
             <div class="telemetry-tile">
-                <div class="telemetry-label">ESTIMATED DEPTH (NOT MEASURED)</div>
-                <div class="telemetry-value glow-orange">{d_cm:.2f}<span class="unit-tag">CM</span></div>
+                <div class="telemetry-label">WIDTH ({size_note})</div>
+                <div class="telemetry-value glow-orange">{w_cm:.0f}<span class="unit-tag">CM</span></div>
             </div>
             """, unsafe_allow_html=True)
         with k2:
             st.markdown(f"""
             <div class="telemetry-tile">
-                <div class="telemetry-label">SURFACE CAVITY WIDTH</div>
-                <div class="telemetry-value glow-cyan">{w_cm:.1f}<span class="unit-tag">CM</span></div>
+                <div class="telemetry-label">LENGTH ALONG THE ROAD ({size_note})</div>
+                <div class="telemetry-value glow-cyan">{length_tile}</div>
             </div>
             """, unsafe_allow_html=True)
         with k3:
@@ -449,60 +392,37 @@ with tab1:
             </div>
             """, unsafe_allow_html=True)
             
-        # Size class from the estimated depth
-        alert_class = f"tier-alert-{t_code}"
         action_text = "CHECK THE PHOTO FIRST, THIS MAY NOT BE A POTHOLE" if weak_detection else "INSPECT AND MEASURE ON SITE"
         st.markdown(f"""
-        <div class="tier-alert-callout {alert_class}">
+        <div class="tier-alert-callout tier-alert-2">
             <div style="font-size: 2.2rem; line-height: 1;">⚠️</div>
             <div>
                 <div style="font-size: 1.25rem; font-weight: 900; text-transform: uppercase; color: #050505;">
-                    ESTIMATED CLASS // {t_label.upper()} — POTHOLE #{cur_pothole['pothole_id']}
+                    POTHOLE #{cur_pothole['pothole_id']} // DEPTH AND SEVERITY NOT KNOWN
                 </div>
                 <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 800; color: #0d0d0d; margin-top: 4px;">
                     • SUGGESTED ACTION : <b>{action_text}</b><br>
-                    • Repair quantities and safe driving speeds are not shown, because they need a measured depth.
+                    • Severity, repair quantities and safe driving speeds are not shown, because they need a measured depth.
                 </div>
             </div>
         </div>
         """, unsafe_allow_html=True)
 
-        # ── IRC:82-2015 DEPTH CLASS ──
-        # Clause 7.5.3.4: small up to 25 mm, medium 25 to 50 mm, large above 50 mm
-        if d_cm > 5.0:
-            irc_tag, irc_class = "LARGE // ABOVE 50 MM", "constraint-status-breach"
-        elif d_cm > 2.5:
-            irc_tag, irc_class = "MEDIUM // 25 TO 50 MM", "constraint-status-warning"
-        else:
-            irc_tag, irc_class = "SMALL // UP TO 25 MM", "constraint-status-safe"
-        st.markdown(f"""
-        <div class="constraint-card">
-            <div class="constraint-card-header">
-                <span class="constraint-title">🏛️ IRC:82-2015 DEPTH CLASS, IF THE ESTIMATE IS RIGHT</span>
-                <span class="{irc_class}">{irc_tag}</span>
-            </div>
-            <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
-                • <b>Estimated Depth</b>: {d_cm:.2f} cm, not measured<br>
-                • <b>Medium above</b>: 2.50 cm | <b>Large above</b>: 5.00 cm
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        # 6-Panel Diagnostic Dashboard Display
+        # Summary picture
         dash_img = cur_pothole["artifacts"].get("dashboard_png")
         if dash_img and Path(dash_img).exists():
             with st.container(border=True):
                 st.markdown("""
                 <div class="panel-header">
-                    <span class="panel-title">📊 6-PANEL UNIFIED MASTER DIAGNOSTIC DASHBOARD</span>
-                    <span class="tactical-badge badge-orange">ALL MULTI-MODAL STAGES</span>
+                    <span class="panel-title">📊 SUMMARY PICTURE</span>
+                    <span class="tactical-badge badge-orange">ALL STAGES</span>
                 </div>
                 """, unsafe_allow_html=True)
-                st.image(dash_img, caption=f"6-STAGE MULTIMODAL AUDIT DASHBOARD — POTHOLE #{cur_pothole['pothole_id']}", width="stretch")
+                st.image(dash_img, caption=f"SUMMARY — POTHOLE #{cur_pothole['pothole_id']}", width="stretch")
                 
                 with open(dash_img, "rb") as df_file:
                     st.download_button(
-                        label="💾 DOWNLOAD FULL 6-PANEL DASHBOARD (.PNG)",
+                        label="💾 DOWNLOAD SUMMARY PICTURE (.PNG)",
                         data=df_file,
                         file_name=Path(dash_img).name,
                         mime="image/png",
@@ -512,351 +432,22 @@ with tab1:
         st.warning("No pothole detected in this image. The detector misses some potholes, so this does not prove the road is clear. You can lower the confidence threshold in the sidebar or try another image.")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# TAB 2: ALL N POTHOLES 3D BATHYMETRY & CAD POINT CLOUDS
+# TAB 2: ALL POTHOLES
 # ─────────────────────────────────────────────────────────────────────────────
 with tab2:
     if num_potholes > 0:
-        raw_bgr = cv2.imread(target_img_path)
-        im_h, im_w = raw_bgr.shape[:2] if raw_bgr is not None else (480, 640)
-        
-        # View Mode Toggle: Single Focused vs All N Potholes Grid
-        col_v1, col_v2 = st.columns([1.5, 1.0])
-        with col_v1:
-            view_mode = st.radio(
-                "3D BATHYMETRY VIEW MODE",
-                ["🔍 FOCUSED SINGLE POTHOLE INSPECTION", "🌐 ALL N DETECTED POTHOLES GALLERY"],
-                horizontal=True
-            )
-            
-        if view_mode == "🔍 FOCUSED SINGLE POTHOLE INSPECTION":
-            if num_potholes > 1:
-                p_opts = [f"🕳️ Pothole #{p['pothole_id']} ({p['est_depth_cm']:.1f} cm)" for p in potholes]
-                f_idx = st.selectbox("SELECT POTHOLE TO RENDER IN 3D", range(len(p_opts)), format_func=lambda i: p_opts[i])
-            else:
-                f_idx = 0
-                
-            p_focus = potholes[f_idx]
-            d_val = p_focus["est_depth_cm"]
-            w_val = p_focus["dimensions"]["width_cm"]
-            l_val = p_focus["dimensions"]["length_cm"]
-            
-            # Extract crop with 25% surrounding road pavement context
-            bbox = p_focus.get("bbox")
-            if bbox is not None and raw_bgr is not None:
-                x1, y1, x2, y2 = bbox
-                w_box = max(10, x2 - x1)
-                h_box = max(10, y2 - y1)
-                pad_x = int(w_box * 0.25)
-                pad_y = int(h_box * 0.25)
-                x1_p, y1_p = max(0, x1 - pad_x), max(0, y1 - pad_y)
-                x2_p, y2_p = min(im_w, x2 + pad_x), min(im_h, y2 + pad_y)
-                crop_padded = raw_bgr[y1_p:y2_p, x1_p:x2_p]
-                
-                crop_tight = raw_bgr[max(0, y1):min(im_h, y2), max(0, x1):min(im_w, x2)]
-                tight_mask, _ = pipeline.segment_color_cavity(crop_tight)
-                
-                padded_mask = np.zeros(crop_padded.shape[:2], dtype=np.uint8)
-                padded_mask[y1 - y1_p : y2 - y1_p, x1 - x1_p : x2 - x1_p] = tight_mask
-                
-                phys_w_pad = w_val * (crop_padded.shape[1] / float(w_box))
-                phys_l_pad = l_val * (crop_padded.shape[0] / float(h_box))
-            elif raw_bgr is not None:
-                crop_padded = raw_bgr[int(im_h*0.2):int(im_h*0.8), int(im_w*0.2):int(im_w*0.8)]
-                padded_mask, _ = pipeline.segment_color_cavity(crop_padded)
-                phys_w_pad, phys_l_pad = w_val * 1.5, l_val * 1.5
-            else:
-                crop_padded = np.zeros((100, 100, 3), dtype=np.uint8)
-                padded_mask = np.zeros((100, 100), dtype=np.uint8)
-                phys_w_pad, phys_l_pad = w_val, l_val
-                
-            X_grid, Y_grid, Z_surface, rgb_res, gray_res, mask_res, x_cm, y_cm = compute_realistic_3d_bathymetry(
-                crop_padded, padded_mask, d_val, phys_w_pad, phys_l_pad, mesh_res, roughness_weight
-            )
-            
-            with st.container(border=True):
-                st.markdown(f"""
-                <div class="panel-header">
-                    <span class="panel-title">🧊 PHOTOREALISTIC 3D BATHYMETRY & ASPHALT BED — POTHOLE #{p_focus['pothole_id']}</span>
-                    <span class="tactical-badge badge-cyan">PHYSICAL SHEAR PROFILE</span>
-                </div>
-                """, unsafe_allow_html=True)
-                
-                # 3D Render Style Selector
-                render_style = st.radio(
-                    "3D SURFACE RENDER STYLE",
-                    ["📷 REALISTIC ASPHALT TEXTURE (PHOTOREALISTIC)", "🌈 BATHYMETRIC LIDAR DEPTH (ELEVATION)", "☁️ 3D PHOTOGRAMMETRIC POINT CLOUD (TRUE RGB)"],
-                    horizontal=True
-                )
-                
-                col_3d_left, col_3d_right = st.columns([1.6, 1.0])
-                with col_3d_left:
-                    # Realistic aspect ratio scaling
-                    z_ratio = max(0.20, min(0.50, (d_val / (phys_w_pad + 1e-4)) * 3.5))
-                    
-                    if render_style == "📷 REALISTIC ASPHALT TEXTURE (PHOTOREALISTIC)":
-                        # Authentic asphalt pavement palette (dark bitumen -> aggregate stones -> road pavement)
-                        asphalt_colorscale = [
-                            [0.0, "#08090b"],
-                            [0.2, "#181a1f"],
-                            [0.4, "#2e333d"],
-                            [0.65, "#505866"],
-                            [0.85, "#737e91"],
-                            [1.0, "#9ba7bb"]
-                        ]
-                        fig_3d = go.Figure(data=[go.Surface(
-                            x=X_grid, y=Y_grid, z=Z_surface,
-                            surfacecolor=gray_res,
-                            colorscale=asphalt_colorscale,
-                            showscale=False,
-                            lighting=dict(ambient=0.65, diffuse=0.85, roughness=0.9, specular=0.25)
-                        )])
-                        plot_title = f"Photorealistic 3D Asphalt Pavement Mesh (Peak Depth: {d_val:.2f} cm | Jagged Fracture Rim)"
-                        
-                    elif render_style == "🌈 BATHYMETRIC LIDAR DEPTH (ELEVATION)":
-                        fig_3d = go.Figure(data=[go.Surface(
-                            x=X_grid, y=Y_grid, z=Z_surface,
-                            colorscale=color_palette,
-                            colorbar=dict(
-                                title=dict(text="Depth (cm)", font=dict(family="Space Grotesk", size=13, color="#050505")),
-                                tickfont=dict(color="#050505", family="JetBrains Mono"),
-                                thickness=16,
-                                len=0.75
-                            ),
-                            contours_z=dict(show=True, usecolormap=True, highlightcolor="#00f0ff", project_z=True)
-                        )])
-                        plot_title = f"LiDAR Elevation Bathymetry (Peak: {d_val:.2f} cm | Flat Road Datum at Z = 0 cm)"
-                        
-                    else: # ☁️ 3D PHOTOGRAMMETRIC POINT CLOUD (TRUE RGB)
-                        x_pts = X_grid.flatten()
-                        y_pts = Y_grid.flatten()
-                        z_pts = Z_surface.flatten()
-                        rgb_pts = rgb_res.reshape(-1, 3)
-                        hex_colors = ['#%02x%02x%02x' % tuple(c) for c in rgb_pts]
-                        
-                        fig_3d = go.Figure(data=[go.Scatter3d(
-                            x=x_pts, y=y_pts, z=z_pts,
-                            mode='markers',
-                            marker=dict(size=3.5, color=hex_colors, opacity=0.98)
-                        )])
-                        plot_title = f"True-Color Photogrammetric 3D Point Cloud ({len(x_pts)} Camera RGB Vertices)"
-                    
-                    fig_3d.update_layout(
-                        title=dict(
-                            text=plot_title,
-                            font=dict(family="Space Grotesk", size=13, color="#050505")
-                        ),
-                        scene=dict(
-                            aspectmode='manual',
-                            aspectratio=dict(x=1.0, y=float(phys_l_pad / phys_w_pad), z=z_ratio),
-                            xaxis=dict(
-                                title=dict(text="Width X (cm)", font=dict(color="#050505", family="Space Grotesk")),
-                                tickfont=dict(color="#050505", family="JetBrains Mono"),
-                                backgroundcolor="#f7f5f0",
-                                gridcolor="#d6d1c7"
-                            ),
-                            yaxis=dict(
-                                title=dict(text="Length Y (cm)", font=dict(color="#050505", family="Space Grotesk")),
-                                tickfont=dict(color="#050505", family="JetBrains Mono"),
-                                backgroundcolor="#f7f5f0",
-                                gridcolor="#d6d1c7"
-                            ),
-                            zaxis=dict(
-                                title=dict(text="Elevation Z (cm)", font=dict(color="#050505", family="Space Grotesk")),
-                                tickfont=dict(color="#050505", family="JetBrains Mono"),
-                                backgroundcolor="#f7f5f0",
-                                gridcolor="#d6d1c7"
-                            ),
-                            camera=dict(eye=dict(x=1.45, y=-1.55, z=0.95))
-                        ),
-                        margin=dict(l=0, r=0, b=0, t=35),
-                        paper_bgcolor="rgba(0,0,0,0)",
-                        height=500
-                    )
-                    st.plotly_chart(fig_3d, width="stretch")
-                    
-                with col_3d_right:
-                    st.markdown("#### 📐 CIVIL GEOMETRIC METRICS")
-                    st.markdown(f"""
-                    - **Target Pothole**: `ID #{p_focus['pothole_id']}`
-                    - **Estimated Depth**: `{d_val:.2f} cm`
-                    - **Surface Cavity Width**: `{w_val:.1f} cm`
-                    - **Surface Cavity Length**: `{l_val:.1f} cm`
-                    - **Civil Classification**: `{p_focus['severity']['tier_label']}`
-                    - **Road Datum**: Level asphalt bed surrounding fracture at `Z = 0.0 cm`.
-                    - **Fracture Edge**: Steep shear failure cliff (~45% initial drop).
-                    """)
-                    
-                    ply_path = p_focus["artifacts"].get("point_cloud_ply")
-                    if ply_path and Path(ply_path).exists():
-                        with open(ply_path, "rb") as pf:
-                            st.download_button(
-                                label="💾 EXPORT EXACT CAD POINT CLOUD (.PLY)",
-                                data=pf,
-                                file_name=Path(ply_path).name,
-                                mime="application/octet-stream",
-                                width="stretch"
-                            )
-                    else:
-                        st.info("Point cloud file generated on scan completion.")
-
-                # ── 2D PAVEMENT CROSS-SECTION PROFILES (LONGITUDINAL & TRANSVERSE) ──
-                st.markdown("---")
-                st.markdown("#### 📐 2D ELEVATION CROSS-SECTION SLICES (CIVIL PAVEMENT PROFILING)")
-                
-                mid_y = mesh_res // 2
-                mid_x = mesh_res // 2
-                z_x_cut = Z_surface[mid_y, :]
-                z_y_cut = Z_surface[:, mid_x]
-                
-                c_cut1, c_cut2 = st.columns(2)
-                with c_cut1:
-                    fig_x_cut = go.Figure()
-                    fig_x_cut.add_trace(go.Scatter(
-                        x=x_cm, y=z_x_cut,
-                        mode='lines',
-                        fill='tozeroy',
-                        line=dict(color='#ff5500', width=3),
-                        fillcolor='rgba(255, 85, 0, 0.15)',
-                        name='Centerline Z(X)'
-                    ))
-                    fig_x_cut.add_hline(y=0.0, line_dash="dash", line_color="#0d0d0d", annotation_text="Road Level (Z=0)")
-                    fig_x_cut.add_hline(y=-3.0, line_dash="dot", line_color="#888888", annotation_text="Wearing Course (-3cm)")
-                    fig_x_cut.update_layout(
-                        title=dict(text="Longitudinal Centerline Profile Z(X)", font=dict(family="Space Grotesk", size=13)),
-                        xaxis=dict(title=dict(text="Transverse Width X (cm)")),
-                        yaxis=dict(title=dict(text="Elevation Z (cm)"), range=[-max(d_val*1.4, 6.0), 1.0]),
-                        height=280,
-                        margin=dict(l=20, r=20, b=20, t=35),
-                        paper_bgcolor="#ffffff", plot_bgcolor="#faf9f6"
-                    )
-                    st.plotly_chart(fig_x_cut, width="stretch")
-                    
-                with c_cut2:
-                    fig_y_cut = go.Figure()
-                    fig_y_cut.add_trace(go.Scatter(
-                        x=y_cm, y=z_y_cut,
-                        mode='lines',
-                        fill='tozeroy',
-                        line=dict(color='#00e676', width=3),
-                        fillcolor='rgba(0, 230, 118, 0.15)',
-                        name='Transverse Z(Y)'
-                    ))
-                    fig_y_cut.add_hline(y=0.0, line_dash="dash", line_color="#0d0d0d", annotation_text="Road Level (Z=0)")
-                    fig_y_cut.add_hline(y=-3.0, line_dash="dot", line_color="#888888", annotation_text="Wearing Course (-3cm)")
-                    fig_y_cut.update_layout(
-                        title=dict(text="Transverse Centerline Profile Z(Y)", font=dict(family="Space Grotesk", size=13)),
-                        xaxis=dict(title=dict(text="Longitudinal Length Y (cm)")),
-                        yaxis=dict(title=dict(text="Elevation Z (cm)"), range=[-max(d_val*1.4, 6.0), 1.0]),
-                        height=280,
-                        margin=dict(l=20, r=20, b=20, t=35),
-                        paper_bgcolor="#ffffff", plot_bgcolor="#faf9f6"
-                    )
-                    st.plotly_chart(fig_y_cut, width="stretch")
-
-        else: # 🌐 ALL N DETECTED POTHOLES GALLERY
-            st.markdown(f"### 🌐 SIMULTANEOUS 3D BATHYMETRY FOR ALL {num_potholes} DETECTED POTHOLE(S)")
-            
-            # Summary Table of All Potholes
-            p_table = []
-            for p in potholes:
-                p_table.append({
-                    "Pothole ID": f"#{p['pothole_id']}",
-                    "Ground Dist (m)": f"{p['ground_distance_m']:.2f} m",
-                    "Width (cm)": f"{p['dimensions']['width_cm']:.1f}",
-                    "Length (cm)": f"{p['dimensions']['length_cm']:.1f}",
-                    "Estimated Depth (cm)": f"{p['est_depth_cm']:.2f}",
-                    "Detector confidence": "none" if p.get("confidence") is None else f"{p['confidence']:.2f}",
-                    "Classification": p['severity']['tier_label']
-                })
-            st.table(pd.DataFrame(p_table))
-            
-            # Grid of 3D Models
-            cols_per_row = 2
-            for row_start in range(0, num_potholes, cols_per_row):
-                row_cols = st.columns(cols_per_row)
-                for c_idx, p_idx in enumerate(range(row_start, min(row_start + cols_per_row, num_potholes))):
-                    p_curr = potholes[p_idx]
-                    d_i = p_curr["est_depth_cm"]
-                    w_i = p_curr["dimensions"]["width_cm"]
-                    l_i = p_curr["dimensions"]["length_cm"]
-                    
-                    bbox_i = p_curr.get("bbox")
-                    if bbox_i is not None and raw_bgr is not None:
-                        x1, y1, x2, y2 = bbox_i
-                        wb = max(10, x2 - x1)
-                        hb = max(10, y2 - y1)
-                        px = int(wb * 0.25)
-                        py = int(hb * 0.25)
-                        x1p, y1p = max(0, x1 - px), max(0, y1 - py)
-                        x2p, y2p = min(im_w, x2 + px), min(im_h, y2 + py)
-                        c_pad = raw_bgr[y1p:y2p, x1p:x2p]
-                        c_tight = raw_bgr[max(0, y1):min(im_h, y2), max(0, x1):min(im_w, x2)]
-                        t_mask, _ = pipeline.segment_color_cavity(c_tight)
-                        p_mask = np.zeros(c_pad.shape[:2], dtype=np.uint8)
-                        p_mask[y1 - y1p : y2 - y1p, x1 - x1p : x2 - x1p] = t_mask
-                        pw_pad = w_i * (c_pad.shape[1] / float(wb))
-                        pl_pad = l_i * (c_pad.shape[0] / float(hb))
-                    elif raw_bgr is not None:
-                        c_pad = raw_bgr[int(im_h*0.25):int(im_h*0.75), int(im_w*0.25):int(im_w*0.75)]
-                        p_mask, _ = pipeline.segment_color_cavity(c_pad)
-                        pw_pad, pl_pad = w_i * 1.5, l_i * 1.5
-                    else:
-                        c_pad = np.zeros((100, 100, 3), dtype=np.uint8)
-                        p_mask = np.zeros((100, 100), dtype=np.uint8)
-                        pw_pad, pl_pad = w_i, l_i
-                        
-                    X_g, Y_g, Z_s, _, g_res, _, _, _ = compute_realistic_3d_bathymetry(
-                        c_pad, p_mask, d_i, pw_pad, pl_pad, 40, roughness_weight
-                    )
-                    
-                    with row_cols[c_idx]:
-                        with st.container(border=True):
-                            st.markdown(f"""
-                            <div class="panel-header" style="margin-bottom: 8px;">
-                                <span class="panel-title" style="font-size: 1.05rem;">🕳️ POTHOLE #{p_curr['pothole_id']} ({d_i:.1f} cm)</span>
-                                <span class="tactical-badge badge-yellow">{p_curr['severity']['tier_label'].split(':')[1].strip()}</span>
-                            </div>
-                            """, unsafe_allow_html=True)
-                            
-                            z_r = max(0.20, min(0.50, (d_i / (pw_pad + 1e-4)) * 3.5))
-                            asphalt_palette = [
-                                [0.0, "#08090b"], [0.2, "#181a1f"], [0.4, "#2e333d"],
-                                [0.65, "#505866"], [0.85, "#737e91"], [1.0, "#9ba7bb"]
-                            ]
-                            fig_sub = go.Figure(data=[go.Surface(
-                                x=X_g, y=Y_g, z=Z_s,
-                                surfacecolor=g_res,
-                                colorscale=asphalt_palette,
-                                showscale=False
-                            )])
-                            fig_sub.update_layout(
-                                scene=dict(
-                                    aspectmode='manual',
-                                    aspectratio=dict(x=1.0, y=float(pl_pad / pw_pad), z=z_r),
-                                    xaxis=dict(title=dict(text="X (cm)", font=dict(size=10))),
-                                    yaxis=dict(title=dict(text="Y (cm)", font=dict(size=10))),
-                                    zaxis=dict(title=dict(text="Z (cm)", font=dict(size=10))),
-                                    camera=dict(eye=dict(x=1.45, y=-1.55, z=0.95))
-                                ),
-                                margin=dict(l=0, r=0, b=0, t=10),
-                                height=340
-                            )
-                            st.plotly_chart(fig_sub, width="stretch")
-                            
-                            st.markdown(f"**Dimensions**: {w_i:.1f}cm × {l_i:.1f}cm")
-                            ply_p = p_curr["artifacts"].get("point_cloud_ply")
-                            if ply_p and Path(ply_p).exists():
-                                with open(ply_p, "rb") as pf:
-                                    st.download_button(
-                                        label=f"💾 EXPORT CAD PLY #{p_curr['pothole_id']}",
-                                        data=pf,
-                                        file_name=Path(ply_p).name,
-                                        mime="application/octet-stream",
-                                        width="stretch",
-                                        key=f"dl_ply_{p_curr['pothole_id']}"
-                                    )
+        if not camera_is_real:
+            st.warning("The camera settings have not been confirmed, so these distances and sizes are only guesses.")
+        st.table(pd.DataFrame([{
+            "Pothole": f"#{p['pothole_id']}",
+            "Distance (m)": f"{p['ground_distance_m']:.2f}",
+            "Width (cm)": f"{p['dimensions']['width_cm']:.0f}",
+            "Length (cm)": f"{p['dimensions']['length_cm']:.0f}" if p.get("geometry_reliable", True) else "unknown",
+            "Detector confidence": "none" if p.get("confidence") is None else f"{p['confidence']:.2f}",
+        } for p in potholes]))
+        st.caption("Depth and severity are left out because they cannot be told from one photo.")
     else:
-        st.info("Execute multimodal scan to render 3D bathymetry.")
+        st.info("Run a photo to list its potholes.")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # TAB 3: MULTI-SPECTRAL COLOR SEGMENTATION
@@ -917,7 +508,7 @@ with tab4:
     with st.container(border=True):
         st.markdown("""
         <div class="panel-header">
-            <span class="panel-title">📈 QUARTER-CAR DYNAMIC INVERSION & SHOCK WAVEFORMS</span>
+            <span class="panel-title">📈 SHOCK WAVEFORM</span>
             <span class="tactical-badge badge-green">SHOCK WINDOW</span>
         </div>
         """, unsafe_allow_html=True)
@@ -983,68 +574,30 @@ with tab4:
                 st.info("Execute scan to populate telemetric shock metrics.")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# TAB 5: AUDIT MANIFEST JSON & BENCHMARKS
+# TAB 5: REPORT
 # ─────────────────────────────────────────────────────────────────────────────
 with tab5:
     with st.container(border=True):
         st.markdown("""
         <div class="panel-header">
-            <span class="panel-title">📋 AUDIT MANIFEST JSON & BENCHMARKS</span>
-            <span class="tactical-badge badge-green">FORMULA RECOVERY ONLY</span>
+            <span class="panel-title">📋 REPORT (JSON)</span>
         </div>
         """, unsafe_allow_html=True)
         
-        col_m1, col_m2 = st.columns([1.2, 1.0])
-        with col_m1:
-            st.markdown("#### 📄 FULL AUDIT MANIFEST JSON (ALL POTHOLES)")
-            if num_potholes > 0:
-                st.json(potholes)
-                rep_path = st.session_state.audit_results.get("report_path")
-                if rep_path and Path(rep_path).exists():
-                    with open(rep_path, "rb") as jf:
-                        st.download_button(
-                            label="💾 DOWNLOAD COMPLETE AUDIT REPORT (.JSON)",
-                            data=jf,
-                            file_name=Path(rep_path).name,
-                            mime="application/json",
-                            width="stretch"
-                        )
-            else:
-                st.info("No audit manifest generated yet.")
-                
-        with col_m2:
-            st.markdown("#### FUSION MODEL VS ITS OWN FORMULA (427 SAMPLES)")
-            st.warning("This is not accuracy on real potholes. The target depth is a formula of the box size and the sensor inputs were simulated from it, so the scores only show that the model can recover the formula. The results in this app do not use this model.")
-            eval_rep = PROJECT_ROOT / "multimodal_fusion_pipeline" / "reports" / "multimodal_fusion_evaluation_report.json"
-            if eval_rep.exists():
-                with open(eval_rep, "r", encoding="utf-8") as f:
-                    ed = json.load(f)
-                
-                b1, b2 = st.columns(2)
-                b1.metric("TIER AGREEMENT WITH FORMULA", f"{ed['severity_tier_classification']['accuracy_pct']:.2f} %")
-                b2.metric("MAE VS FORMULA", f"{ed['depth_regression_metrics']['mae_cm']:.4f} cm")
-                
-                b3, b4 = st.columns(2)
-                b3.metric("R² VS FORMULA", f"{ed['depth_regression_metrics']['r2_score']:.4f}")
-                b4.metric("DELTA < 1.25 VS FORMULA", f"{ed['depth_accuracy_thresholds']['delta_1_25_acc_pct']:.2f} %")
-                
-                st.markdown("##### 3×3 SEVERITY TIER CONFUSION MATRIX")
-                cm_data = np.array(ed['severity_tier_classification']['confusion_matrix_3x3'])
-                df_cm = pd.DataFrame(
-                    cm_data,
-                    index=["Formula Tier 1 (Minor)", "Formula Tier 2 (Moderate)", "Formula Tier 3 (Critical)"],
-                    columns=["Pred Tier 1", "Pred Tier 2", "Pred Tier 3"]
-                )
-                st.table(df_cm)
-                
-                st.markdown("---")
-                st.markdown("##### IRC:82-2015 POTHOLE DEPTH CLASSES (CLAUSE 7.5.3.4)")
-                df_standards = pd.DataFrame([
-                    {"Class": "Small", "Depth": "Up to 25 mm"},
-                    {"Class": "Medium", "Depth": "25 to 50 mm"},
-                    {"Class": "Large", "Depth": "Above 50 mm"}
-                ])
-                st.table(df_standards)
+        if num_potholes > 0:
+            st.json(potholes)
+            rep_path = st.session_state.audit_results.get("report_path")
+            if rep_path and Path(rep_path).exists():
+                with open(rep_path, "rb") as jf:
+                    st.download_button(
+                        label="💾 DOWNLOAD COMPLETE AUDIT REPORT (.JSON)",
+                        data=jf,
+                        file_name=Path(rep_path).name,
+                        mime="application/json",
+                        width="stretch"
+                    )
+        else:
+            st.info("No audit manifest generated yet.")
 
 # ── AUTO-BOOTSTRAP RUNNER (ALLOWS RUNNING `python app.py` DIRECTLY) ──
 if __name__ == "__main__":

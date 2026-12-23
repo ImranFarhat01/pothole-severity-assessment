@@ -28,13 +28,13 @@ def test_blank_image_has_no_pothole(pipeline, tmp_path, fallback):
     assert result["status"] == "no_pothole"
 
 
-def test_shock_does_not_change_the_depth(pipeline):
+def test_shock_does_not_change_the_size(pipeline):
     import json
     image = str(SAMPLES / "India_000100.jpg")
-    depths = []
+    sizes = []
     for scale in (0.2, 2.5):
         shock = scale * np.sin(np.linspace(0, 6, 40))
         result = pipeline.run_scene_inference(image, sensor_acc_z=shock)
         entries = json.loads(Path(result["report_path"]).read_text())
-        depths.append([e["est_depth_cm"] for e in entries])
-    assert depths[0] == depths[1] and depths[0]
+        sizes.append([e["dimensions"] for e in entries])
+    assert sizes[0] == sizes[1] and sizes[0]

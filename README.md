@@ -1,6 +1,6 @@
 # CAVIS: Cavity Assessment via Vision, Inertial and Segmentation
 
-A multimodal pothole detection, depth estimation and 3D reconstruction engine for civil road infrastructure inspection. CAVIS detects potholes in a dashcam image, estimates their size from camera geometry and gives a depth estimate and severity tier. Separately, it detects potholes from an accelerometer signal. It is a research prototype: its depth estimates have not been checked against measured potholes.
+A research prototype for road inspection. CAVIS detects potholes in a dashcam image and estimates their width and length from camera geometry. Separately, it detects potholes from an accelerometer signal. The app does not give depth or severity: depth guessed from the size of a box was tested against laser-measured potholes and was no better than a plain guess.
 
 Developed as part of the EPICS project at VIT Bhopal.
 
@@ -12,8 +12,7 @@ Developed as part of the EPICS project at VIT Bhopal.
 - **Camera Geometry**: Distance, width and length of each box from the camera height, tilt and lens you set, and a flat road (`road_geometry.py`). Line the drawn horizon up with the one in the photo: in seven sample photos it sat anywhere from 18% to 63% of the way down, so one fixed setting cannot fit them all.
 - **Vibration Detection**: Pothole windows found from smartphone acceleration, evaluated by leaving one trip out at a time (`vibration_detection/`).
 - **Fusion Experiment**: A tri-branch model trained on simulated sensor inputs (`multimodal_fusion_pipeline/`). The app does not use it.
-- **Illustrative 3D View**: A 3D surface drawn from the estimated depth and the image texture. The shape is not measured.
-- **Streamlit Dashboard**: Web console (`streamlit_app/app.py`) for live analysis, multi-pothole galleries and CAD `.ply` point cloud exports.
+- **Streamlit Dashboard**: Web console (`streamlit_app/app.py`) for live analysis, with summary picture and report exports.
 
 ## Results
 | Task | Data | Result |
@@ -23,7 +22,7 @@ Developed as part of the EPICS project at VIT Bhopal.
 | Same detector, validation set | Validation split | mAP50 0.544 |
 | Distance formula, with the camera measured | 2,793 car photos with laser scans (RSRD, China) | Typical error 4.7%, or 1.4% with a tilt correction |
 | Depth formula, given the true size | 8 clear potholes with laser depth (RSRD) | Error 0.94 cm, no better than a plain guess (0.86 cm) |
-| Depth and severity from the app's photo alone | None | Not measured |
+| Depth and severity from one photo | See the row above | Not supported, so the app does not show them |
 
 Notes:
 - The vibration result is not just a speed effect: speed alone scores 0.666, and comparing only windows driven within 1 m/s of each other still gives 0.868. Adding speed to vibration does not help.

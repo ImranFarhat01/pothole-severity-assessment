@@ -24,7 +24,24 @@ def everything_shown(app):
     return " ".join(parts).lower()
 
 
-def test_no_advice_is_built_on_the_unmeasured_depth(page):
+def test_depth_and_severity_are_not_given(page):
+    text = everything_shown(page)
+    assert "cannot be told from one photo" in text
+    for claim in ("estimated depth", "tier 1", "tier 2", "tier 3", "minor routine", "moderate priority"):
+        assert claim not in text
+    entries = [{k: v for k, v in p.items() if k != "artifacts"} for p in page.session_state["potholes_data"]]
+    report = json.dumps(entries).lower()
+    for field in ("depth", "tier", "severity", "volume"):
+        assert field not in report
+
+
+def test_length_is_unknown_when_the_box_reaches_the_horizon(page):
+    pothole = page.session_state["potholes_data"][0]
+    assert not pothole["geometry_reliable"]
+    assert f'{pothole["dimensions"]["length_cm"]:.0f}<span' not in everything_shown(page)
+
+
+def test_no_advice_is_built_on_an_unmeasured_depth(page):
     text = everything_shown(page)
     for claim in ("speed ceiling", "blowout", "bags", "cold-mix", "joules", "binder"):
         assert claim not in text
@@ -33,7 +50,7 @@ def test_no_advice_is_built_on_the_unmeasured_depth(page):
 def test_confidence_and_limits_are_visible(page):
     text = everything_shown(page)
     assert "detector confidence" in text
-    assert "if there is water in the hole" in text
+    assert "water can hide a deep hole" in text
     assert "drawn from the shock slider" in text
 
 
