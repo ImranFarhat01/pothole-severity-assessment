@@ -1,0 +1,233 @@
+"""Retrain and honestly test the pothole detector. See README.md for the steps.
+
+  python run.py check                     GPU and software check
+  python run.py prepare --data "B:\\..."   build the training folder
+  python run.py train --model small       train (repeat with --model large)
+  python run.py choose                    pick model and threshold on validation images
+  python run.py test                      score the locked choice on the test images, once
+"""
+import argparse
+import hashlib
+import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+DATASET = REPO / "data" / "pothole_retraining_v1"
+RUNS = HERE / "runs"
+RESULTS = HERE / "results"
+OLD_MODEL = REPO / "pothole_detection_pipeline" / "checkpoints" / "best_pothole_model.pt"
+OLD_THRESHOLD = 0.15
+
+# small matches the old detector's size, so the comparison shows what better data does.
+MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16),
+          "large": dict(weights="yolo11m.pt", imgsz=736, batch=8)}
+
+
+def device():
+    import torch
+    return 0 if torch.cuda.is_available() else "cpu"
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+
+
+def save(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2))
+
+
+def cmd_check(a):
+    import sys
+    import torch
+    import ultralytics
+    print(f"Python {sys.version.split()[0]}, torch {torch.__version__}, ultralytics {ultralytics.__version__}")
+    if torch.cuda.is_available():
+        gb = torch.cuda.get_device_properties(0).total_memory / 1e9
+        torch.ones(8, device=0).sum().item()
+        print(f"GPU ready: {torch.cuda.get_device_name(0)}, {gb:.1f} GB")
+    else:
+        raise SystemExit("No GPU found by torch. Repeat the torch install line in README.md, step 1.")
+    print(f"Free disk space: {shutil.disk_usage(REPO).free / 1e9:.0f} GB (about 15 GB is plenty)")
+
+
+def cmd_prepare(a):
+    from prepare import prepare
+    prepare(a.data, DATASET, RESULTS, device(), a.ir_class)
+
+
+def cmd_train(a):
+    from ultralytics import YOLO
+    if not (DATASET / "manifest.json").exists():
+        raise SystemExit("Run the prepare step first.")
+    if (RESULTS / "final_test.json").exists():
+        raise SystemExit("The test has already been used. Ask Claude before training again, "
+                         "because tuning after seeing test results makes them unreliable.")
+    cfg = dict(MODELS[a.model])
+    if a.batch:
+        cfg["batch"] = a.batch
+    last = RUNS / a.model / "weights" / "last.pt"
+    if (RUNS / a.model / "FINISHED").exists():
+        raise SystemExit(f"{a.model} is already trained. Delete {RUNS / a.model} to train it again.")
+    if last.exists():
+        print(f"Continuing the unfinished {a.model} run")
+        try:
+            YOLO(str(last)).train(resume=True)
+        except AssertionError as e:
+            if "nothing to resume" not in str(e):
+                raise
+            print("That run had already reached its last epoch.")
+    else:
+        YOLO(cfg.pop("weights")).train(
+            data=str(DATASET / "data.yaml"), device=device(), epochs=a.epochs, patience=20, seed=0,
+            deterministic=True, workers=a.workers, project=str(RUNS), name=a.model, exist_ok=True,
+            cos_lr=True, close_mosaic=10, plots=True, **cfg)
+    (RUNS / a.model / "FINISHED").touch()
+    print(f"\n{a.model} is trained.")
+
+
+def predict(weights, items, imgsz):
+    """Run a detector. Every confident or weak box is kept, thresholds are applied later."""
+    import numpy as np
+    from ultralytics import YOLO
+
+    def xyxy(boxes):
+        b = np.array(boxes, float).reshape(-1, 4)
+        return np.hstack([b[:, :2] - b[:, 2:] / 2, b[:, :2] + b[:, 2:] / 2])
+
+    model, out = YOLO(str(weights)), []
+    for i in range(0, len(items), 16):
+        chunk = items[i:i + 16]
+        res = model.predict([str(DATASET / m["image"]) for m in chunk], imgsz=imgsz, conf=0.001, iou=0.6,
+                            max_det=100, device=device(), verbose=False)
+        for m, r in zip(chunk, res):
+            out.append(dict(image=m["image"], kind=m["kind"], cluster=m["cluster"], truth=xyxy(m["boxes"]),
+                            pred=r.boxes.xyxyn.cpu().numpy().astype(float).reshape(-1, 4),
+                            conf=r.boxes.conf.cpu().numpy().astype(float)))
+        print(f"\r  {Path(weights).name}: {min(i + 16, len(items))}/{len(items)} images", end="", flush=True)
+    print()
+    return out
+
+
+def items(split, source):
+    return [m for m in json.loads((DATASET / "manifest.json").read_text())
+            if m["split"] == split and m["source"] == source]
+
+
+def cmd_choose(a):
+    from metrics import choose_thresholds, evaluate
+    if (RESULTS / "final_test.json").exists():
+        raise SystemExit("The test has already been used, so the choice is locked.")
+    val, scores = items("val", "rdd"), {}
+    for name, cfg in MODELS.items():
+        if not (RUNS / name / "FINISHED").exists():
+            continue
+        weights = RUNS / name / "weights" / "best.pt"
+        pred = predict(weights, val, cfg["imgsz"])
+        th = choose_thresholds(pred)
+        scores[name] = dict(weights=str(weights.relative_to(HERE)), sha256=sha(weights), imgsz=cfg["imgsz"],
+                            thresholds=th, validation=evaluate(pred, th["balanced"]))
+        v = scores[name]["validation"]
+        print(f"  {name}: AP50 {v['ap']}, best F1 {v['f1']} at threshold {th['balanced']}")
+    if not scores:
+        raise SystemExit("No finished training run found.")
+    best = max(scores, key=lambda n: scores[n]["validation"]["ap"])
+    save(RESULTS / "choice.json", dict(chosen=best, rule="highest validation AP50", candidates=scores))
+    print(f"\nChosen: {best}. Next: python run.py test")
+
+
+def cmd_test(a):
+    import metrics as M
+    from prepare import contact_sheet
+    final = RESULTS / "final_test.json"
+    if final.exists():
+        raise SystemExit(f"The test was already run. The results are in {final}")
+    choice = json.loads((RESULTS / "choice.json").read_text())
+    c = choice["candidates"][choice["chosen"]]
+    weights = HERE / c["weights"]
+    if sha(weights) != c["sha256"]:
+        raise SystemExit("The model file changed after it was chosen. Run choose again.")
+    report = dict(model=choice["chosen"], sha256=c["sha256"], thresholds=c["thresholds"],
+                  threshold_source="chosen on RDD2022 validation images", when=datetime.now().isoformat("T", "minutes"))
+    sheets = {}
+    for source in ("rdd", "ir"):
+        pred = predict(weights, items("test", source), c["imgsz"])
+        th = c["thresholds"]["balanced"]
+        report[source] = dict(balanced=M.evaluate(pred, th), low_alarm=M.evaluate(pred, c["thresholds"]["low_alarm"]),
+                              ap50_95=M.ap50_95(pred), false_alarms=M.false_alarms_by_kind(pred, th),
+                              recall_by_size=M.recall_by_size(pred, th))
+        sheets[source] = pred
+        if source == "rdd" and OLD_MODEL.exists():
+            old = predict(OLD_MODEL, items("test", source), 640)
+            report["old_model_on_rdd"] = dict(
+                warning="The old model's training list is lost, so it probably trained on some of these images. "
+                        "Its scores here are likely too high. Do not present this as a fair comparison.",
+                at_its_own_threshold=M.evaluate(old, OLD_THRESHOLD))
+    save(final, report)
+
+    red, green = (0, 0, 255), (0, 200, 0)
+    for source, pred in sheets.items():
+        th = report["thresholds"]["balanced"]
+
+        def tile(im):
+            both = [(im["truth"], green), (im["pred"][im["conf"] >= th], red)]
+            boxes = [([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1]], col)
+                     for group, col in both for b in group]
+            return DATASET / im["image"], boxes, Path(im["image"]).stem
+
+        alarms = sorted((im for im in pred if not len(im["truth"]) and (im["conf"] >= th).any()),
+                        key=lambda im: -im["conf"].max())
+        missed = [im for im in pred if len(im["truth"]) and not (im["conf"] >= th).any()]
+        contact_sheet([tile(im) for im in alarms[:30]], RESULTS / f"test_false_alarms_{source}.jpg")
+        contact_sheet([tile(im) for im in missed[:30]], RESULTS / f"test_missed_{source}.jpg")
+    write_summary(report)
+    print((RESULTS / "final_test.md").read_text())
+
+
+def write_summary(r):
+    names = dict(precision="Precision", recall="Recall", f1="F1", ap="AP50", image_accuracy="Image accuracy",
+                 image_balanced_accuracy="Image balanced accuracy", image_recall="Pothole images caught",
+                 false_alarm_rate="False alarm rate on pothole-free images")
+    cols = [("New, RDD2022 India", r["rdd"]["balanced"]), ("New, Indian Roads", r["ir"]["balanced"])]
+    if "old_model_on_rdd" in r:
+        cols.append(("Old, RDD2022 India (likely too high)", r["old_model_on_rdd"]["at_its_own_threshold"]))
+
+    def cell(m, k):
+        return "n/a" if m[k] is None else f"{m[k]:.3f} ({m['ci95'][k][0]:.3f} to {m['ci95'][k][1]:.3f})"
+
+    lines = [f"# Test results: {r['model']} model", "",
+             f"Threshold {r['thresholds']['balanced']}, {r['threshold_source']}. Boxes match at IoU 0.5. "
+             "Brackets are 95% bootstrap intervals.", "",
+             "| Metric | " + " | ".join(n for n, _ in cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    lines += [f"| {label} | " + " | ".join(cell(m, k) for _, m in cols) + " |" for k, label in names.items()]
+    lines += [f"| Test images | " + " | ".join(str(m["images"]) for _, m in cols) + " |",
+              f"| True potholes | " + " | ".join(str(m["true_potholes"]) for _, m in cols) + " |", "",
+              "False alarms by image type:", ""]
+    for src in ("rdd", "ir"):
+        lines += [f"- {src}, {k}: {v['with_false_alarm']} of {v['images']}" for k, v in r[src]["false_alarms"].items()]
+    (RESULTS / "final_test.md").write_text("\n".join(lines) + "\n")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    s.add_parser("check")
+    q = s.add_parser("prepare")
+    q.add_argument("--data", required=True, help="the folder that holds dashcam_data")
+    q.add_argument("--ir-class", type=int, help="Indian Roads pothole class, only if prepare asks for it")
+    q = s.add_parser("train")
+    q.add_argument("--model", choices=MODELS, required=True)
+    q.add_argument("--epochs", type=int, default=80)
+    q.add_argument("--batch", type=int, help="use a smaller number if the GPU runs out of memory")
+    q.add_argument("--workers", type=int, default=4)
+    s.add_parser("choose")
+    s.add_parser("test")
+    a = p.parse_args()
+    globals()[f"cmd_{a.cmd}"](a)
+
+
+if __name__ == "__main__":
+    main()

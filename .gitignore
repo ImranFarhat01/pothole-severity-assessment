@@ -33,6 +33,7 @@ data/pothole_depth_dataset/
 data/combined/
 data/processed/
 data/pothole_detector_dataset/labels/
+data/pothole_retraining_v1/
 
 # ── Large Model Weights ──
 yolov8n.pt
