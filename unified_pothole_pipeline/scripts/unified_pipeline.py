@@ -30,7 +30,7 @@ from scipy.signal import butter, filtfilt
 from ultralytics import YOLO
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from road_geometry import box_geometry, depth_prior_cm, severity_tier as tier_from_depth
+from road_geometry import DEFAULT_CAMERA, box_geometry, depth_prior_cm, severity_tier as tier_from_depth
 
 # ── Physical Vehicle Constants ──
 K_SPRING = 28000.0    # Quarter-car spring stiffness (N/m)
@@ -152,7 +152,7 @@ class UnifiedPotholePipeline:
         return ply_path
 
     # ── MASTER END-TO-END EXECUTION ──
-    def run_scene_inference(self, image_path, sensor_acc_z=None, speed_mps=11.5, fs=20.0, output_prefix="pothole_run", conf_thresh=0.15, fallback_to_cavity=False, shock_is_simulated=False):
+    def run_scene_inference(self, image_path, sensor_acc_z=None, speed_mps=11.5, fs=20.0, output_prefix="pothole_run", conf_thresh=0.15, fallback_to_cavity=False, shock_is_simulated=False, camera=DEFAULT_CAMERA):
         """
         Executes detection, segmentation, geometry, depth estimation, and 3D reconstruction.
 
@@ -244,7 +244,7 @@ class UnifiedPotholePipeline:
             norm_cy = ((y1 + y2) / 2.0) / im_h
             norm_w = w_box / im_w
             norm_h = h_box / im_h
-            geometry = box_geometry(norm_cy, norm_w, norm_h, im_w, im_h)
+            geometry = box_geometry(norm_cy, norm_w, norm_h, im_w, im_h, camera)
             if geometry is None:
                 off_road_boxes += 1
                 continue
@@ -441,6 +441,13 @@ class UnifiedPotholePipeline:
             }
             potholes_summary.append(pothole_entry)
             
+        # The horizon that the camera settings imply, so the user can compare it with the photo
+        horizon_y = int(round(camera.horizon_row(im_w, im_h) * im_h))
+        if 0 <= horizon_y < im_h:
+            cv2.line(annotated_scene, (0, horizon_y), (im_w, horizon_y), (0, 240, 255), 2)
+            cv2.putText(annotated_scene, "horizon from camera settings", (8, max(14, horizon_y - 6)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 240, 255), 2)
+
         scene_annotated_path = os.path.join(self.outputs_dir, f"{output_prefix}_annotated_scene.png")
         cv2.imwrite(scene_annotated_path, cv2.cvtColor(annotated_scene, cv2.COLOR_RGB2BGR))
         

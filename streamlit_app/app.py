@@ -45,6 +45,7 @@ REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 # Link backend
 sys.path.insert(0, str(PROJECT_ROOT / "unified_pothole_pipeline" / "scripts"))
 from unified_pipeline import UnifiedPotholePipeline
+from road_geometry import FOV_H_RAD, H_CAM, Camera
 
 # Page Setup
 WEAK_CONFIDENCE = 0.25   # YOLO's own default cut-off; the app starts lower, at 0.15
@@ -124,6 +125,27 @@ fallback_adaptive = st.sidebar.checkbox(
     value=False,
     help="For close-up photos you already know show a pothole. The largest dark area is analysed even though the detector did not recognise it, so shadows and patches will be reported too."
 )
+
+st.sidebar.markdown("---")
+st.sidebar.markdown("#### 📐 YOUR CAMERA")
+st.sidebar.caption("Distance, width and length depend on these. Set them to match the camera that took the photo.")
+camera_height = st.sidebar.number_input(
+    "CAMERA HEIGHT ABOVE THE ROAD (M)", min_value=0.30, max_value=4.00, value=H_CAM, step=0.05,
+    help="Measure from the road to the lens. Sizes grow in step with this number: 10% too high gives sizes 10% too big."
+)
+camera_tilt = st.sidebar.slider(
+    "CAMERA TILT (DEGREES DOWN)", min_value=-20, max_value=60, value=4, step=1,
+    help="0 looks straight ahead and a negative number looks up. If the horizon is visible in the photo, change this until the drawn line sits on it."
+)
+camera_fov = st.sidebar.slider(
+    "LENS FIELD OF VIEW (DEGREES, SIDE TO SIDE)", min_value=30, max_value=130, value=round(np.degrees(FOV_H_RAD)), step=1,
+    help="From the camera's specifications. Many phones are near 70 and many dashcams are wider. Cropped photos cover less."
+)
+camera_is_real = st.sidebar.checkbox(
+    "THESE MATCH THE CAMERA THAT TOOK THE PHOTO", value=False,
+    help="Leave this off if you are not sure. Sizes are then marked as a guess."
+)
+camera = Camera(camera_height, focal_norm=0.5 / np.tan(np.radians(camera_fov) / 2), tilt_deg=float(camera_tilt))
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("#### ⚡ SENSOR TELEMETRIC TUNING")
@@ -221,7 +243,7 @@ else:
     acc_z = -0.42 * shock_g * np.exp(-((t_pts + 0.1)**2) / 0.02) + 0.68 * shock_g * np.exp(-((t_pts - 0.1)**2) / 0.015) + np.random.normal(0, 0.02, len(t_pts))
 
 # ── AUDIT TRIGGER MECHANISM ──
-current_state_key = f"{file_key}_{yolo_conf_slider}_{fallback_adaptive}_{speed_kmh}_{shock_g}"
+current_state_key = f"{file_key}_{yolo_conf_slider}_{fallback_adaptive}_{speed_kmh}_{shock_g}_{camera}"
 needs_execution = (st.session_state.last_analyzed_key != current_state_key)
 
 col_bar1, col_bar2 = st.columns([3.0, 1.2])
@@ -247,7 +269,8 @@ if (needs_execution or force_run) and target_img_path and Path(target_img_path).
             output_prefix=f"audit_{Path(target_img_path).stem}",
             conf_thresh=yolo_conf_slider,
             fallback_to_cavity=fallback_adaptive,
-            shock_is_simulated=shock_is_simulated
+            shock_is_simulated=shock_is_simulated,
+            camera=camera
         )
         st.session_state.audit_results = audit_res
         st.session_state.last_analyzed_key = current_state_key
@@ -339,7 +362,9 @@ with tab1:
 
         if det_mode != "yolo":
             st.warning("The detector found no pothole in this image. The result below is only the largest dark area, which may be a shadow or a patch.")
-        st.info("Width, length and depth are estimates from the box size, an assumed 1.25 m camera height and a flat road. They have not been checked against measured potholes. If there is water in the hole, its bottom is hidden, so treat the depth as unknown.")
+        if not camera_is_real:
+            st.warning("The camera settings have not been confirmed, so distance, width and length are only guesses. Set the camera height, tilt and lens in the sidebar.")
+        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Depth is a rough guess from the size. If there is water in the hole, its bottom is hidden, so treat the depth as unknown.")
         
         # Horizontal Multi-Pothole Selector
         if num_potholes > 1:

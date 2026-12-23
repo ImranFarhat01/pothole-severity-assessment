@@ -44,3 +44,18 @@ def test_weak_detection_is_flagged(page):
     page.run()
     assert not page.exception
     assert any("only 0.21" in w.value for w in page.warning)
+
+
+def test_camera_settings_change_the_sizes_and_must_be_confirmed(page):
+    def width():
+        return page.session_state["potholes_data"][0]["dimensions"]["width_cm"]
+
+    page.session_state["last_analyzed_key"] = None
+    page.run()
+    assert "camera settings have not been confirmed" in everything_shown(page)
+    before = width()
+    page.sidebar.number_input[0].set_value(2.50).run()
+    assert not page.exception
+    assert width() == pytest.approx(2 * before, rel=0.01)
+    page.sidebar.checkbox[1].check().run()
+    assert "camera settings have not been confirmed" not in everything_shown(page)

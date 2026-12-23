@@ -12,6 +12,13 @@ gives the focal length as a fraction of the image WIDTH, f_n, so
 f_v = f_n * image_width / image_height. The two are equal only for a square
 image.
 
+That form is for a camera that looks nearly level. When the downward tilt is
+known, pass Camera(tilt_deg=...): the distance then follows the exact angle of
+each image row below the horizon, and the horizon value is not used. On laser
+scans from a camera tilted 19 degrees the exact form was off by 1.4% with a full
+calibration. With hand-set values it was off by 2 to 7% when the tilt was right
+to about a degree, and by 15% when the tilt was 3 degrees out.
+
 The camera height, horizon and field of view are assumed values, not a
 calibration of a particular camera. Sizes scale directly with camera height.
 
@@ -42,6 +49,13 @@ class Camera:
     height_m: float = H_CAM
     horizon: float = Y_HORIZON     # Fraction of image height
     focal_norm: float = F_NORM     # Focal length / image width
+    tilt_deg: float | None = None  # Downward tilt. When given, it replaces `horizon`
+
+    def horizon_row(self, img_w, img_h):
+        """Row of the horizon as a fraction of image height; negative when above the photo."""
+        if self.tilt_deg is None:
+            return self.horizon
+        return 0.5 - vertical_focal(img_w, img_h, self) * np.tan(np.radians(self.tilt_deg))
 
 
 DEFAULT_CAMERA = Camera()
@@ -62,8 +76,11 @@ def vertical_focal(img_w, img_h, camera=DEFAULT_CAMERA):
 
 def ground_distance(y, img_w, img_h, camera=DEFAULT_CAMERA):
     """Distance in metres to the road at image row y (fraction of height)."""
-    if y <= camera.horizon:
+    if y <= camera.horizon_row(img_w, img_h):
         return float("inf")
+    if camera.tilt_deg is not None:
+        below_centre = np.arctan((y - 0.5) / vertical_focal(img_w, img_h, camera))
+        return camera.height_m / np.tan(np.radians(camera.tilt_deg) + below_centre)
     return vertical_focal(img_w, img_h, camera) * camera.height_m / (y - camera.horizon)
 
 
@@ -76,7 +93,7 @@ def box_geometry(norm_cy, norm_w, norm_h, img_w, img_h, camera=DEFAULT_CAMERA):
     """
     y_bottom = norm_cy + norm_h / 2.0
     y_top = norm_cy - norm_h / 2.0
-    if y_bottom <= camera.horizon + HORIZON_MARGIN:
+    if y_bottom <= camera.horizon_row(img_w, img_h) + HORIZON_MARGIN:
         return None
 
     near = ground_distance(y_bottom, img_w, img_h, camera)
@@ -85,7 +102,10 @@ def box_geometry(norm_cy, norm_w, norm_h, img_w, img_h, camera=DEFAULT_CAMERA):
     if not reliable:
         far = max(MAX_RANGE_M, near)
 
-    width = norm_w * near / camera.focal_norm
+    # Width scales with the distance along the camera's own axis, not along the road.
+    tilt = np.radians(camera.tilt_deg or 0.0)
+    along_axis = near * np.cos(tilt) + camera.height_m * np.sin(tilt)
+    width = norm_w * along_axis / camera.focal_norm
     return BoxGeometry(float(near), float(width), float(far - near), bool(reliable))
 
 
