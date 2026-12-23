@@ -15,8 +15,9 @@ image.
 The camera height, horizon and field of view are assumed values, not a
 calibration of a particular camera. Sizes scale directly with camera height.
 
-The depth returned here is a prior estimated from the box shape. It has not
-been checked against a measured pothole depth.
+The depth returned here is a prior estimated from the box shape. On measured
+potholes it was no better than guessing the usual depth, so treat it as rough
+(see depth_validation/README.md).
 """
 
 from dataclasses import dataclass

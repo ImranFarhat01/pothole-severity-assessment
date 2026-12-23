@@ -1,4 +1,54 @@
-# Depth check against laser scans
+# Depth checks against measured roads
+
+Three public datasets with measured road shape are used here. Nothing is trained.
+
+| Dataset | What it tests | Access | Status |
+|---|---|---|---|
+| [RSRD](https://thu-rsxd.com/rsrd/), China, car camera and laser | Distance and depth | Open, no account, CC BY-NC | Done |
+| [Stereo pothole datasets](https://github.com/ruirangerfan/stereo_pothole_datasets), close-up photos | Depth only | Open, MIT | Done |
+| [CARD](https://huggingface.co/CARD-Data), Germany, car camera and laser | Distance and depth | Owners approve each request | Waiting |
+
+## Results
+
+**Distance works when the camera is measured.** RSRD's camera sits 1.09 m high and looks 19 degrees down. Checked at 18,877 road points in 2,793 photos:
+
+| Distance formula | Typical error |
+|---|---|
+| Our formula with the camera's real height, tilt and focal length | 4.7% |
+| Same, with an exact correction for tilt | 1.4% |
+| Formula before the focal length was added | 47.8% |
+| Our formula with the app's assumed camera | No answer for 71% of points, 194% for the rest |
+
+The app's assumed camera looks straight ahead, so it does not fit a tilted one. Distances and sizes need the real camera height and tilt.
+
+**The depth formula is not better than a plain guess.** The formula was given the true width and length. The guess is the median depth of the other potholes.
+
+| Potholes | Depths | Formula error | Guess error |
+|---|---|---|---|
+| RSRD, clear potholes (8) | 2.4 to 5.8 cm | 0.94 cm | 0.86 cm |
+| RSRD, with broken patches (31) | 2.1 to 5.8 cm | 1.34 cm | 0.46 cm |
+| Stereo close-ups (14) | 0.7 to 4.4 cm | 0.35 cm | 0.23 cm |
+
+On RSRD the formula reads about 1 cm too shallow. In the stereo photos, holes of about 8 cm width were anywhere from 0.7 to 4.4 cm deep, so size alone does not give depth.
+
+**Limits.** The groups are small, so the ranges are wide (see the JSON files). RSRD has no pothole labels: the laser found the dips, and they were sorted by eye from the photos by one reviewer before scoring. Only dips of 1.5 cm or more were kept, and holes cut off by the photo's side were left out. The stereo potholes are only about 8 cm wide, and repeated photos were grouped by eye. None of these roads are in India.
+
+## Run it again
+
+The first two need no account. Use Python with `numpy`, `pandas`, `scipy` and `opencv-python-headless`.
+
+```
+python depth_validation/download_rsrd.py          # about 4 GB, into data/rsrd
+python depth_validation/rsrd_check.py
+git clone --depth 1 https://github.com/ruirangerfan/stereo_pothole_datasets      # about 6.5 GB
+python depth_validation/stereo_check.py --data-dir stereo_pothole_datasets
+```
+
+Results go to `depth_validation/results/`. `rsrd_check.py --find` lists every dip before sorting; `rsrd_reviewed.csv` is the sorted list.
+
+Cite Zhao et al., *A road surface reconstruction dataset for autonomous driving*, Scientific Data 2024 (RSRD), and Fan et al., *Pothole detection based on disparity transformation and road surface modeling*, IEEE T-IP 2019. RSRD must not be used commercially.
+
+# CARD check
 
 Compares this project's distance, size and depth formulas with [CARD](https://huggingface.co/CARD-Data), a public dataset of road photos with laser-scanned road shape. Nothing is trained. Results are for German roads and CARD's camera, not for Indian roads.
 
