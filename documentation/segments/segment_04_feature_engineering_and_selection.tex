@@ -23,11 +23,11 @@ The physics of a vehicle tire dropping into a road cavity is governed by classic
 Given an image frame of dimensions $W_i \times H_i$ captured by a dashcam mounted at height $H_{\text{cam}} = 1.25\,\text{m}$ above the flat road plane with calibrated horizon ordinate $y_{\text{horizon}} = 0.45$ and normalized horizontal focal length $f_{\text{norm}} \approx 0.714$ ($\text{FOV}_h \approx 70^\circ$), each detected pothole bounding box $(c_x, c_y, w, h)$ with $c_y > y_{\text{horizon}}$ is mapped to metric ground space:
 
 \begin{equation}
-    Z = \frac{H_{\text{cam}}}{c_y - y_{\text{horizon}}}, \quad W_{\text{phys}} = \frac{w \cdot Z}{f_{\text{norm}}}, \quad L_{\text{phys}} = \frac{h \cdot Z}{f_{\text{norm}}}
+    Z = \frac{f_v H_{\text{cam}}}{y_b - y_{\text{horizon}}}, \quad W_{\text{phys}} = \frac{w \cdot Z}{f_{\text{norm}}}, \quad L_{\text{phys}} = \frac{f_v H_{\text{cam}}}{y_t - y_{\text{horizon}}} - Z, \quad f_v = f_{\text{norm}} \frac{W_i}{H_i}
     \label{eq:metric_unprojection_fe}
 \end{equation}
 
-From these physical planar dimensions, we synthesize four high-order geometric features:
+Here $y_t = c_y - h/2$ and $y_b = c_y + h/2$ are the top and bottom edges of the box. From these physical planar dimensions, we synthesize four high-order geometric features:
 \begin{enumerate}
     \item \textbf{Geometric Slenderness Ratio ($\gamma$)}:
     \begin{equation}
@@ -40,10 +40,10 @@ From these physical planar dimensions, we synthesize four high-order geometric f
         A = \frac{\pi}{4} \cdot W_{\text{phys}} \cdot L_{\text{phys}} \quad [\text{m}^2]
     \end{equation}
     
-    \item \textbf{Empirical Metric Depth Estimate ($d_{\text{est}}$)}:
-    Synthesized from optical depression shadow intensity and calibrated field surveys:
+    \item \textbf{Depth Prior ($d_{\text{est}}$)}:
+    A formula of the box width and slenderness. Its constants were chosen by hand and have not been checked against measured pothole depths:
     \begin{equation}
-        d_{\text{est}} = \text{clip}\left( 1.8 \cdot (W_{\text{phys}} \times 100)^{0.45} \cdot \gamma^{0.15}, \, 1.0\,\text{cm}, \, 15.0\,\text{cm} \right)
+        d_{\text{est}} = \text{clip}\left( 3.2 \cdot \sqrt{W_{\text{phys}}} \cdot \gamma^{0.2}, \, 1.2\,\text{cm}, \, 12.0\,\text{cm} \right), \quad W_{\text{phys}} \text{ in metres}
     \end{equation}
     
     \item \textbf{Parabolic Volumetric Severity Index ($V$)}:
