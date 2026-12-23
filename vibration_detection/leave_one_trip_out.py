@@ -67,8 +67,27 @@ def held_out_scores(make_model, X, y, trips):
     return scores
 
 
-def evaluate(df, columns, make_model=None):
-    """A single column is used directly as the score when make_model is None."""
+def decision_metrics(y, predicted):
+    return {
+        "accuracy": accuracy_score(y, predicted),
+        "balanced_accuracy": balanced_accuracy_score(y, predicted),
+        "precision": precision_score(y, predicted, zero_division=0),
+        "recall": recall_score(y, predicted, zero_division=0),
+        "f1": f1_score(y, predicted, zero_division=0),
+        "mcc": matthews_corrcoef(y, predicted),
+    }
+
+
+def rounded(metrics):
+    return {k: round(float(v), 3) for k, v in metrics.items()}
+
+
+def predict_held_out(df, columns, make_model=None):
+    """
+    Scores and decisions for every window, each from a model and a threshold
+    that never saw its trip. A single column is used directly as the score when
+    make_model is None.
+    """
     X, y, trips = df[columns].to_numpy(), df.label.to_numpy(), df.trip_id.to_numpy()
     scores, predicted = np.zeros(len(y)), np.zeros(len(y), int)
     for trip in np.unique(trips):
@@ -80,21 +99,24 @@ def evaluate(df, columns, make_model=None):
             scores[test] = make_model().fit(X[~test], y[~test]).predict_proba(X[test])[:, 1]
         predicted[test] = scores[test] >= best_f1_threshold(y[~test], train_scores)
 
-    per_trip = {t: round(roc_auc_score(y[trips == t], scores[trips == t]), 3)
-                for t in np.unique(trips)}
-    metrics = {
-        "roc_auc": roc_auc_score(y, scores),
-        "average_precision": average_precision_score(y, scores),
-        "accuracy": accuracy_score(y, predicted),
-        "balanced_accuracy": balanced_accuracy_score(y, predicted),
-        "precision": precision_score(y, predicted),
-        "recall": recall_score(y, predicted),
-        "f1": f1_score(y, predicted),
-        "mcc": matthews_corrcoef(y, predicted),
-    }
-    return {**{k: round(float(v), 3) for k, v in metrics.items()},
+    return scores, predicted
+
+
+def evaluate(df, columns, make_model=None):
+    scores, predicted = predict_held_out(df, columns, make_model)
+    y, trips = df.label.to_numpy(), df.trip_id.to_numpy()
+    per_trip = {}
+    for trip in np.unique(trips):
+        t = trips == trip
+        per_trip[trip] = {"windows": int(t.sum()), "pothole_windows": int(y[t].sum()),
+                          **rounded({"roc_auc": roc_auc_score(y[t], scores[t]),
+                                     "average_precision": average_precision_score(y[t], scores[t]),
+                                     **decision_metrics(y[t], predicted[t])})}
+    return {**rounded({"roc_auc": roc_auc_score(y, scores),
+                       "average_precision": average_precision_score(y, scores),
+                       **decision_metrics(y, predicted)}),
             "confusion_tn_fp_fn_tp": confusion_matrix(y, predicted).ravel().tolist(),
-            "roc_auc_per_trip": per_trip}
+            "per_trip": per_trip}
 
 
 def main():
@@ -114,9 +136,12 @@ def main():
     RESULTS.parent.mkdir(exist_ok=True)
     RESULTS.write_text(json.dumps(results, indent=2) + "\n")
 
-    table = pd.DataFrame(results["models"]).T.drop(columns=["confusion_tn_fp_fn_tp", "roc_auc_per_trip"])
+    table = pd.DataFrame(results["models"]).T.drop(columns=["confusion_tn_fp_fn_tp", "per_trip"])
     print(table.to_string())
-    print(f"Always predicting 'no pothole' scores {results['always_negative_accuracy']} accuracy.")
+    for name, result in results["models"].items():
+        print(f"\n{name}, each trip held out")
+        print(pd.DataFrame(result["per_trip"]).T.to_string())
+    print(f"\nAlways predicting 'no pothole' scores {results['always_negative_accuracy']} accuracy.")
 
 
 if __name__ == "__main__":
