@@ -342,7 +342,7 @@ class UnifiedPotholePipeline:
             ax3.plot(t_pts, sensor_acc_z, color="#1f77b4", lw=1.5, label="Vertical Acc Az (g)")
             ax3.axhline(0.0, color="gray", linestyle="--", alpha=0.5)
             ax3.scatter([0.0], [sensor_feats["sen_acc_ptp"] * 0.45], color="red", s=60, zorder=5, label=f"Impact PtP: {sensor_feats['sen_acc_ptp']:.2f}g")
-            ax3.set_title(f"(3) {'Simulated' if shock_is_simulated else 'Supplied'} Shock Window\nSpeed: {speed_mps*3.6:.1f} km/h | Energy: {sensor_feats['sen_qc_energy_j']:.1f} J", fontsize=11, fontweight="bold")
+            ax3.set_title(f"(3) {'Simulated' if shock_is_simulated else 'Supplied'} Shock Window\nSpeed: {speed_mps*3.6:.1f} km/h", fontsize=11, fontweight="bold")
             ax3.set_xlabel("Time (seconds)", fontsize=9)
             ax3.set_ylabel("Shock Az (g)", fontsize=9)
             ax3.grid(True, linestyle="--", alpha=0.5)
@@ -383,17 +383,16 @@ class UnifiedPotholePipeline:
                 f"• Physical Width (W)    : {phys_w_cm:.1f} cm\n"
                 f"• Physical Length (L)   : {phys_l_cm:.1f} cm\n"
                 f"• Estimated Depth       : {est_depth_cm:.2f} cm\n"
-                f"• Cavity Repair Volume  : {volume_cm3:.0f} cm³ ({volume_litres:.2f} L)\n"
+                f"• Detector Confidence   : {'none' if conf is None else f'{conf:.2f}'}\n"
                 f"• Cavity Fill Ratio     : {seg_metrics['seg_fill_ratio']*100:.1f} %\n"
-                f"• Suspension Energy     : {sensor_feats['sen_qc_energy_j']:.1f} Joules\n"
-                f"• Dynamic Impact Shock  : {sensor_feats['sen_acc_ptp']:.2f} g\n"
+                f"• Shock ({'simulated' if shock_is_simulated else 'uploaded'})     : {sensor_feats['sen_acc_ptp']:.2f} g\n"
                 f"• CAD 3D Point Cloud    : {os.path.basename(ply_path)}\n"
                 f"-----------------------------------------\n"
-                + ("Status: INSPECT FOR REPAIR" if severity_tier >= 2 else "Status: ROUTINE MONITORING")
+                + "Depth is estimated, not measured"
             )
             ax6.text(0.05, 0.50, summary_text, fontsize=10, family="monospace",
                      verticalalignment="center", bbox=dict(boxstyle="round,pad=0.8", facecolor="#f5f7fa", edgecolor=g_c, lw=2.5))
-            ax6.set_title("(6) Maintenance Repair Assessment", fontsize=11, fontweight="bold")
+            ax6.set_title("(6) Summary of Estimates", fontsize=11, fontweight="bold")
             
             plt.suptitle(f"UNIFIED MULTI-MODAL POTHOLE RECONSTRUCTION & DEPTH AUDIT ENGINE\n"
                          f"Location: [{norm_cx:.2f}, {norm_cy:.2f}] | Ground Z: {z_ground:.2f}m | Estimated Depth: {est_depth_cm:.2f} cm | {tier_label.upper()}",
@@ -408,10 +407,11 @@ class UnifiedPotholePipeline:
             box_colors = {1: (0, 230, 118), 2: (255, 171, 0), 3: (255, 60, 0)}
             b_col = box_colors.get(severity_tier, (255, 107, 53))
             cv2.rectangle(annotated_scene, (x1, y1), (x2, y2), b_col, 3)
-            tag_text = f"#{p_idx+1}: {tier_label.split(':')[1].strip()} ({est_depth_cm:.1f}cm)"
+            tag_text = f"#{p_idx+1}: {tier_label.split(':')[1].strip()} (est. {est_depth_cm:.1f}cm, {conf_label})"
             (tw, th), _ = cv2.getTextSize(tag_text, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2)
-            cv2.rectangle(annotated_scene, (x1, max(0, y1 - 25)), (x1 + tw + 10, y1), b_col, -1)
-            cv2.putText(annotated_scene, tag_text, (x1 + 5, max(18, y1 - 7)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 2)
+            tag_x = max(0, min(x1, im_w - tw - 10))
+            cv2.rectangle(annotated_scene, (tag_x, max(0, y1 - 25)), (tag_x + tw + 10, y1), b_col, -1)
+            cv2.putText(annotated_scene, tag_text, (tag_x + 5, max(18, y1 - 7)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 2)
             
             pothole_entry = {
                 "pothole_id": p_idx + 1,

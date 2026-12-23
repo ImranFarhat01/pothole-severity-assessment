@@ -1,0 +1,46 @@
+"""Runs the whole app on a sample photo, so it needs streamlit, torch and ultralytics."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("ultralytics")
+testing = pytest.importorskip("streamlit.testing.v1")
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def page():
+    app = testing.AppTest.from_file(str(ROOT / "streamlit_app" / "app.py"), default_timeout=180)
+    app.run()
+    assert not app.exception
+    return app
+
+
+def everything_shown(app):
+    parts = [e.value for kind in (app.markdown, app.info, app.warning, app.caption) for e in kind]
+    return " ".join(parts).lower()
+
+
+def test_no_advice_is_built_on_the_unmeasured_depth(page):
+    text = everything_shown(page)
+    for claim in ("speed ceiling", "blowout", "bags", "cold-mix", "joules", "binder"):
+        assert claim not in text
+
+
+def test_confidence_and_limits_are_visible(page):
+    text = everything_shown(page)
+    assert "detector confidence" in text
+    assert "if there is water in the hole" in text
+    assert "drawn from the shock slider" in text
+
+
+def test_weak_detection_is_flagged(page):
+    potholes = json.loads(json.dumps(page.session_state["potholes_data"]))
+    potholes[0]["confidence"] = 0.21
+    page.session_state["potholes_data"] = potholes
+    page.run()
+    assert not page.exception
+    assert any("only 0.21" in w.value for w in page.warning)

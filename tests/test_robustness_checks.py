@@ -21,10 +21,13 @@ def test_speed_only_signal_disappears_at_equal_speed():
 def test_original_samples_are_matched_to_the_right_windows(tmp_path):
     t = 1000 + np.arange(0, 20, 0.2)
     z = np.where((t >= 1010) & (t < 1012), 0.3 * (-1.0) ** np.arange(len(t)), 0.0)
-    pd.DataFrame({"timestamp": t, "accelerometerZ": z, "speed": 5.0}).to_csv(tmp_path / "a_sensors.csv", index=False)
+    pd.DataFrame({"timestamp": t, "accelerometerX": 0.0, "accelerometerY": z - 1, "accelerometerZ": 0.0,
+                  "speed": 5.0}).to_csv(tmp_path / "a_sensors.csv", index=False)
     windows = pd.DataFrame({"trip_id": "a", "start_time": [1004.0, 1010.0], "end_time": [1006.0, 1012.0],
                             "label": [0, 1]})
     original, upsampled, rates = checks.raw_features(windows, tmp_path)
+    vertical = checks.raw_features(windows, tmp_path, "vertical")[0]
+    assert vertical.accel_rms.tolist() == pytest.approx([0, 0.3], abs=1e-6)
     assert rates == {"a": 5.0}
     assert original.accel_rms.tolist() == pytest.approx([0, 0.3], abs=1e-6)
     assert upsampled.accel_rms[1] < original.accel_rms[1]     # interpolation smooths the shock

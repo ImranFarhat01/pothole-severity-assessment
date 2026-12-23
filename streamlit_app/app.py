@@ -47,6 +47,8 @@ sys.path.insert(0, str(PROJECT_ROOT / "unified_pothole_pipeline" / "scripts"))
 from unified_pipeline import UnifiedPotholePipeline
 
 # Page Setup
+WEAK_CONFIDENCE = 0.25   # YOLO's own default cut-off; the app starts lower, at 0.15
+
 st.set_page_config(
     page_title="CAVIS | Cavity Assessment via Vision, Inertial and Segmentation",
     page_icon="🕳️",
@@ -125,6 +127,7 @@ fallback_adaptive = st.sidebar.checkbox(
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("#### ⚡ SENSOR TELEMETRIC TUNING")
+st.sidebar.caption("Used only for the demonstration waveform in tab 4. These sliders do not change detection, size or depth.")
 speed_kmh = st.sidebar.slider("VEHICLE SPEED (KM/H)", min_value=10.0, max_value=85.0, value=42.0, step=1.0)
 speed_mps = speed_kmh / 3.6
 shock_g = st.sidebar.slider("DYNAMIC SHOCK AMPLITUDE (g)", min_value=0.20, max_value=2.50, value=0.95, step=0.05)
@@ -336,7 +339,7 @@ with tab1:
 
         if det_mode != "yolo":
             st.warning("The detector found no pothole in this image. The result below is only the largest dark area, which may be a shadow or a patch.")
-        st.info("Width, length and depth are estimates from the box size, an assumed 1.25 m camera height and a flat road. They have not been checked against measured potholes.")
+        st.info("Width, length and depth are estimates from the box size, an assumed 1.25 m camera height and a flat road. They have not been checked against measured potholes. If there is water in the hole, its bottom is hidden, so treat the depth as unknown.")
         
         # Horizontal Multi-Pothole Selector
         if num_potholes > 1:
@@ -383,12 +386,13 @@ with tab1:
             st.warning("This box reaches too close to the horizon to be sized. Treat its length, volume and depth as unknown.")
         d_cm = cur_pothole["est_depth_cm"]
         w_cm = cur_pothole["dimensions"]["width_cm"]
-        l_cm = cur_pothole["dimensions"]["length_cm"]
-        v_litres = cur_pothole["dimensions"]["volume_litres"]
         t_code = cur_pothole["severity"]["tier_code"]
         t_label = cur_pothole["severity"]["tier_label"]
         ptp_shock = cur_pothole["sensor_telemetry"]["sen_acc_ptp"]
-        shock_j = cur_pothole["sensor_telemetry"]["sen_qc_energy_j"]
+        confidence = cur_pothole.get("confidence")
+        weak_detection = confidence is None or confidence < WEAK_CONFIDENCE
+        if confidence is not None and weak_detection:
+            st.warning(f"Weak detection: the detector's confidence is only {confidence:.2f}. It may be a shadow, sand or a stain, so check the photo before trusting this result.")
         
         k1, k2, k3, k4 = st.columns(4)
         with k1:
@@ -408,170 +412,56 @@ with tab1:
         with k3:
             st.markdown(f"""
             <div class="telemetry-tile">
-                <div class="telemetry-label">EXCAVATION VOLUME</div>
-                <div class="telemetry-value glow-yellow">{v_litres:.2f}<span class="unit-tag">L</span></div>
+                <div class="telemetry-label">DETECTOR CONFIDENCE (0 TO 1)</div>
+                <div class="telemetry-value glow-yellow">{"NONE" if confidence is None else f"{confidence:.2f}"}</div>
             </div>
             """, unsafe_allow_html=True)
         with k4:
             st.markdown(f"""
             <div class="telemetry-tile">
-                <div class="telemetry-label">{"SIMULATED" if cur_pothole.get("shock_is_simulated") else "RECORDED"} SHOCK (PtP)</div>
+                <div class="telemetry-label">{"SHOCK SET BY SLIDER, NOT THIS POTHOLE" if cur_pothole.get("shock_is_simulated") else "SHOCK IN UPLOADED FILE (PtP)"}</div>
                 <div class="telemetry-value glow-green">{ptp_shock:.2f}<span class="unit-tag">G</span></div>
             </div>
             """, unsafe_allow_html=True)
             
-        # Emergency Maintenance Alert Box
+        # Size class from the estimated depth
         alert_class = f"tier-alert-{t_code}"
-        action_text = "INSPECT ON SITE FOR PATCH REPAIR" if t_code >= 2 else "CONTINUOUS ROAD LIFECYCLE MONITORING"
-        cold_mix_kg = v_litres * 2.2
+        action_text = "CHECK THE PHOTO FIRST, THIS MAY NOT BE A POTHOLE" if weak_detection else "INSPECT AND MEASURE ON SITE"
         st.markdown(f"""
         <div class="tier-alert-callout {alert_class}">
             <div style="font-size: 2.2rem; line-height: 1;">⚠️</div>
             <div>
                 <div style="font-size: 1.25rem; font-weight: 900; text-transform: uppercase; color: #050505;">
-                    CIVIL DAMAGE ASSESSMENT // {t_label.upper()} — POTHOLE #{cur_pothole['pothole_id']}
+                    ESTIMATED CLASS // {t_label.upper()} — POTHOLE #{cur_pothole['pothole_id']}
                 </div>
                 <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 800; color: #0d0d0d; margin-top: 4px;">
                     • SUGGESTED ACTION : <b>{action_text}</b><br>
-                    • ESTIMATED REPAIR MATERIAL : <b>{cold_mix_kg:.1f} kg</b> of compacted asphalt, from the estimated volume.<br>
-                    • CHASSIS IMPACT LOAD : <b>{shock_j:.1f} Joules</b> absorbed by suspension at {speed_kmh:.1f} km/h.
+                    • Repair quantities and safe driving speeds are not shown, because they need a measured depth.
                 </div>
             </div>
         </div>
         """, unsafe_allow_html=True)
 
-        # ── CIVIL & STRUCTURAL OUTPUT CONSTRAINTS AUDIT PANEL ──
-        with st.container(border=True):
-            st.markdown("""
-            <div class="panel-header">
-                <span class="panel-title">⚖️ CIVIL ENGINEERING & VEHICLE SAFETY OUTPUT CONSTRAINTS AUDIT</span>
-                <span class="tactical-badge badge-yellow">IRC:82-2015 POTHOLE SIZE CLASSES</span>
+        # ── IRC:82-2015 DEPTH CLASS ──
+        # Clause 7.5.3.4: small up to 25 mm, medium 25 to 50 mm, large above 50 mm
+        if d_cm > 5.0:
+            irc_tag, irc_class = "LARGE // ABOVE 50 MM", "constraint-status-breach"
+        elif d_cm > 2.5:
+            irc_tag, irc_class = "MEDIUM // 25 TO 50 MM", "constraint-status-warning"
+        else:
+            irc_tag, irc_class = "SMALL // UP TO 25 MM", "constraint-status-safe"
+        st.markdown(f"""
+        <div class="constraint-card">
+            <div class="constraint-card-header">
+                <span class="constraint-title">🏛️ IRC:82-2015 DEPTH CLASS, IF THE ESTIMATE IS RIGHT</span>
+                <span class="{irc_class}">{irc_tag}</span>
             </div>
-            """, unsafe_allow_html=True)
-            
-            # Constraint Calculations
-            # 1. IRC:82-2015 pothole depth classes: small up to 25 mm, medium 25-50 mm, large above 50 mm
-            if d_cm >= 5.0:
-                irc_tag = "LARGE // ABOVE 50 MM"
-                irc_class = "constraint-status-breach"
-                irc_desc = f"<b>{d_cm - 5.0:.2f} cm</b> above the 5.0 cm boundary for a large pothole."
-                layer_breach = "Possibly below the bituminous layers, needs inspection"
-            elif d_cm >= 2.5:
-                irc_tag = "MEDIUM // 25 TO 50 MM"
-                irc_class = "constraint-status-warning"
-                irc_desc = f"<b>{d_cm - 2.5:.2f} cm</b> above the 2.5 cm boundary for a medium pothole."
-                layer_breach = "Possibly the binder course, needs inspection"
-            else:
-                irc_tag = "SMALL // UP TO 25 MM"
-                irc_class = "constraint-status-safe"
-                irc_desc = "Below the 2.5 cm boundary for a medium pothole."
-                layer_breach = "Likely the wearing course only"
-                
-            # 2. Suspension Travel Consumption (ISO 2631 Dynamic Comfort / Bottoming Limit 7.5 cm)
-            dyn_stroke_cm = min(7.5, d_cm * ((speed_kmh / 40.0)**0.42))
-            susp_travel_pct = min(1.0, dyn_stroke_cm / 7.5)
-            if susp_travel_pct >= 0.85:
-                susp_tag = "BOTTOMING-OUT HAZARD"
-                susp_class = "constraint-status-breach"
-            elif susp_travel_pct >= 0.55:
-                susp_tag = "MODERATE SUSPENSION WEAR"
-                susp_class = "constraint-status-warning"
-            else:
-                susp_tag = "SAFE DEFLECTION RANGE"
-                susp_class = "constraint-status-safe"
-                
-            # 3. Box-cut patch sizing (project rule of thumb)
-            # Box-cut rectangle extended by +15 cm on each dimension for clean compaction seal
-            w_box_cut = w_cm + 15.0
-            l_box_cut = l_cm + 15.0
-            d_box_cut = max(d_cm + 1.0, 4.0)
-            box_vol_l = (w_box_cut * l_box_cut * d_box_cut) / 1000.0
-            gross_asphalt_kg = box_vol_l * 2.35 * 1.18 # 2.35 kg/L compacted density + 18% compaction allowance
-            bags_25kg = int(np.ceil(gross_asphalt_kg / 25.0))
-            tack_coat_area_m2 = (w_box_cut * l_box_cut / 10000.0) + (2.0 * (w_box_cut + l_box_cut) * d_box_cut / 10000.0)
-            tack_coat_kg = tack_coat_area_m2 * 0.30
-            
-            # 4. Safe Speed Ceiling Constraint
-            safe_speed_kmh = max(15.0, min(80.0, 40.0 * (4.2 / max(d_cm, 1.0))))
-            speed_delta = speed_kmh - safe_speed_kmh
-            if speed_delta > 10.0:
-                speed_risk_tag = "HIGH BLOWOUT RISK"
-                speed_risk_class = "constraint-status-breach"
-            elif speed_delta > 0.0:
-                speed_risk_tag = "MODERATE RIM IMPACT RISK"
-                speed_risk_class = "constraint-status-warning"
-            else:
-                speed_risk_tag = "SPEED BELOW RISK THRESHOLD"
-                speed_risk_class = "constraint-status-safe"
-
-            # 4 High-Density Constraint Cards (2x2 Grid)
-            row_c1, row_c2 = st.columns(2)
-            with row_c1:
-                st.markdown(f"""
-                <div class="constraint-card">
-                    <div class="constraint-card-header">
-                        <span class="constraint-title">🏛️ IRC:82-2015 DEPTH CLASS</span>
-                        <span class="{irc_class}">{irc_tag}</span>
-                    </div>
-                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
-                        • <b>Estimated Depth</b>: <span style="font-size: 1.05rem; font-weight: 900; color: #ff5500;">{d_cm:.2f} cm</span><br>
-                        • <b>Medium from</b>: 2.50 cm | <b>Large above</b>: 5.00 cm<br>
-                        • <b>Pavement Layer Affected</b>: {layer_breach}<br>
-                        • <b>Class</b>: {irc_desc}
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
-                st.progress(min(1.0, d_cm / 8.0))
-                st.caption(f"Depth Constraint Gauge: {d_cm:.2f} cm / 8.00 cm max scale")
-                
-                st.markdown(f"""
-                <div class="constraint-card" style="margin-top: 14px;">
-                    <div class="constraint-card-header">
-                        <span class="constraint-title">🧱 ILLUSTRATIVE BOX-CUT PATCH ESTIMATE</span>
-                        <span class="tactical-badge badge-cyan">RULE OF THUMB</span>
-                    </div>
-                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
-                        • <b>Minimum Rectangular Cut</b>: <b>{w_box_cut:.1f} cm</b> (W) × <b>{l_box_cut:.1f} cm</b> (L) × <b>{d_box_cut:.1f} cm</b> (D)<br>
-                        • <b>Excavation Volume (Boxed)</b>: {box_vol_l:.2f} Litres (Cavity Net: {v_litres:.2f} L)<br>
-                        • <b>Compacted Asphalt Cold-Mix</b>: <b>{gross_asphalt_kg:.1f} kg</b> (including +18% compaction allowance)<br>
-                        • <b>Standard 25kg Patch Bags</b>: <b style="font-size: 1.05rem; color: #050505;">{bags_25kg} BAGS</b><br>
-                        • <b>Bitumen Tack Coat Emulsion</b>: {tack_coat_kg:.2f} kg ({tack_coat_area_m2:.2f} m² surface + vertical wall seal)
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
-
-            with row_c2:
-                st.markdown(f"""
-                <div class="constraint-card">
-                    <div class="constraint-card-header">
-                        <span class="constraint-title">🚗 CHASSIS SUSPENSION DEFLECTION CONSTRAINT</span>
-                        <span class="{susp_class}">{susp_tag}</span>
-                    </div>
-                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
-                        • <b>Permissible Travel Stroke</b>: 7.50 cm (Bump-stop limit)<br>
-                        • <b>Dynamic Deflection</b>: <b>{dyn_stroke_cm:.2f} cm</b> at {speed_kmh:.1f} km/h<br>
-                        • <b>Stroke Travel Consumed</b>: <b>{susp_travel_pct*100:.1f}%</b> of allowable travel<br>
-                        • <b>Absorbed Kinetic Energy</b>: {shock_j:.1f} Joules | <b>Shock PtP</b>: {ptp_shock:.2f}g
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
-                st.progress(susp_travel_pct)
-                st.caption(f"Suspension Stroke Travel: {dyn_stroke_cm:.2f} cm / 7.50 cm limit ({susp_travel_pct*100:.1f}%)")
-                
-                st.markdown(f"""
-                <div class="constraint-card" style="margin-top: 14px;">
-                    <div class="constraint-card-header">
-                        <span class="constraint-title">⚡ TIRE RIM SAFETY & SPEED CEILING</span>
-                        <span class="{speed_risk_class}">{speed_risk_tag}</span>
-                    </div>
-                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
-                        • <b>Current Approach Speed</b>: {speed_kmh:.1f} km/h ({speed_mps:.1f} m/s)<br>
-                        • <b>Recommended Safe Speed Ceiling</b>: <b style="font-size: 1.05rem; color: #ff5500;">{safe_speed_kmh:.1f} km/h</b><br>
-                        • <b>Speed Differential</b>: {speed_delta:+.1f} km/h relative to safe threshold<br>
-                        • <b>Tire Blowout Risk Index</b>: {min(100.0, max(5.0, (speed_kmh/safe_speed_kmh)*50.0)):.1f} / 100
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
+                • <b>Estimated Depth</b>: {d_cm:.2f} cm, not measured<br>
+                • <b>Medium above</b>: 2.50 cm | <b>Large above</b>: 5.00 cm
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
         # 6-Panel Diagnostic Dashboard Display
         dash_img = cur_pothole["artifacts"].get("dashboard_png")
@@ -766,8 +656,6 @@ with tab2:
                     - **Estimated Depth**: `{d_val:.2f} cm`
                     - **Surface Cavity Width**: `{w_val:.1f} cm`
                     - **Surface Cavity Length**: `{l_val:.1f} cm`
-                    - **Excavation Volume**: `{p_focus['dimensions']['volume_litres']:.3f} Litres`
-                    - **Cold-Mix Asphalt Patch**: `{p_focus['dimensions']['volume_litres'] * 2.2:.1f} kg`
                     - **Civil Classification**: `{p_focus['severity']['tier_label']}`
                     - **Road Datum**: Level asphalt bed surrounding fracture at `Z = 0.0 cm`.
                     - **Fracture Edge**: Steep shear failure cliff (~45% initial drop).
@@ -840,21 +728,6 @@ with tab2:
                     )
                     st.plotly_chart(fig_y_cut, width="stretch")
 
-                # ── PAVEMENT LAYER STRUCTURAL INTRUSION & MILLING CONSTRAINTS ──
-                st.markdown("---")
-                st.markdown("#### 🏛️ PAVEMENT STRUCTURAL LAYER INTRUSION & MILLING CONSTRAINTS")
-                layer_depth = d_val
-                wear_int = min(3.0, layer_depth)
-                binder_int = max(0.0, min(3.0, layer_depth - 3.0))
-                sub_int = max(0.0, layer_depth - 6.0)
-                
-                df_layers = pd.DataFrame([
-                    {"Pavement Layer": "Asphalt Wearing Course (Bituminous Concrete)", "Standard Thickness": "0.0 - 3.0 cm", "Cavity Intrusion": f"{wear_int:.2f} cm (100% Breached)" if wear_int >= 3.0 else f"{wear_int:.2f} cm (Partial)", "Mandatory Action": "Full Surface Milling & Cold-Mix Patch"},
-                    {"Pavement Layer": "Dense Bituminous Macadam (Binder Course)", "Standard Thickness": "3.0 - 6.0 cm", "Cavity Intrusion": f"{binder_int:.2f} cm ({binder_int/3.0*100:.0f}%)" if binder_int > 0 else "0.00 cm (Intact)", "Mandatory Action": "Tack Coat & Structural Binder Patch" if binder_int > 0 else "None (Protected)"},
-                    {"Pavement Layer": "Granular Wet Mix Macadam (Base / Subgrade)", "Standard Thickness": "> 6.0 cm", "Cavity Intrusion": f"{sub_int:.2f} cm (Compromised)" if sub_int > 0 else "0.00 cm (Intact)", "Mandatory Action": "Subgrade Stone Infill & Compaction" if sub_int > 0 else "None (Protected)"}
-                ])
-                st.table(df_layers)
-
         else: # 🌐 ALL N DETECTED POTHOLES GALLERY
             st.markdown(f"### 🌐 SIMULTANEOUS 3D BATHYMETRY FOR ALL {num_potholes} DETECTED POTHOLE(S)")
             
@@ -867,8 +740,7 @@ with tab2:
                     "Width (cm)": f"{p['dimensions']['width_cm']:.1f}",
                     "Length (cm)": f"{p['dimensions']['length_cm']:.1f}",
                     "Estimated Depth (cm)": f"{p['est_depth_cm']:.2f}",
-                    "Volume (L)": f"{p['dimensions']['volume_litres']:.2f}",
-                    "Cold-Mix (kg)": f"{p['dimensions']['volume_litres']*2.2:.1f}",
+                    "Detector confidence": "none" if p.get("confidence") is None else f"{p['confidence']:.2f}",
                     "Classification": p['severity']['tier_label']
                 })
             st.table(pd.DataFrame(p_table))
@@ -946,7 +818,7 @@ with tab2:
                             )
                             st.plotly_chart(fig_sub, width="stretch")
                             
-                            st.markdown(f"**Dimensions**: {w_i:.1f}cm × {l_i:.1f}cm | **Excavation Vol**: {p_curr['dimensions']['volume_litres']:.2f}L")
+                            st.markdown(f"**Dimensions**: {w_i:.1f}cm × {l_i:.1f}cm")
                             ply_p = p_curr["artifacts"].get("point_cloud_ply")
                             if ply_p and Path(ply_p).exists():
                                 with open(ply_p, "rb") as pf:
@@ -1025,6 +897,9 @@ with tab4:
         </div>
         """, unsafe_allow_html=True)
         
+        if shock_is_simulated:
+            st.warning("Demonstration only. This waveform is drawn from the shock slider, not recorded at this pothole.")
+
         col_w1, col_w2 = st.columns([1.5, 1.0])
         with col_w1:
             fig_wave = go.Figure()
@@ -1077,8 +952,6 @@ with tab4:
                 - **Peak-to-Peak Shock**: `{cur_pothole['sensor_telemetry']['sen_acc_ptp']:.2f} g`
                 - **RMS Acceleration**: `{cur_pothole['sensor_telemetry']['sen_acc_rms']:.2f} g`
                 - **RMS Jerk Rate**: `{cur_pothole['sensor_telemetry']['sen_rms_jerk']:.2f} g/s`
-                - **Quarter-Car Est. Depth**: `{cur_pothole['sensor_telemetry']['sen_qc_depth_cm']:.2f} cm`
-                - **Suspension Kinetic Energy**: `{cur_pothole['sensor_telemetry']['sen_qc_energy_j']:.1f} Joules`
                 - **Vehicle Speed**: `{speed_kmh:.1f} km/h ({speed_mps:.2f} m/s)`
                 """)
             else:

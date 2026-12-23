@@ -12,7 +12,13 @@ whether vibration adds anything to a model that already knows the speed.
 Upsampling. The recordings hold about 5 samples per second and were interpolated
 to 50 before the window features were made. With --raw-dir, the same windows are
 scored again from the original samples alone. The original files are not in the
-repository, so this part is skipped when the folder is missing.
+repository, so this part is skipped, and its saved result kept, when the folder
+is missing.
+
+Which signal. The phone stood upright, so gravity lies along its y axis and
+accelerometerZ points mostly along the car, not up. The saved features come from
+the total acceleration of all three axes, so that is the signal compared here.
+The part along gravity is scored as well, as a check on true vertical motion.
 """
 
 import argparse
@@ -31,6 +37,7 @@ RESULTS = Path(__file__).resolve().parent / "results" / "robustness_checks.json"
 RAW_DIR = (ROOT / "data" / "sensor_data" / "Pothole, Road Quality Detection Sensor data" / "Pothole")
 SPEED_MATCH = 1.0        # m/s
 ABOVE_LIMIT = ["fft_energy_3_12hz"]   # 5 samples per second show nothing above 2.5 Hz
+AXES = ["accelerometerX", "accelerometerY", "accelerometerZ"]
 RAW_FEATURES = ["mean_speed", "max_speed", "accel_rms", "accel_peak", "accel_p2p"]
 
 
@@ -105,21 +112,31 @@ def window_features(z, speed):
             "accel_peak": np.abs(z).max(), "accel_p2p": np.ptp(z)}
 
 
-def raw_features(df, raw_dir):
+def chosen_signal(raw, signal):
+    axes = raw[AXES].to_numpy(float)
+    if signal == "total":
+        return np.linalg.norm(axes, axis=1)
+    gravity = np.median(axes, axis=0)
+    return axes @ (gravity / np.linalg.norm(gravity))
+
+
+def raw_features(df, raw_dir, signal="total"):
     """The same windows and labels, from the original samples and from the same samples upsampled."""
     original, upsampled, rates = [], [], {}
     for trip, windows in df.groupby("trip_id", sort=False):
         raw = pd.read_csv(Path(raw_dir) / f"{trip}_sensors.csv")
-        raw = raw.dropna(subset=["timestamp", "accelerometerZ", "speed"]).sort_values("timestamp")
+        raw = raw.dropna(subset=["timestamp", "speed", *AXES]).sort_values("timestamp")
         raw = raw.drop_duplicates("timestamp")
-        t, z, v = (raw[c].to_numpy(float) for c in ("timestamp", "accelerometerZ", "speed"))
+        t, v = raw["timestamp"].to_numpy(float), raw["speed"].to_numpy(float)
+        z = chosen_signal(raw, signal)
         rates[trip] = round(float(1 / np.median(np.diff(t))), 2)
         for w in windows.itertuples():
             inside = (t >= w.start_time) & (t < w.end_time)
             if inside.sum() < 5:
                 continue
             fine = np.arange(w.start_time, w.end_time, 0.02)
-            keep = {"trip_id": trip, "label": w.label, "start_time": w.start_time}
+            keep = {"trip_id": trip, "label": w.label, "start_time": w.start_time,
+                    "saved_rms": getattr(w, "accel_rms", np.nan)}
             original.append({**keep, **window_features(z[inside], v[inside])})
             upsampled.append({**keep, **window_features(np.interp(fine, t, z), np.interp(fine, t, v))})
     return pd.DataFrame(original), pd.DataFrame(upsampled), rates
@@ -127,8 +144,11 @@ def raw_features(df, raw_dir):
 
 def raw_check(df, raw_dir):
     original, upsampled, rates = raw_features(df, raw_dir)
-    out = {"samples_per_second": rates, "windows": len(original), "pothole_windows": int(original.label.sum())}
-    for name, table in (("original_samples", original), ("upsampled_to_50", upsampled)):
+    vertical = raw_features(df, raw_dir, "vertical")[0]
+    out = {"samples_per_second": rates, "windows": len(original), "pothole_windows": int(original.label.sum()),
+           "rank_correlation_with_saved_rms": round(float(spearmanr(original.accel_rms, original.saved_rms)[0]), 3)}
+    for name, table in (("original_samples", original), ("upsampled_to_50", upsampled),
+                        ("original_samples_vertical_only", vertical)):
         out[name] = {"rms_threshold": evaluate(table, ["accel_rms"]),
                      "logistic_regression": evaluate(table, RAW_FEATURES, logistic),
                      "random_forest": evaluate(table, RAW_FEATURES, forest),
@@ -175,8 +195,9 @@ def main():
     if (args.raw_dir / "trip1_sensors.csv").exists():
         results["original_5_hz_recordings"] = raw_check(df, args.raw_dir)
     else:
-        results["original_5_hz_recordings"] = None
-        print(f"Original recordings not found in {args.raw_dir}, so that check is skipped.\n")
+        saved = json.loads(RESULTS.read_text()) if RESULTS.exists() else {}
+        results["original_5_hz_recordings"] = saved.get("original_5_hz_recordings")
+        print(f"Original recordings not found in {args.raw_dir}, so the saved result of that check is kept.\n")
     RESULTS.write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
 
