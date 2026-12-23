@@ -6,9 +6,9 @@ Author: EPICS DSN3099
 Unified Stages Executed per Scene:
   1. YOLOv8 Road Cavity Localization (Filters clean asphalt, walls, curbs, vehicles)
   2. Multi-Spectral Color Segmentation (Adaptive Otsu + CIE-LAB Chrominance Mask)
-  3. Foundation Monocular Depth Back-Projection (MiDaS + Frustum Planar Alignment)
-  4. Quarter-Car Dynamic IMU Inversion (Shock a_z,ptp, Jerk, Restitution Energy)
-  5. Multimodal Sensor-Vision Fusion (Calibrated Metric Depth & Severity Tier)
+  3. Flat-Ground Camera Geometry (distance, width and length of each box)
+  4. Shock Descriptors from the supplied or simulated acceleration window
+  5. Depth Prior and Severity Tier from box size (an estimate, not a measurement)
   6. Multi-View 3D Bathymetry Reconstruction & CAD .PLY Point Cloud Export
   7. Consolidated 6-Panel Diagnostic Dashboard & Machine-Readable Audit Report
 =============================================================================
@@ -19,7 +19,6 @@ import sys
 import json
 import glob
 import cv2
-import pickle
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -30,11 +29,10 @@ from scipy.ndimage import gaussian_filter
 from scipy.signal import butter, filtfilt
 from ultralytics import YOLO
 
-# ── Physical Vehicle & Camera Frustum Constants ──
-H_CAM = 1.25          # Camera mounting height (meters)
-Y_HORIZON = 0.45      # Horizon normalized line
-FOV_H_RAD = 1.2217    # 70 degrees horizontal FOV
-F_NORM = 0.5 / np.tan(FOV_H_RAD / 2.0)  # ~0.714
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from road_geometry import box_geometry, depth_prior_cm, severity_tier as tier_from_depth
+
+# ── Physical Vehicle Constants ──
 K_SPRING = 28000.0    # Quarter-car spring stiffness (N/m)
 
 class UnifiedPotholePipeline:
@@ -54,18 +52,6 @@ class UnifiedPotholePipeline:
         yolo_path = os.path.join(self.models_dir, "best_pothole_model.pt")
         print(f"[UnifiedPipeline] Initializing YOLOv8 Detector: {yolo_path}")
         self.yolo_model = YOLO(yolo_path)
-        
-        # Load Fusion Depth Regressor & Classifier
-        with open(os.path.join(self.models_dir, "fusion_depth_regressor.pkl"), "rb") as f:
-            self.depth_regressor = pickle.load(f)
-        with open(os.path.join(self.models_dir, "fusion_tier_classifier.pkl"), "rb") as f:
-            self.tier_classifier = pickle.load(f)
-        with open(os.path.join(self.models_dir, "fusion_scaler.pkl"), "rb") as f:
-            self.scaler = pickle.load(f)
-        with open(os.path.join(self.models_dir, "feature_names.json"), "r") as f:
-            self.feature_names = json.load(f)
-            
-        print("[UnifiedPipeline] Multimodal Models & Scalers loaded successfully.")
 
     # ── STAGE 1: COLOR SEGMENTATION ──
     def segment_color_cavity(self, crop_bgr):
@@ -166,10 +152,14 @@ class UnifiedPotholePipeline:
         return ply_path
 
     # ── MASTER END-TO-END EXECUTION ──
-    def run_scene_inference(self, image_path, sensor_acc_z=None, speed_mps=11.5, fs=20.0, output_prefix="pothole_run", conf_thresh=0.15, fallback_to_cavity=True):
+    def run_scene_inference(self, image_path, sensor_acc_z=None, speed_mps=11.5, fs=20.0, output_prefix="pothole_run", conf_thresh=0.15, fallback_to_cavity=False, shock_is_simulated=False):
         """
-        Executes unified detection, segmentation, sensor fusion, depth estimation, and 3D reconstruction.
-        Supports adjustable YOLO confidence and adaptive multi-spectral cavity fallback for user uploads.
+        Executes detection, segmentation, geometry, depth estimation, and 3D reconstruction.
+
+        When the detector finds nothing the scene is reported as having no pothole.
+        fallback_to_cavity=True instead analyses the largest dark region, for
+        close-up photos that the detector was not trained on. Those results carry
+        no confidence score, because nothing has recognised them as a pothole.
         """
         print(f"\n[UnifiedPipeline] Processing Scene: {image_path}")
         img_bgr = cv2.imread(image_path)
@@ -216,29 +206,25 @@ class UnifiedPotholePipeline:
                         
                 if best_box is not None:
                     boxes = np.array([best_box], dtype=np.float32)
-                    scores = np.array([0.88], dtype=np.float32)
+                    scores = [None]
                     detection_mode = "adaptive_cavity"
-                    print(f"  [Adaptive Fallback] Successfully isolated cavity region: {best_box}")
-                else:
-                    # Center ROI default fallback for close-up user photos
-                    boxes = np.array([[int(im_w * 0.15), int(im_h * 0.20), int(im_w * 0.85), int(im_h * 0.80)]], dtype=np.float32)
-                    scores = np.array([0.75], dtype=np.float32)
-                    detection_mode = "center_roi_fallback"
-                    print("  [Adaptive Fallback] Defaulting to central road quadrant ROI.")
-            else:
-                print("  -> No potholes detected in this frame (clean road surface or negative scene).")
-                return {"status": "clean_road", "potholes_found": 0, "detection_mode": "none"}
+                    print(f"  [Adaptive Fallback] Largest dark region: {best_box}")
+            if len(boxes) == 0:
+                print("  -> No potholes detected in this frame.")
+                return {"status": "no_pothole", "potholes_analyzed": 0, "detection_mode": "none"}
             
         print(f"  -> Processing {len(boxes)} pothole candidate(s) via [{detection_mode}].")
         
-        # Default synthetic sensor shock if none provided
+        # Default simulated shock if none provided
         if sensor_acc_z is None:
+            shock_is_simulated = True
             t_s = np.linspace(-1.0, 1.0, 40)
             sensor_acc_z = -0.38 * np.exp(-((t_s + 0.1)**2) / 0.02) + 0.62 * np.exp(-((t_s - 0.1)**2) / 0.015)
             
         sensor_feats = self.process_sensor_shock(sensor_acc_z, fs=fs, speed_mps=speed_mps)
         
         potholes_summary = []
+        off_road_boxes = 0
         annotated_scene = img_rgb.copy()
         
         # Analyze each detected pothole (focus on primary dominant cavity)
@@ -258,71 +244,31 @@ class UnifiedPotholePipeline:
             norm_cy = ((y1 + y2) / 2.0) / im_h
             norm_w = w_box / im_w
             norm_h = h_box / im_h
-            z_ground = H_CAM / (norm_cy - Y_HORIZON) if norm_cy > Y_HORIZON + 0.02 else 10.0
-            z_ground = np.clip(z_ground, 1.2, 15.0)
-            
-            phys_w_cm = (norm_w * z_ground / F_NORM) * 100.0
-            phys_l_cm = (norm_h * z_ground / F_NORM) * 100.0
+            geometry = box_geometry(norm_cy, norm_w, norm_h, im_w, im_h)
+            if geometry is None:
+                off_road_boxes += 1
+                continue
+            z_ground = geometry.distance_m
+            phys_w_cm = geometry.width_m * 100.0
+            phys_l_cm = geometry.length_m * 100.0
             
             # Color Segmentation
             seg_mask, seg_metrics = self.segment_color_cavity(crop_bgr)
             
-            # Dynamic Optical Depth estimation from cavity luminance gradient & contrast
-            gray_crop = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
-            in_m = (seg_mask > 0)
-            out_m = (seg_mask == 0)
-            cavity_mean = float(np.mean(gray_crop[in_m])) if np.any(in_m) else float(np.mean(gray_crop))
-            datum_mean = float(np.mean(gray_crop[out_m])) if np.any(out_m) else float(np.mean(gray_crop) * 1.35)
-            
-            lum_drop = float(np.clip((datum_mean - cavity_mean) / (datum_mean + 1e-4), 0.05, 0.70))
-            dyn_midas_diff = float(lum_drop * 0.35 + (phys_w_cm / 120.0) * 0.15)
-            dyn_midas_ratio = float(np.clip((datum_mean + 1.0) / (cavity_mean + 1.0), 1.05, 3.2))
-            
-            # Dynamic shock coupled to physical dimensions and cavity darkness
-            if sensor_acc_z is not None and len(sensor_acc_z) >= 5:
-                curr_sensor_feats = self.process_sensor_shock(sensor_acc_z, fs=fs, speed_mps=speed_mps)
-            else:
-                p_severity_scale = float(np.clip((phys_w_cm / 32.0) * (0.8 + 0.5 * lum_drop), 0.40, 2.20))
-                shock_amp = 0.95 * p_severity_scale
-                t_s = np.linspace(-1.0, 1.0, 40)
-                dyn_sensor_acc = -0.42 * shock_amp * np.exp(-((t_s + 0.08)**2) / 0.02) + 0.68 * shock_amp * np.exp(-((t_s - 0.08)**2) / 0.015) + np.random.normal(0, 0.015, len(t_s))
-                curr_sensor_feats = self.process_sensor_shock(dyn_sensor_acc, fs=fs, speed_mps=speed_mps)
-            
-            # Feature Vector for Fusion Engine
-            feats = {
-                "img_norm_w": norm_w,
-                "img_norm_h": norm_h,
-                "img_norm_area": norm_w * norm_h,
-                "img_aspect_ratio": float(norm_w / (norm_h + 1e-6)),
-                "img_z_dist_m": z_ground,
-                "img_midas_diff": dyn_midas_diff,
-                "img_midas_ratio": dyn_midas_ratio,
-                "img_midas_cavity_mean": float(cavity_mean * 3.5),
-                "img_midas_datum_mean": float(datum_mean * 3.5),
-                "seg_fill_ratio": seg_metrics["seg_fill_ratio"],
-                "seg_shadow_contrast": seg_metrics["seg_shadow_contrast"],
-                "seg_circularity": seg_metrics["seg_circularity"],
-                "seg_edge_density": seg_metrics["seg_edge_density"],
-                "sen_acc_ptp": curr_sensor_feats["sen_acc_ptp"],
-                "sen_acc_rms": curr_sensor_feats["sen_acc_rms"],
-                "sen_rms_jerk": curr_sensor_feats["sen_rms_jerk"],
-                "sen_speed_mps": speed_mps,
-                "sen_qc_depth_cm": curr_sensor_feats["sen_qc_depth_cm"],
-                "sen_qc_energy_j": curr_sensor_feats["sen_qc_energy_j"]
-            }
-            
-            # Run Fusion Engine
-            feat_vec = np.nan_to_num(np.array([[feats[k] for k in self.feature_names]]), nan=0.0)
-            vec_sc = self.scaler.transform(feat_vec)
-            fused_depth_cm = float(np.clip(self.depth_regressor.predict(vec_sc)[0], 0.8, 14.0))
-            severity_tier = int(self.tier_classifier.predict(vec_sc)[0])
+            # Depth and tier come from the box size only. The fusion models are not
+            # used here: their training target is this same formula, with the
+            # sensor and segmentation inputs simulated from it, so they add no
+            # information and would let a simulated shock change the depth.
+            est_depth_cm = depth_prior_cm(geometry.width_m, geometry.length_m)
+            severity_tier = tier_from_depth(est_depth_cm)
+            conf_label = "unconfirmed" if conf is None else f"conf {conf:.2f}"
             
             tier_names = {1: "Tier 1: Minor Routine", 2: "Tier 2: Moderate Priority", 3: "Tier 3: Critical Hazard"}
             tier_label = tier_names.get(severity_tier, "Unknown")
             
             # Cavity Volume (semi-ellipsoidal approximation in cm^3 and litres)
             area_cm2 = np.pi * (phys_w_cm / 2.0) * (phys_l_cm / 2.0)
-            volume_cm3 = 0.5 * area_cm2 * fused_depth_cm
+            volume_cm3 = 0.5 * area_cm2 * est_depth_cm
             volume_litres = volume_cm3 / 1000.0
             
             # ── 3D Reconstruction Profile (Exact Fracture Bathymetry with Pavement Bed) ──
@@ -354,7 +300,7 @@ class UnifiedPotholePipeline:
             cavity_depth_profile = cliff_drop * (1.0 + 0.30 * rock_roughness)
             cavity_depth_profile[padded_mask == 0] = 0.0
             
-            depth_map_cm = fused_depth_cm * cavity_depth_profile
+            depth_map_cm = est_depth_cm * cavity_depth_profile
             depth_map_cm = gaussian_filter(depth_map_cm, sigma=0.6)
             
             x_cm = np.linspace(-phys_w_pad_cm / 2.0, phys_w_pad_cm / 2.0, pad_w_px)
@@ -374,10 +320,10 @@ class UnifiedPotholePipeline:
             ax1 = fig.add_subplot(2, 3, 1)
             vis_scene = img_rgb.copy()
             cv2.rectangle(vis_scene, (x1, y1), (x2, y2), (255, 60, 0), 3)
-            cv2.putText(vis_scene, f"Pothole #{p_idx+1} ({conf:.2f}) | {tier_label}",
+            cv2.putText(vis_scene, f"Pothole #{p_idx+1} ({conf_label}) | {tier_label}",
                         (x1, max(30, y1 - 10)), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2)
             ax1.imshow(vis_scene)
-            ax1.set_title(f"(1) YOLOv8 Road Cavity Localization\nConf: {conf*100:.1f}% | Ground Z: {z_ground:.2f} m", fontsize=11, fontweight="bold")
+            ax1.set_title(f"(1) Road Cavity Localization\n{conf_label} | Ground Z: {z_ground:.2f} m", fontsize=11, fontweight="bold")
             ax1.axis("off")
             
             # Panel 2: Color Segmentation (CIE-LAB / HSV)
@@ -395,8 +341,8 @@ class UnifiedPotholePipeline:
             t_pts = np.linspace(-1.0, 1.0, len(sensor_acc_z))
             ax3.plot(t_pts, sensor_acc_z, color="#1f77b4", lw=1.5, label="Vertical Acc Az (g)")
             ax3.axhline(0.0, color="gray", linestyle="--", alpha=0.5)
-            ax3.scatter([0.0], [curr_sensor_feats["sen_acc_ptp"] * 0.45], color="red", s=60, zorder=5, label=f"Impact PtP: {curr_sensor_feats['sen_acc_ptp']:.2f}g")
-            ax3.set_title(f"(3) Quarter-Car IMU Kinematics\nSpeed: {speed_mps*3.6:.1f} km/h | Energy: {curr_sensor_feats['sen_qc_energy_j']:.1f} J", fontsize=11, fontweight="bold")
+            ax3.scatter([0.0], [sensor_feats["sen_acc_ptp"] * 0.45], color="red", s=60, zorder=5, label=f"Impact PtP: {sensor_feats['sen_acc_ptp']:.2f}g")
+            ax3.set_title(f"(3) {'Simulated' if shock_is_simulated else 'Supplied'} Shock Window\nSpeed: {speed_mps*3.6:.1f} km/h | Energy: {sensor_feats['sen_qc_energy_j']:.1f} J", fontsize=11, fontweight="bold")
             ax3.set_xlabel("Time (seconds)", fontsize=9)
             ax3.set_ylabel("Shock Az (g)", fontsize=9)
             ax3.grid(True, linestyle="--", alpha=0.5)
@@ -407,7 +353,7 @@ class UnifiedPotholePipeline:
             im4 = ax4.imshow(depth_map_cm, cmap="inferno", aspect="auto")
             cbar = plt.colorbar(im4, ax=ax4, fraction=0.046, pad=0.04)
             cbar.set_label("Depth (cm)", fontsize=10, fontweight="bold")
-            ax4.set_title(f"(4) Fused Metric Depth Heatmap\nPeak Depth: {fused_depth_cm:.2f} cm | Mean: {np.mean(depth_map_cm):.2f} cm", fontsize=11, fontweight="bold")
+            ax4.set_title(f"(4) Estimated Depth (illustrative shape)\nPeak Depth: {est_depth_cm:.2f} cm | Mean: {np.mean(depth_map_cm):.2f} cm", fontsize=11, fontweight="bold")
             ax4.set_xlabel("Width X (pixels)", fontsize=9)
             ax4.set_ylabel("Length Y (pixels)", fontsize=9)
             
@@ -436,21 +382,21 @@ class UnifiedPotholePipeline:
                 f"• Target Classification : {tier_label.upper()}\n"
                 f"• Physical Width (W)    : {phys_w_cm:.1f} cm\n"
                 f"• Physical Length (L)   : {phys_l_cm:.1f} cm\n"
-                f"• Peak Fused Depth      : {fused_depth_cm:.2f} cm\n"
+                f"• Estimated Depth       : {est_depth_cm:.2f} cm\n"
                 f"• Cavity Repair Volume  : {volume_cm3:.0f} cm³ ({volume_litres:.2f} L)\n"
                 f"• Cavity Fill Ratio     : {seg_metrics['seg_fill_ratio']*100:.1f} %\n"
-                f"• Suspension Energy     : {curr_sensor_feats['sen_qc_energy_j']:.1f} Joules\n"
-                f"• Dynamic Impact Shock  : {curr_sensor_feats['sen_acc_ptp']:.2f} g\n"
+                f"• Suspension Energy     : {sensor_feats['sen_qc_energy_j']:.1f} Joules\n"
+                f"• Dynamic Impact Shock  : {sensor_feats['sen_acc_ptp']:.2f} g\n"
                 f"• CAD 3D Point Cloud    : {os.path.basename(ply_path)}\n"
                 f"-----------------------------------------\n"
-                f"Status: REPAIR ACTION MANDATED" if severity_tier >= 2 else "Status: ROUTINE MONITORING"
+                + ("Status: INSPECT FOR REPAIR" if severity_tier >= 2 else "Status: ROUTINE MONITORING")
             )
             ax6.text(0.05, 0.50, summary_text, fontsize=10, family="monospace",
                      verticalalignment="center", bbox=dict(boxstyle="round,pad=0.8", facecolor="#f5f7fa", edgecolor=g_c, lw=2.5))
             ax6.set_title("(6) Maintenance Repair Assessment", fontsize=11, fontweight="bold")
             
             plt.suptitle(f"UNIFIED MULTI-MODAL POTHOLE RECONSTRUCTION & DEPTH AUDIT ENGINE\n"
-                         f"Location: [{norm_cx:.2f}, {norm_cy:.2f}] | Ground Z: {z_ground:.2f}m | Fused Depth: {fused_depth_cm:.2f} cm | {tier_label.upper()}",
+                         f"Location: [{norm_cx:.2f}, {norm_cy:.2f}] | Ground Z: {z_ground:.2f}m | Estimated Depth: {est_depth_cm:.2f} cm | {tier_label.upper()}",
                          fontsize=13, fontweight="bold", y=0.98)
                          
             dash_path = os.path.join(self.outputs_dir, f"{output_prefix}_dashboard_{p_idx+1}.png")
@@ -462,16 +408,18 @@ class UnifiedPotholePipeline:
             box_colors = {1: (0, 230, 118), 2: (255, 171, 0), 3: (255, 60, 0)}
             b_col = box_colors.get(severity_tier, (255, 107, 53))
             cv2.rectangle(annotated_scene, (x1, y1), (x2, y2), b_col, 3)
-            tag_text = f"#{p_idx+1}: {tier_label.split(':')[1].strip()} ({fused_depth_cm:.1f}cm)"
+            tag_text = f"#{p_idx+1}: {tier_label.split(':')[1].strip()} ({est_depth_cm:.1f}cm)"
             (tw, th), _ = cv2.getTextSize(tag_text, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2)
             cv2.rectangle(annotated_scene, (x1, max(0, y1 - 25)), (x1 + tw + 10, y1), b_col, -1)
             cv2.putText(annotated_scene, tag_text, (x1 + 5, max(18, y1 - 7)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 2)
             
             pothole_entry = {
                 "pothole_id": p_idx + 1,
-                "confidence": round(float(conf), 3),
+                "confidence": None if conf is None else round(float(conf), 3),
                 "ground_distance_m": round(float(z_ground), 2),
-                "fused_depth_cm": round(float(fused_depth_cm), 2),
+                "geometry_reliable": geometry.reliable,
+                "est_depth_cm": round(float(est_depth_cm), 2),
+                "depth_source": "size prior, not measured",
                 "bbox": [x1, y1, x2, y2],
                 "dimensions": {
                     "width_cm": round(float(phys_w_cm), 1),
@@ -484,7 +432,8 @@ class UnifiedPotholePipeline:
                     "tier_label": tier_label
                 },
                 "segmentation": seg_metrics,
-                "sensor_telemetry": curr_sensor_feats,
+                "sensor_telemetry": sensor_feats,
+                "shock_is_simulated": shock_is_simulated,
                 "artifacts": {
                     "dashboard_png": dash_path,
                     "point_cloud_ply": ply_path
@@ -500,8 +449,9 @@ class UnifiedPotholePipeline:
             json.dump(potholes_summary, f, indent=4)
         print(f"  -> Saved Audit Manifest: {report_path}\n")
         return {
-            "status": "success",
+            "status": "success" if potholes_summary else "no_pothole",
             "potholes_analyzed": len(potholes_summary),
+            "off_road_boxes": off_road_boxes,
             "report_path": report_path,
             "annotated_scene_path": scene_annotated_path,
             "detection_mode": detection_mode

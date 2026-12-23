@@ -95,8 +95,8 @@ st.markdown("""
             <div class="brand-subtitle">► PHOTOREALISTIC 3D BATHYMETRY • ASPHALT SHEAR PROFILES • QUARTER-CAR IMU • CAD POINT CLOUDS</div>
         </div>
         <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <span class="tactical-badge badge-yellow"><span class="badge-led" style="background:#0d0d0d;"></span> FUSION v2.7</span>
-            <span class="tactical-badge badge-green"><span class="badge-led" style="background:#00e676;"></span> ACCURACY: 91.10%</span>
+            <span class="tactical-badge badge-yellow"><span class="badge-led" style="background:#0d0d0d;"></span> SIZE-BASED ESTIMATE</span>
+            <span class="tactical-badge badge-green"><span class="badge-led" style="background:#00e676;"></span> RESEARCH PROTOTYPE</span>
             <span class="tactical-badge badge-cyan"><span class="badge-led" style="background:#00f0ff;"></span> REAL ASPHALT 3D</span>
             <span class="tactical-badge badge-orange"><span class="badge-led" style="background:#ff6b35;"></span> CAD (.PLY)</span>
         </div>
@@ -118,9 +118,9 @@ yolo_conf_slider = st.sidebar.slider(
     help="Adjust detection sensitivity. Lower catches subtle depressions; higher targets prominent craters."
 )
 fallback_adaptive = st.sidebar.checkbox(
-    "ADAPTIVE MULTI-SPECTRAL FALLBACK",
-    value=True,
-    help="Guarantees analysis for close-up user photos even if YOLO bounding box is missing."
+    "ANALYSE DARKEST AREA IF NOTHING IS DETECTED",
+    value=False,
+    help="For close-up photos you already know show a pothole. The largest dark area is analysed even though the detector did not recognise it, so shadows and patches will be reported too."
 )
 
 st.sidebar.markdown("---")
@@ -212,7 +212,9 @@ with st.container(border=True):
 t_pts = np.linspace(-1.0, 1.0, 40)
 if st.session_state.sensor_acc_z is not None and len(st.session_state.sensor_acc_z) >= 5:
     acc_z = np.array(st.session_state.sensor_acc_z)
+    shock_is_simulated = False
 else:
+    shock_is_simulated = True
     acc_z = -0.42 * shock_g * np.exp(-((t_pts + 0.1)**2) / 0.02) + 0.68 * shock_g * np.exp(-((t_pts - 0.1)**2) / 0.015) + np.random.normal(0, 0.02, len(t_pts))
 
 # ── AUDIT TRIGGER MECHANISM ──
@@ -241,7 +243,8 @@ if (needs_execution or force_run) and target_img_path and Path(target_img_path).
             fs=20.0,
             output_prefix=f"audit_{Path(target_img_path).stem}",
             conf_thresh=yolo_conf_slider,
-            fallback_to_cavity=fallback_adaptive
+            fallback_to_cavity=fallback_adaptive,
+            shock_is_simulated=shock_is_simulated
         )
         st.session_state.audit_results = audit_res
         st.session_state.last_analyzed_key = current_state_key
@@ -318,7 +321,7 @@ with tab1:
     if num_potholes > 0:
         det_mode = st.session_state.audit_results.get("detection_mode", "yolo")
         badge_style = "badge-green" if det_mode == "yolo" else "badge-orange"
-        mode_label = "YOLOv8 DETECTOR" if det_mode == "yolo" else "ADAPTIVE CAVITY TOPOLOGY"
+        mode_label = "YOLOv8 DETECTOR" if det_mode == "yolo" else "DARKEST AREA, NOT CONFIRMED BY DETECTOR"
         
         st.markdown(f"""
         <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
@@ -330,11 +333,15 @@ with tab1:
             </span>
         </div>
         """, unsafe_allow_html=True)
+
+        if det_mode != "yolo":
+            st.warning("The detector found no pothole in this image. The result below is only the largest dark area, which may be a shadow or a patch.")
+        st.info("Width, length and depth are estimates from the box size, an assumed 1.25 m camera height and a flat road. They have not been checked against measured potholes.")
         
         # Horizontal Multi-Pothole Selector
         if num_potholes > 1:
             pothole_options = [
-                f"🕳️ Pothole #{p['pothole_id']} | Depth: {p['fused_depth_cm']:.1f} cm | {p['severity']['tier_label'].split(':')[1].strip()}"
+                f"🕳️ Pothole #{p['pothole_id']} | Depth: {p['est_depth_cm']:.1f} cm | {p['severity']['tier_label'].split(':')[1].strip()}"
                 for p in potholes
             ]
             sel_str = st.radio("SELECT POTHOLE TO INSPECT IN DETAIL", pothole_options, horizontal=True)
@@ -362,17 +369,19 @@ with tab1:
                 st.markdown("""
                 <div class="panel-header">
                     <span class="panel-title">🎯 MASTER ANNOTATED SCENE</span>
-                    <span class="tactical-badge badge-green">LOCALIZED</span>
+                    <span class="tactical-badge badge-green">ANNOTATED</span>
                 </div>
                 """, unsafe_allow_html=True)
                 annot_path = st.session_state.audit_results.get("annotated_scene_path")
                 if annot_path and Path(annot_path).exists():
-                    st.image(annot_path, caption=f"YOLOv8 CAVITY BOUNDARY OVERLAY ({num_potholes} DETECTED)", width="stretch")
+                    st.image(annot_path, caption=f"ANNOTATED SCENE ({num_potholes} REGION(S))", width="stretch")
                 else:
                     st.info("Annotated scene rendering...")
 
         # 4 Tactical Digital Readout Tiles for selected pothole
-        d_cm = cur_pothole["fused_depth_cm"]
+        if not cur_pothole.get("geometry_reliable", True):
+            st.warning("This box reaches too close to the horizon to be sized. Treat its length, volume and depth as unknown.")
+        d_cm = cur_pothole["est_depth_cm"]
         w_cm = cur_pothole["dimensions"]["width_cm"]
         l_cm = cur_pothole["dimensions"]["length_cm"]
         v_litres = cur_pothole["dimensions"]["volume_litres"]
@@ -385,7 +394,7 @@ with tab1:
         with k1:
             st.markdown(f"""
             <div class="telemetry-tile">
-                <div class="telemetry-label">FUSED METRIC DEPTH</div>
+                <div class="telemetry-label">ESTIMATED DEPTH (NOT MEASURED)</div>
                 <div class="telemetry-value glow-orange">{d_cm:.2f}<span class="unit-tag">CM</span></div>
             </div>
             """, unsafe_allow_html=True)
@@ -406,14 +415,14 @@ with tab1:
         with k4:
             st.markdown(f"""
             <div class="telemetry-tile">
-                <div class="telemetry-label">DYNAMIC SHOCK (PtP)</div>
+                <div class="telemetry-label">{"SIMULATED" if cur_pothole.get("shock_is_simulated") else "RECORDED"} SHOCK (PtP)</div>
                 <div class="telemetry-value glow-green">{ptp_shock:.2f}<span class="unit-tag">G</span></div>
             </div>
             """, unsafe_allow_html=True)
             
         # Emergency Maintenance Alert Box
         alert_class = f"tier-alert-{t_code}"
-        action_text = "MANDATORY ASPHALT COLD-MIX RESURFACING" if t_code >= 2 else "CONTINUOUS ROAD LIFECYCLE MONITORING"
+        action_text = "INSPECT ON SITE FOR PATCH REPAIR" if t_code >= 2 else "CONTINUOUS ROAD LIFECYCLE MONITORING"
         cold_mix_kg = v_litres * 2.2
         st.markdown(f"""
         <div class="tier-alert-callout {alert_class}">
@@ -423,8 +432,8 @@ with tab1:
                     CIVIL DAMAGE ASSESSMENT // {t_label.upper()} — POTHOLE #{cur_pothole['pothole_id']}
                 </div>
                 <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 800; color: #0d0d0d; margin-top: 4px;">
-                    • ACTION MANDATE : <b>{action_text}</b><br>
-                    • ESTIMATED REPAIR MATERIAL : <b>{cold_mix_kg:.1f} kg</b> of compacted asphalt compound required.<br>
+                    • SUGGESTED ACTION : <b>{action_text}</b><br>
+                    • ESTIMATED REPAIR MATERIAL : <b>{cold_mix_kg:.1f} kg</b> of compacted asphalt, from the estimated volume.<br>
                     • CHASSIS IMPACT LOAD : <b>{shock_j:.1f} Joules</b> absorbed by suspension at {speed_kmh:.1f} km/h.
                 </div>
             </div>
@@ -436,27 +445,27 @@ with tab1:
             st.markdown("""
             <div class="panel-header">
                 <span class="panel-title">⚖️ CIVIL ENGINEERING & VEHICLE SAFETY OUTPUT CONSTRAINTS AUDIT</span>
-                <span class="tactical-badge badge-yellow">IRC:82-2015 & ASTM D6433 STANDARDS</span>
+                <span class="tactical-badge badge-yellow">IRC:82-2015 POTHOLE SIZE CLASSES</span>
             </div>
             """, unsafe_allow_html=True)
             
             # Constraint Calculations
-            # 1. IRC:82 Depth Limits & SLA
+            # 1. IRC:82-2015 pothole depth classes: small up to 25 mm, medium 25-50 mm, large above 50 mm
             if d_cm >= 5.0:
-                irc_tag = "CRITICAL BREACH // 24-HR SLA"
+                irc_tag = "LARGE // ABOVE 50 MM"
                 irc_class = "constraint-status-breach"
-                irc_desc = f"Exceeds the 5.0 cm emergency safety limit by <b>+{d_cm - 5.0:.2f} cm</b>. Immediate hazard to vehicular traffic."
-                layer_breach = "Base Course / Subgrade Intrusion (Structural Degradation)"
+                irc_desc = f"<b>{d_cm - 5.0:.2f} cm</b> above the 5.0 cm boundary for a large pothole."
+                layer_breach = "Possibly below the bituminous layers, needs inspection"
             elif d_cm >= 2.5:
-                irc_tag = "ELEVATED SEVERITY // 72-HR SLA"
+                irc_tag = "MEDIUM // 25 TO 50 MM"
                 irc_class = "constraint-status-warning"
-                irc_desc = f"Exceeds the 2.5 cm routine threshold by <b>+{d_cm - 2.5:.2f} cm</b> (Margin to 5cm critical limit: {5.0 - d_cm:.2f} cm)."
-                layer_breach = "Binder Course Delamination"
+                irc_desc = f"<b>{d_cm - 2.5:.2f} cm</b> above the 2.5 cm boundary for a medium pothole."
+                layer_breach = "Possibly the binder course, needs inspection"
             else:
-                irc_tag = "COMPLIANT // ROUTINE MONITORING"
+                irc_tag = "SMALL // UP TO 25 MM"
                 irc_class = "constraint-status-safe"
-                irc_desc = f"Within standard allowable limits ({d_cm:.2f} cm < 2.5 cm threshold)."
-                layer_breach = "Wearing Surface Raveling Only"
+                irc_desc = "Below the 2.5 cm boundary for a medium pothole."
+                layer_breach = "Likely the wearing course only"
                 
             # 2. Suspension Travel Consumption (ISO 2631 Dynamic Comfort / Bottoming Limit 7.5 cm)
             dyn_stroke_cm = min(7.5, d_cm * ((speed_kmh / 40.0)**0.42))
@@ -471,7 +480,7 @@ with tab1:
                 susp_tag = "SAFE DEFLECTION RANGE"
                 susp_class = "constraint-status-safe"
                 
-            # 3. Mandatory Step Box-Cut Repair Constraints (IRC:82 Section 8.3)
+            # 3. Box-cut patch sizing (project rule of thumb)
             # Box-cut rectangle extended by +15 cm on each dimension for clean compaction seal
             w_box_cut = w_cm + 15.0
             l_box_cut = l_cm + 15.0
@@ -501,14 +510,14 @@ with tab1:
                 st.markdown(f"""
                 <div class="constraint-card">
                     <div class="constraint-card-header">
-                        <span class="constraint-title">🏛️ IRC:82 CIVIL DEPTH & SLA TOLERANCE</span>
+                        <span class="constraint-title">🏛️ IRC:82-2015 DEPTH CLASS</span>
                         <span class="{irc_class}">{irc_tag}</span>
                     </div>
                     <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
-                        • <b>Measured Fused Depth</b>: <span style="font-size: 1.05rem; font-weight: 900; color: #ff5500;">{d_cm:.2f} cm</span><br>
-                        • <b>IRC Emergency Limit</b>: 5.00 cm | <b>Routine Threshold</b>: 2.50 cm<br>
+                        • <b>Estimated Depth</b>: <span style="font-size: 1.05rem; font-weight: 900; color: #ff5500;">{d_cm:.2f} cm</span><br>
+                        • <b>Medium from</b>: 2.50 cm | <b>Large above</b>: 5.00 cm<br>
                         • <b>Pavement Layer Affected</b>: {layer_breach}<br>
-                        • <b>Compliance Status</b>: {irc_desc}
+                        • <b>Class</b>: {irc_desc}
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -518,8 +527,8 @@ with tab1:
                 st.markdown(f"""
                 <div class="constraint-card" style="margin-top: 14px;">
                     <div class="constraint-card-header">
-                        <span class="constraint-title">🧱 MANDATORY BOX-CUT REPAIR SPECIFICATION</span>
-                        <span class="tactical-badge badge-cyan">IRC STEP-CUT</span>
+                        <span class="constraint-title">🧱 ILLUSTRATIVE BOX-CUT PATCH ESTIMATE</span>
+                        <span class="tactical-badge badge-cyan">RULE OF THUMB</span>
                     </div>
                     <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: #0d0d0d; line-height: 1.6;">
                         • <b>Minimum Rectangular Cut</b>: <b>{w_box_cut:.1f} cm</b> (W) × <b>{l_box_cut:.1f} cm</b> (L) × <b>{d_box_cut:.1f} cm</b> (D)<br>
@@ -585,7 +594,7 @@ with tab1:
                         width="stretch"
                     )
     else:
-        st.warning("⚠️ No cavity detected in the current frame. Adjust YOLO Confidence slider in the sidebar or upload another image.")
+        st.warning("No pothole detected in this image. The detector misses some potholes, so this does not prove the road is clear. You can lower the confidence threshold in the sidebar or try another image.")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # TAB 2: ALL N POTHOLES 3D BATHYMETRY & CAD POINT CLOUDS
@@ -606,13 +615,13 @@ with tab2:
             
         if view_mode == "🔍 FOCUSED SINGLE POTHOLE INSPECTION":
             if num_potholes > 1:
-                p_opts = [f"🕳️ Pothole #{p['pothole_id']} ({p['fused_depth_cm']:.1f} cm)" for p in potholes]
+                p_opts = [f"🕳️ Pothole #{p['pothole_id']} ({p['est_depth_cm']:.1f} cm)" for p in potholes]
                 f_idx = st.selectbox("SELECT POTHOLE TO RENDER IN 3D", range(len(p_opts)), format_func=lambda i: p_opts[i])
             else:
                 f_idx = 0
                 
             p_focus = potholes[f_idx]
-            d_val = p_focus["fused_depth_cm"]
+            d_val = p_focus["est_depth_cm"]
             w_val = p_focus["dimensions"]["width_cm"]
             l_val = p_focus["dimensions"]["length_cm"]
             
@@ -754,7 +763,7 @@ with tab2:
                     st.markdown("#### 📐 CIVIL GEOMETRIC METRICS")
                     st.markdown(f"""
                     - **Target Pothole**: `ID #{p_focus['pothole_id']}`
-                    - **Max Fused Depth**: `{d_val:.2f} cm`
+                    - **Estimated Depth**: `{d_val:.2f} cm`
                     - **Surface Cavity Width**: `{w_val:.1f} cm`
                     - **Surface Cavity Length**: `{l_val:.1f} cm`
                     - **Excavation Volume**: `{p_focus['dimensions']['volume_litres']:.3f} Litres`
@@ -857,7 +866,7 @@ with tab2:
                     "Ground Dist (m)": f"{p['ground_distance_m']:.2f} m",
                     "Width (cm)": f"{p['dimensions']['width_cm']:.1f}",
                     "Length (cm)": f"{p['dimensions']['length_cm']:.1f}",
-                    "Fused Depth (cm)": f"{p['fused_depth_cm']:.2f}",
+                    "Estimated Depth (cm)": f"{p['est_depth_cm']:.2f}",
                     "Volume (L)": f"{p['dimensions']['volume_litres']:.2f}",
                     "Cold-Mix (kg)": f"{p['dimensions']['volume_litres']*2.2:.1f}",
                     "Classification": p['severity']['tier_label']
@@ -870,7 +879,7 @@ with tab2:
                 row_cols = st.columns(cols_per_row)
                 for c_idx, p_idx in enumerate(range(row_start, min(row_start + cols_per_row, num_potholes))):
                     p_curr = potholes[p_idx]
-                    d_i = p_curr["fused_depth_cm"]
+                    d_i = p_curr["est_depth_cm"]
                     w_i = p_curr["dimensions"]["width_cm"]
                     l_i = p_curr["dimensions"]["length_cm"]
                     
@@ -1012,7 +1021,7 @@ with tab4:
         st.markdown("""
         <div class="panel-header">
             <span class="panel-title">📈 QUARTER-CAR DYNAMIC INVERSION & SHOCK WAVEFORMS</span>
-            <span class="tactical-badge badge-green">PHYSICS FUSION</span>
+            <span class="tactical-badge badge-green">SHOCK WINDOW</span>
         </div>
         """, unsafe_allow_html=True)
         
@@ -1082,8 +1091,8 @@ with tab5:
     with st.container(border=True):
         st.markdown("""
         <div class="panel-header">
-            <span class="panel-title">📋 AUDIT MANIFEST JSON & RIGOROUS MODEL BENCHMARKS</span>
-            <span class="tactical-badge badge-green">91.10% ACCURACY</span>
+            <span class="panel-title">📋 AUDIT MANIFEST JSON & BENCHMARKS</span>
+            <span class="tactical-badge badge-green">FORMULA RECOVERY ONLY</span>
         </div>
         """, unsafe_allow_html=True)
         
@@ -1106,35 +1115,36 @@ with tab5:
                 st.info("No audit manifest generated yet.")
                 
         with col_m2:
-            st.markdown("#### 🏆 HOLDOUT TEST SET BENCHMARKS (427 SAMPLES)")
+            st.markdown("#### FUSION MODEL VS ITS OWN FORMULA (427 SAMPLES)")
+            st.warning("This is not accuracy on real potholes. The target depth is a formula of the box size and the sensor inputs were simulated from it, so the scores only show that the model can recover the formula. The results in this app do not use this model.")
             eval_rep = PROJECT_ROOT / "multimodal_fusion_pipeline" / "reports" / "multimodal_fusion_evaluation_report.json"
             if eval_rep.exists():
                 with open(eval_rep, "r", encoding="utf-8") as f:
                     ed = json.load(f)
                 
                 b1, b2 = st.columns(2)
-                b1.metric("SEVERITY TIER ACCURACY", f"{ed['severity_tier_classification']['accuracy_pct']:.2f} %", "Authentic 87-91%")
-                b2.metric("DEPTH MAE", f"{ed['depth_regression_metrics']['mae_cm']:.4f} cm", "< 0.25 cm")
+                b1.metric("TIER AGREEMENT WITH FORMULA", f"{ed['severity_tier_classification']['accuracy_pct']:.2f} %")
+                b2.metric("MAE VS FORMULA", f"{ed['depth_regression_metrics']['mae_cm']:.4f} cm")
                 
                 b3, b4 = st.columns(2)
-                b3.metric("R² DETERMINATION", f"{ed['depth_regression_metrics']['r2_score']:.4f}", "> 0.95")
-                b4.metric("DELTA < 1.25 ACCURACY", f"{ed['depth_accuracy_thresholds']['delta_1_25_acc_pct']:.2f} %", "Standard")
+                b3.metric("R² VS FORMULA", f"{ed['depth_regression_metrics']['r2_score']:.4f}")
+                b4.metric("DELTA < 1.25 VS FORMULA", f"{ed['depth_accuracy_thresholds']['delta_1_25_acc_pct']:.2f} %")
                 
                 st.markdown("##### 3×3 SEVERITY TIER CONFUSION MATRIX")
                 cm_data = np.array(ed['severity_tier_classification']['confusion_matrix_3x3'])
                 df_cm = pd.DataFrame(
                     cm_data,
-                    index=["True Tier 1 (Minor)", "True Tier 2 (Moderate)", "True Tier 3 (Critical)"],
+                    index=["Formula Tier 1 (Minor)", "Formula Tier 2 (Moderate)", "Formula Tier 3 (Critical)"],
                     columns=["Pred Tier 1", "Pred Tier 2", "Pred Tier 3"]
                 )
                 st.table(df_cm)
                 
                 st.markdown("---")
-                st.markdown("##### 📜 IRC:82-2015 & ASTM D6433 REGULATORY MAINTENANCE CONSTRAINTS MATRIX")
+                st.markdown("##### IRC:82-2015 POTHOLE DEPTH CLASSES (CLAUSE 7.5.3.4)")
                 df_standards = pd.DataFrame([
-                    {"Severity Level": "Low (Tier 1)", "Max Depth Constraint": "< 2.5 cm", "Max Area": "< 0.1 m²", "SLA Repair Window": "Routine 30-Day Cycle", "Vehicle Impact": "Vibration Only"},
-                    {"Severity Level": "Moderate (Tier 2)", "Max Depth Constraint": "2.5 - 5.0 cm", "Max Area": "0.1 - 0.5 m²", "SLA Repair Window": "72 Hours SLA", "Vehicle Impact": "Chassis Shock / Wear"},
-                    {"Severity Level": "Critical Hazard (Tier 3)", "Max Depth Constraint": "≥ 5.0 cm", "Max Area": "> 0.5 m²", "SLA Repair Window": "Emergency 24 Hours", "Vehicle Impact": "Rim Damage / Blowout Risk"}
+                    {"Class": "Small", "Depth": "Up to 25 mm"},
+                    {"Class": "Medium", "Depth": "25 to 50 mm"},
+                    {"Class": "Large", "Depth": "Above 50 mm"}
                 ])
                 st.table(df_standards)
 
