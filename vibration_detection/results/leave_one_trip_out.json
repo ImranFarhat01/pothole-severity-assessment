@@ -1,0 +1,100 @@
+{
+  "windows": 1561,
+  "pothole_windows": 165,
+  "trips": 5,
+  "always_negative_accuracy": 0.894,
+  "models": {
+    "rms_threshold": {
+      "roc_auc": 0.888,
+      "average_precision": 0.504,
+      "accuracy": 0.881,
+      "balanced_accuracy": 0.765,
+      "precision": 0.455,
+      "recall": 0.618,
+      "f1": 0.524,
+      "mcc": 0.465,
+      "confusion_tn_fp_fn_tp": [
+        1274,
+        122,
+        63,
+        102
+      ],
+      "roc_auc_per_trip": {
+        "trip1": 0.814,
+        "trip2": 0.86,
+        "trip3": 0.946,
+        "trip4": 0.896,
+        "trip5": 0.898
+      }
+    },
+    "speed_only": {
+      "roc_auc": 0.666,
+      "average_precision": 0.158,
+      "accuracy": 0.539,
+      "balanced_accuracy": 0.611,
+      "precision": 0.147,
+      "recall": 0.703,
+      "f1": 0.244,
+      "mcc": 0.137,
+      "confusion_tn_fp_fn_tp": [
+        725,
+        671,
+        49,
+        116
+      ],
+      "roc_auc_per_trip": {
+        "trip1": 0.578,
+        "trip2": 0.587,
+        "trip3": 0.631,
+        "trip4": 0.695,
+        "trip5": 0.788
+      }
+    },
+    "logistic_regression": {
+      "roc_auc": 0.882,
+      "average_precision": 0.508,
+      "accuracy": 0.864,
+      "balanced_accuracy": 0.777,
+      "precision": 0.412,
+      "recall": 0.667,
+      "f1": 0.509,
+      "mcc": 0.453,
+      "confusion_tn_fp_fn_tp": [
+        1239,
+        157,
+        55,
+        110
+      ],
+      "roc_auc_per_trip": {
+        "trip1": 0.813,
+        "trip2": 0.854,
+        "trip3": 0.947,
+        "trip4": 0.888,
+        "trip5": 0.9
+      }
+    },
+    "random_forest": {
+      "roc_auc": 0.851,
+      "average_precision": 0.445,
+      "accuracy": 0.842,
+      "balanced_accuracy": 0.749,
+      "precision": 0.36,
+      "recall": 0.63,
+      "f1": 0.458,
+      "mcc": 0.394,
+      "confusion_tn_fp_fn_tp": [
+        1211,
+        185,
+        61,
+        104
+      ],
+      "roc_auc_per_trip": {
+        "trip1": 0.777,
+        "trip2": 0.82,
+        "trip3": 0.887,
+        "trip4": 0.878,
+        "trip5": 0.9
+      }
+    }
+  }
+}
