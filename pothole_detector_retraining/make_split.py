@@ -1,4 +1,7 @@
-"""Decide which image goes to train, val or test, using file names only.
+"""Version 1 of the split, using file names only. Replaced by places.py (version 2).
+
+Version 1 was never used for training. Its file list is still used to check that
+no image is missing.
 
 This was run once, before any training, and its output (splits/split_v1.csv) is
 committed. Do not regenerate it after seeing results: a test set that changes

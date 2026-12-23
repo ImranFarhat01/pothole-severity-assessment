@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-DATASET = REPO / "data" / "pothole_retraining_v1"
+DATASET = REPO / "data" / "pothole_retraining_v2"
 RUNS = HERE / "runs"
 RESULTS = HERE / "results"
 OLD_MODEL = REPO / "pothole_detection_pipeline" / "checkpoints" / "best_pothole_model.pt"
@@ -274,7 +274,7 @@ def main():
     s.add_parser("check")
     q = s.add_parser("prepare")
     q.add_argument("--data", required=True, help="the folder that holds dashcam_data")
-    q.add_argument("--ir-class", type=int, help="Indian Roads pothole class, only if prepare asks for it")
+    q.add_argument("--ir-class", type=int, help="Indian Roads pothole class, only if the script asks for it")
     for name in ("time", "train"):
         q = s.add_parser(name)
         q.add_argument("--model", choices=MODELS, required=True)

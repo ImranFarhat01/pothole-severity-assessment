@@ -24,12 +24,13 @@ The last line should say `GPU ready`.
 .\.venv-train\Scripts\python run.py prepare --data "B:\Semester-VI\EPICS\data (1)\data"
 ```
 
-Your original files are only read, never changed. When it finishes, open these pictures in `results\`:
+This takes roughly 15 to 25 minutes. Your original files are only read, never changed. When it finishes, open these pictures in `results\`:
 
 - `check_labels_rdd.jpg` and `check_labels_ir.jpg`: the green boxes should be on potholes.
-- `check_lookalikes.jpg`: each "dropped" and "matches" pair should show the same place.
+- `check_places.jpg`: each A and B pair should show the same place.
+- `check_overlays.jpg`: images left out because another program's label is drawn on them.
 
-If something looks wrong, stop here. It is easy to fix now and hard to fix later.
+The split is saved in `splits\split_v2.csv`. Keep that file: running `prepare` again reuses it.
 
 **3. Measure, then train**
 
@@ -59,8 +60,8 @@ The large model is optional: use `--model large` in the same two commands. It is
 
 | Risk | What is done |
 |---|---|
-| Test set picked to look good | The split was fixed from file names before any training and is committed in `splits/split_v1.csv`: about 70% train, 10% validation, 20% test |
-| Same pothole in train and test | Indian Roads files are bursts of the same spot, so blocks of 25 numbers stay together. Images from both datasets are then compared, and train or validation photos of a place in a held-out set are removed |
+| Test set picked to look good | The rules for the split are in `places.py`. They were fixed before any training and before any test score was seen |
+| Same pothole in train and test | Photos of the same place are grouped, and each group goes to one split: 70% train, 10% validation, 20% test for RDD2022, and 80% train, 20% test for Indian Roads. Any training photo that still matches a held-out photo is left out |
 | Threshold tuned on the test set | The model and confidence threshold are chosen on RDD2022 validation images only |
 | No pothole-free images | All RDD2022 test images are used, including those with no pothole label, so the false alarm rate is measured |
 | Small test set | Every score has a 95% bootstrap interval |
@@ -68,12 +69,17 @@ The large model is optional: use `--model large` in the same two commands. It is
 ## Limits to state in the paper
 
 - RDD2022 does not say that images without a pothole label are free of potholes. Some false alarms may be real, unlabelled potholes. `test_false_alarms_rdd.jpg` shows the strongest ones.
+- Places with very many photos always go to training, so the test set has shorter stretches of road.
 - The look-alike check can miss the same place seen from a very different angle.
 - Many Indian Roads images are close-ups, so its scores are reported separately from RDD2022.
-- About 31% of the Indian Roads files named `PotHoles` have no pothole box. They are left out of training and testing, because the name and the label disagree.
+- Indian Roads labels are noisy. These are left out: `PotHoles` files with no pothole box (about 31%), the `frame` files, which are saved output of another detector with its boxes drawn on, and photos where one box covers nearly the whole picture.
 - Precision depends on how many images contain potholes. About 20% of the RDD2022 test images do.
 - The old detector's training list is lost, so it probably trained on some of the new test images. Its row in the results is likely too high and is not a fair comparison.
 
+## Why there are two splits
+
+Version 1 (`split_v1.csv`) was made from file names. When it met the real images, 46% of the training and validation photos looked like a held-out photo and were dropped, which left 743 pothole images for training. Nine of ten sampled pairs did show the same place. Version 2 therefore groups photos by place before splitting. No model was trained on version 1 and no test score was seen, so the change cannot have favoured any result.
+
 ## Files
 
-`make_split.py` made the split. `labels.py` reads labels, `lookalikes.py` finds photos of the same place, `prepare.py` builds the training folder, `metrics.py` holds every metric and `run.py` is the only file you run. Tests: `python -m pytest tests` (needs `pip install pytest`).
+`labels.py` reads labels, `lookalikes.py` compares two photos, `places.py` groups them and makes the split, `prepare.py` builds the training folder, `metrics.py` holds every metric and `run.py` is the only file you run. `make_split.py` made version 1. Tests: `python -m pytest tests` (needs `pip install pytest`).

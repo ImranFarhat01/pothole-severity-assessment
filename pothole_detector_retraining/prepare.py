@@ -1,4 +1,4 @@
-"""Build the training folder: check labels, apply the fixed split, drop look-alikes."""
+"""Build the training folder: check labels, group photos by place, split, copy."""
 import csv
 import hashlib
 import json
@@ -10,24 +10,24 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from labels import find_folders, guess_pothole_class, ir_kind, read_rdd, read_yolo
-from lookalikes import embed, find_leaks
-from make_split import BLOCK, family_and_number
+from labels import find_folders, guess_pothole_class, ir_family, ir_kind, read_rdd, read_yolo
+from lookalikes import embed
+from places import split_by_place
 
 HERE = Path(__file__).parent
-SPLIT_FILE = HERE / "splits" / "split_v1.csv"
-FRAME_GAP = 3  # Indian Roads: drop training files numbered this close to a held-out file
+FILE_LIST = HERE / "splits" / "split_v1.csv"  # version 1, now used only as the list of files
+SPLIT_FILE = HERE / "splits" / "split_v2.csv"
 
 
 def collect(data_root, ir_class=None):
     """Read every labelled image. Returns (records, facts about the data)."""
     rdd_dir, ir_dir = find_folders(data_root)
-    with open(SPLIT_FILE, newline="") as f:
-        split = {(r["source"], r["image"]): r["split"] for r in csv.DictReader(f)}
+    with open(FILE_LIST, newline="") as f:
+        files = [(r["source"], r["image"]) for r in csv.DictReader(f)]
     records, missing, skipped = [], [], Counter()
 
     ir_labels = {}
-    for source, name in split:
+    for source, name in files:
         if source == "ir":
             txt = ir_dir / (Path(name).stem + ".txt")
             if not (ir_dir / name).exists() or not txt.exists():
@@ -52,10 +52,9 @@ def collect(data_root, ir_class=None):
         if not boxes and kind not in ("bump", "unpaved"):
             skipped["indian_roads_unclear_content"] += 1
             continue
-        records.append(dict(source="ir", name=name, path=ir_dir / name, split=split["ir", name],
-                            boxes=boxes, kind=kind))
+        records.append(dict(source="ir", name=name, path=ir_dir / name, boxes=boxes, kind=kind))
 
-    for source, name in split:
+    for source, name in files:
         if source != "rdd":
             continue
         img = rdd_dir / "images" / name
@@ -65,7 +64,7 @@ def collect(data_root, ir_class=None):
             continue
         boxes, others = read_rdd(xml, img)
         kind = "pothole" if boxes else "other_damage" if others else "clean"
-        records.append(dict(source="rdd", name=name, path=img, split=split["rdd", name], boxes=boxes, kind=kind))
+        records.append(dict(source="rdd", name=name, path=img, boxes=boxes, kind=kind))
 
     if missing:
         raise SystemExit(f"{len(missing)} images or labels are missing, for example {missing[:3]}.\n"
@@ -75,45 +74,44 @@ def collect(data_root, ir_class=None):
     return records, facts
 
 
-def drop_numbered_neighbours(records):
-    """Indian Roads bursts: remove files numbered next to a file held out for testing."""
-    rank = {"train": 0, "val": 1, "test": 2}
-    held = defaultdict(set)
-    for r in records:
+def has_overlay(path):
+    """True if a white label box (such as "FPS: 4.79") is drawn in the top left corner."""
+    img = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+    white = (cv2.resize(img, (200, 200)).min(axis=2) > 225)
+    inside, right, below = white[2:20, 2:28], white[2:20, 38:48], white[30:40, 2:28]
+    return bool(inside.mean() > 0.55 and right.mean() < 0.2 and below.mean() < 0.2)
+
+
+def clean(records):
+    """Leave out unusable Indian Roads images and exact copies. Returns (kept, counts, overlay examples)."""
+    seen, keep, counts, overlays = set(), [], Counter(), []
+    # Of two identical files, keep the one with more pothole boxes.
+    for r in sorted(records, key=lambda r: (r["source"], -len(r["boxes"]), r["name"])):
         if r["source"] == "ir":
-            fam, num = family_and_number(Path(r["name"]).stem)
-            r["seq"] = (fam, num)
-            held[fam, r["split"]].add(num)
-    keep, dropped = [], 0
-    for r in records:
-        if r["source"] == "ir":
-            fam, num = r["seq"]
-            near = set(range(num - FRAME_GAP, num + FRAME_GAP + 1))
-            if any(near & held[fam, s] for s in ("val", "test") if rank[s] > rank[r["split"]]):
-                dropped += 1
+            frame = ir_family(r["name"]) == "frame"  # saved output of another detector
+            if frame or has_overlay(r["path"]):
+                counts["frame_files" if frame else "other_files_with_drawn_label"] += 1
+                overlays.append(r)
                 continue
-        keep.append(r)
-    return keep, dropped
-
-
-def drop_repeats_in_test(records):
-    """Byte-identical files inside one split would count the same photo twice."""
-    seen, keep = set(), []
-    for r in records:
+            if any(h >= 0.95 and w >= 0.5 for _, _, w, h in r["boxes"]):
+                counts["box_covers_whole_photo"] += 1
+                continue
         r["md5"] = hashlib.md5(r["path"].read_bytes()).hexdigest()
-        if (r["split"], r["md5"]) not in seen:
-            seen.add((r["split"], r["md5"]))
-            keep.append(r)
-    return keep, len(records) - len(keep)
+        if r["md5"] in seen:
+            counts["exact_copy"] += 1
+            continue
+        seen.add(r["md5"])
+        keep.append(r)
+    return sorted(keep, key=lambda r: (r["source"], r["name"])), dict(counts), overlays
 
 
 def limit_train_negatives(records, seed=0):
-    """Val and test keep every image. Training keeps as many pothole-free RDD images as
-    pothole ones, and half as many bump and unpaved ones, so potholes are not swamped."""
+    """Val and test keep every image. Training keeps up to twice as many pothole-free RDD images
+    as pothole ones, and half as many bump and unpaved ones, so potholes are not swamped."""
     rng = random.Random(seed)
     train_pos = Counter(r["source"] for r in records if r["split"] == "train" and r["boxes"])
     keep = [r for r in records if r["split"] != "train" or r["boxes"]]
-    for source, share in (("rdd", 1.0), ("ir", 0.5)):
+    for source, share in (("rdd", 2.0), ("ir", 0.5)):
         neg = [r for r in records if r["split"] == "train" and not r["boxes"] and r["source"] == source]
         keep += rng.sample(neg, min(len(neg), round(share * train_pos[source])))
     return keep
@@ -140,14 +138,6 @@ def contact_sheet(items, out_path, tile=320, columns=5):
     cv2.imencode(".jpg", sheet, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tofile(str(out_path))
 
 
-def cluster(r):
-    """Images that are not independent of each other share a cluster, for the confidence intervals."""
-    if r["source"] == "rdd":
-        return r["name"]
-    fam, num = r["seq"]
-    return f"{fam}_{num // BLOCK}"
-
-
 def summarise(records):
     table = defaultdict(Counter)
     for r in records:
@@ -155,6 +145,24 @@ def summarise(records):
         row[r["kind"]] += 1
         row["pothole_boxes"] += len(r["boxes"])
     return {k: dict(sorted(v.items())) for k, v in sorted(table.items())}
+
+
+def write_split(records):
+    with open(SPLIT_FILE, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["source", "image", "split", "place"])
+        w.writerows(sorted((r["source"], r["name"], r["split"], r["place"]) for r in records))
+
+
+def read_split(records):
+    """Reuse an existing version 2 split, so that running prepare again gives the same data."""
+    with open(SPLIT_FILE, newline="") as f:
+        known = {(r["source"], r["image"]): r for r in csv.DictReader(f)}
+    if {(r["source"], r["name"]) for r in records} != set(known):
+        raise SystemExit(f"The images do not match {SPLIT_FILE}. Send this message to Claude.")
+    for r in records:
+        row = known[r["source"], r["name"]]
+        r.update(split=row["split"], place=row["place"])
 
 
 def prepare(data_root, out, results, device, ir_class=None, embed_weights="yolov8s.pt"):
@@ -165,39 +173,44 @@ def prepare(data_root, out, results, device, ir_class=None, embed_weights="yolov
         raise SystemExit(f"{out} has files from an unfinished run. Delete that folder and run prepare again.")
     results.mkdir(parents=True, exist_ok=True)
 
-    print("1/4 Reading labels")
+    print("1/5 Reading labels")
     records, facts = collect(data_root, ir_class)
     print(f"  Indian Roads pothole class: {facts['indian_roads_pothole_class']}")
     if facts["rdd_pothole_boxes"] != 3187:
         print(f"  NOTE: expected 3187 RDD2022 India pothole boxes, found {facts['rdd_pothole_boxes']}")
-    facts["found"] = summarise(records)
+
+    print("2/5 Leaving out copies and unusable images")
+    records, facts["left_out"], overlays = clean(records)
+    print(f"  {facts['left_out']}")
     rng = random.Random(0)
+    # Files outside the frame family were caught by the picture check, so show those first.
+    overlays.sort(key=lambda r: ir_family(r["name"]) == "frame")
+    contact_sheet([(r["path"], [], r["name"]) for r in overlays[:15]], results / "check_overlays.jpg")
+
+    print("3/5 Grouping photos of the same place")
+    if SPLIT_FILE.exists():
+        print(f"  Using the existing split {SPLIT_FILE.name}")
+        read_split(records)
+    else:
+        facts["places"], examples = split_by_place(records, embed([r["path"] for r in records], embed_weights, device))
+        contact_sheet([(records[i]["path"], [], f'{tag} {records[i]["name"]}')
+                       for pair in examples for i, tag in zip(pair, ("A", "B"))],
+                      results / "check_places.jpg", columns=4)
+        write_split(records)
+        print(json.dumps(facts["places"], indent=2))
+    facts["split_sha256"] = hashlib.sha256(SPLIT_FILE.read_bytes()).hexdigest()
+    records = [r for r in records if r["split"] != "unused"]
     for source in ("rdd", "ir"):
         pos = [r for r in records if r["source"] == source and r["boxes"] and r["split"] == "train"]
         contact_sheet([(r["path"], r["boxes"], r["name"]) for r in rng.sample(pos, min(20, len(pos)))],
                       results / f"check_labels_{source}.jpg")
 
-    print("2/4 Removing repeated and look-alike images")
-    records, facts["dropped_repeats"] = drop_repeats_in_test(records)
-    records, facts["dropped_numbered_neighbours"] = drop_numbered_neighbours(records)
-    paths, splits = [r["path"] for r in records], [r["split"] for r in records]
-    leaks = find_leaks(paths, splits, embed(paths, embed_weights, device))
-    facts["dropped_lookalikes"] = dict(Counter(f'{records[i]["source"]}/{records[i]["split"]}' for i in leaks))
-    pairs = sorted(leaks.items())
-    sample = rng.sample(pairs, min(10, len(pairs)))
-    contact_sheet([(records[i]["path"], [], f'{tag} {records[i]["name"]}')
-                   for pair in sample for i, tag in zip(pair, ("dropped", "matches"))],
-                  results / "check_lookalikes.jpg", columns=4)
-    share = len(leaks) / max(1, sum(s != "test" for s in splits))
-    if share > 0.3:
-        print(f"  NOTE: {share:.0%} of train and val images look like a held-out image. Check check_lookalikes.jpg.")
-    records = [r for i, r in enumerate(records) if i not in leaks]
-
-    print("3/4 Choosing training images without potholes")
+    print("4/5 Choosing training images without potholes")
+    facts["available"] = summarise(records)
     records = limit_train_negatives(records)
     facts["used"] = summarise(records)
 
-    print(f"4/4 Copying {len(records)} images to {out}")
+    print(f"5/5 Copying {len(records)} images to {out}")
     manifest = []
     for r in records:
         # Copies, not links: the training library may rewrite a damaged JPEG in place.
@@ -211,11 +224,11 @@ def prepare(data_root, out, results, device, ir_class=None, embed_weights="yolov
         shutil.copyfile(r["path"], img)
         lbl.write_text("".join("0 " + " ".join(f"{v:.6f}" for v in b) + "\n" for b in r["boxes"]))
         manifest.append(dict(image=img.relative_to(out).as_posix(), source=r["source"], split=r["split"],
-                             kind=r["kind"], boxes=r["boxes"], cluster=cluster(r)))
-    # val here is RDD plus Indian Roads; YOLO uses it only to pick its best epoch.
+                             kind=r["kind"], boxes=r["boxes"], cluster=r["place"]))
     (out / "data.yaml").write_text(f'path: "{out.resolve().as_posix()}"\ntrain: images/train\nval: images/val\n'
                                    "names:\n  0: pothole\n")
     (results / "data_report.json").write_text(json.dumps(facts, indent=2))
     (out / "manifest.json").write_text(json.dumps(manifest))
     print(json.dumps(facts["used"], indent=2))
-    print(f"\nDone. Please look at the three check_*.jpg pictures in {results}")
+    print(f"Split fingerprint: {facts['split_sha256'][:16]}")
+    print(f"\nDone. Please look at the check_*.jpg pictures in {results}")

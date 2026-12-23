@@ -1,4 +1,5 @@
 import csv
+import random
 import sys
 from collections import Counter
 from pathlib import Path
@@ -11,10 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from labels import guess_pothole_class, read_rdd  # noqa: E402
-from lookalikes import describe, find_leaks, same_place  # noqa: E402
+from lookalikes import describe, same_place  # noqa: E402
 from make_split import make_split  # noqa: E402
 from metrics import average_precision, choose_thresholds, evaluate, match  # noqa: E402
-from prepare import drop_numbered_neighbours  # noqa: E402
+from places import SHARES, choose_groups, deal, split_by_place  # noqa: E402
+from prepare import has_overlay  # noqa: E402
 
 SAMPLES = sorted((ROOT.parent / "streamlit_app" / "samples").glob("*.jpg"))
 
@@ -81,12 +83,6 @@ def test_committed_split_is_what_the_script_makes():
     assert make_split([], [], names) == sorted(r for r in rows if r[0] == "ir")
 
 
-def test_neighbouring_numbers_leave_training():
-    recs = [dict(source="ir", name=f"PotHoles_{i}.jpg", split="test" if i == 10 else "train") for i in range(20)]
-    keep, dropped = drop_numbered_neighbours(recs)
-    assert dropped == 6 and all(r["split"] == "test" or abs(r["seq"][1] - 10) > 3 for r in keep)
-
-
 def test_xml_boxes_are_clipped_and_other_damage_kept_apart(tmp_path):
     obj = "<object><name>{}</name><bndbox><xmin>{}</xmin><ymin>10</ymin><xmax>{}</xmax><ymax>20</ymax></bndbox></object>"
     f = tmp_path / "a.xml"
@@ -111,8 +107,40 @@ def test_same_place_matches_and_different_places_do_not(tmp_path):
     assert not any(same_place(first[i], first[j]) for i in range(len(first)) for j in range(i))
 
 
-def test_leak_is_removed_from_train_not_test(tmp_path):
-    cv2.imwrite(str(tmp_path / "next.jpg"), forward(cv2.imread(str(SAMPLES[0]))))
-    paths = [SAMPLES[0], tmp_path / "next.jpg", *SAMPLES[1:]]
-    vectors = np.eye(len(paths), dtype=np.float32)
-    assert find_leaks(paths, ["test", "train", "train", "train", "val", "val"], vectors) == {1: 0}
+def test_places_stay_in_one_split(tmp_path):
+    rng = np.random.default_rng(0)
+    records = []
+    for i in range(60):  # 20 places, 3 photos each
+        if i % 3 == 0:
+            scene = cv2.resize(rng.integers(40, 210, (40, 40, 3), np.uint8), (400, 400), interpolation=cv2.INTER_CUBIC)
+        path = tmp_path / f"{i}.jpg"
+        cv2.imwrite(str(path), forward(scene, 1 + .1 * (i % 3), 1))
+        source = "rdd" if i < 30 else "ir"
+        records.append(dict(source=source, name=path.name, path=path, boxes=[1] if i % 2 else []))
+    facts, _ = split_by_place(records, np.eye(60, dtype=np.float32), random_pairs=50)
+    where = [{r["split"] for r in records[i:i + 3]} for i in range(0, 60, 3)]
+    assert all(len(s) == 1 for s in where)
+    assert {r["split"] for r in records} == {"train", "val", "test"}
+    assert facts["rdd"]["random_pairs_matching"].endswith("of 50")
+
+
+def test_long_chains_use_a_stricter_strength():
+    weak, strong = dict(corr=0, inliers=30), dict(corr=0, inliers=90)
+    links = {(i, i + 1): weak for i in range(199)}
+    links[0, 1] = strong
+    groups, strength, _ = choose_groups(200, links)
+    assert strength == 35 and groups[0] == groups[1] and len(set(groups)) == 199
+
+
+def test_big_places_go_to_train():
+    split = deal([0] * 30 + list(range(30, 300)), [True] * 300, SHARES["rdd"], random.Random(0))
+    assert set(split[:30]) == {"train"}
+    assert 50 <= split.count("test") <= 70 and 20 <= split.count("val") <= 40
+
+
+def test_drawn_label_box_is_found(tmp_path):
+    img = cv2.imread(str(SAMPLES[0]))
+    h, w = img.shape[:2]
+    cv2.rectangle(img, (0, 0), (int(.165 * w), int(.12 * h)), (255, 255, 255), -1)
+    cv2.imwrite(str(tmp_path / "o.jpg"), img)
+    assert has_overlay(tmp_path / "o.jpg") and not any(map(has_overlay, SAMPLES))
