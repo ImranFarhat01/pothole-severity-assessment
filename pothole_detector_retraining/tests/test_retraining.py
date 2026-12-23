@@ -15,7 +15,7 @@ from labels import guess_pothole_class, read_rdd  # noqa: E402
 from lookalikes import describe, same_place  # noqa: E402
 from make_split import make_split  # noqa: E402
 from metrics import average_precision, choose_thresholds, evaluate, match  # noqa: E402
-from places import SHARES, choose_groups, deal, split_by_place  # noqa: E402
+from places import SHARES, choose_groups, deal, related, split_by_place  # noqa: E402
 from prepare import has_overlay  # noqa: E402
 
 SAMPLES = sorted((ROOT.parent / "streamlit_app" / "samples").glob("*.jpg"))
@@ -136,6 +136,12 @@ def test_big_places_go_to_train():
     split = deal([0] * 30 + list(range(30, 300)), [True] * 300, SHARES["rdd"], random.Random(0))
     assert set(split[:30]) == {"train"}
     assert 50 <= split.count("test") <= 70 and 20 <= split.count("val") <= 40
+
+
+def test_related_photos_share_a_cluster(tmp_path):
+    cv2.imwrite(str(tmp_path / "next.jpg"), forward(cv2.imread(str(SAMPLES[0]))))
+    g = related([*SAMPLES, tmp_path / "next.jpg"], np.eye(len(SAMPLES) + 1, dtype=np.float32))
+    assert g[0] == g[-1] and len(set(g)) == len(SAMPLES)
 
 
 def test_drawn_label_box_is_found(tmp_path):

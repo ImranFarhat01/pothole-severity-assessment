@@ -64,7 +64,7 @@ The large model is optional: use `--model large` in the same two commands. It is
 | Same pothole in train and test | Photos of the same place are grouped, and each group goes to one split: 70% train, 10% validation, 20% test for RDD2022, and 80% train, 20% test for Indian Roads. Any training photo that still matches a held-out photo is left out |
 | Threshold tuned on the test set | The model and confidence threshold are chosen on RDD2022 validation images only |
 | No pothole-free images | All RDD2022 test images are used, including those with no pothole label, so the false alarm rate is measured |
-| Small test set | Every score has a 95% bootstrap interval |
+| Small test set | Every score has a 95% bootstrap interval, resampled by place, because photos of one place are not independent |
 
 ## Limits to state in the paper
 

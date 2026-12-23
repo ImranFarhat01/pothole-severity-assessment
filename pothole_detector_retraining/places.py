@@ -100,6 +100,24 @@ def deal(groups, positive, shares, rng):
     return [out[i] for i in range(total)]
 
 
+def related(paths, vectors, threads=8):
+    """Group number per image at the weakest strength, for the confidence intervals.
+
+    Indian Roads was split at a strict strength, so its groups are too fine for this:
+    photos that still match are not independent and must be resampled together.
+    """
+    before = cv2.getNumThreads()
+    cv2.setNumThreads(1)
+    try:
+        with ThreadPoolExecutor(threads) as pool:
+            desc = list(pool.map(describe, paths))
+            pairs = neighbour_pairs(np.arange(len(paths)), (vectors, np.stack([d[0] for d in desc])))
+            hits = pool.map(lambda p: matches(compare(desc[p[0]], desc[p[1]])), pairs)
+            return group(len(paths), [p for p, hit in zip(pairs, hits) if hit])
+    finally:
+        cv2.setNumThreads(before)
+
+
 def split_by_place(records, vectors, threads=8, random_pairs=2000):
     """Set r["split"] ("train", "val", "test" or "unused") and r["place"]. Returns facts for the report."""
     rng, facts, examples = random.Random(SEED), {}, []

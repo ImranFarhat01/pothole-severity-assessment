@@ -198,6 +198,8 @@ def cmd_choose(a):
 
 def cmd_test(a):
     import metrics as M
+    from lookalikes import embed
+    from places import related
     from prepare import contact_sheet
     final = RESULTS / "final_test.json"
     if final.exists():
@@ -211,14 +213,21 @@ def cmd_test(a):
                   threshold_source="chosen on RDD2022 validation images", when=datetime.now().isoformat("T", "minutes"))
     sheets = {}
     for source in ("rdd", "ir"):
-        pred = predict(weights, items("test", source), c["imgsz"])
+        todo = items("test", source)
+        pred = predict(weights, todo, c["imgsz"])
+        paths = [DATASET / m["image"] for m in todo]
+        for im, g in zip(pred, related(paths, embed(paths, "yolov8s.pt", device()))):
+            im["cluster"] = g
         th = c["thresholds"]["balanced"]
         report[source] = dict(balanced=M.evaluate(pred, th), low_alarm=M.evaluate(pred, c["thresholds"]["low_alarm"]),
                               ap50_95=M.ap50_95(pred), false_alarms=M.false_alarms_by_kind(pred, th),
                               recall_by_size=M.recall_by_size(pred, th))
+        report[source]["independent_places"] = len({im["cluster"] for im in pred})
         sheets[source] = pred
         if source == "rdd" and OLD_MODEL.exists():
-            old = predict(OLD_MODEL, items("test", source), 640)
+            old = predict(OLD_MODEL, todo, 640)
+            for im, new in zip(old, pred):
+                im["cluster"] = new["cluster"]
             report["old_model_on_rdd"] = dict(
                 warning="The old model's training list is lost, so it probably trained on some of these images. "
                         "Its scores here are likely too high. Do not present this as a fair comparison.",
