@@ -1,0 +1,126 @@
+{
+  "speed": {
+    "speed_rms_rank_correlation": 0.426,
+    "median_speed_m_s": {
+      "pothole": 10.81,
+      "no_pothole": 8.24
+    },
+    "rms_auc_all_pairs": 0.888,
+    "rms_auc_same_speed_pairs": 0.868,
+    "same_speed_pairs": 6979,
+    "same_speed_within_m_s": 1.0,
+    "rms_per_speed_auc": 0.793,
+    "rms_auc_by_speed_band": [
+      {
+        "speed_m_s": [
+          1.0,
+          4.4
+        ],
+        "windows": 313,
+        "pothole_windows": 3,
+        "rms_auc": 0.897
+      },
+      {
+        "speed_m_s": [
+          4.4,
+          7.4
+        ],
+        "windows": 312,
+        "pothole_windows": 21,
+        "rms_auc": 0.82
+      },
+      {
+        "speed_m_s": [
+          7.4,
+          10.1
+        ],
+        "windows": 312,
+        "pothole_windows": 40,
+        "rms_auc": 0.897
+      },
+      {
+        "speed_m_s": [
+          10.1,
+          12.3
+        ],
+        "windows": 312,
+        "pothole_windows": 52,
+        "rms_auc": 0.857
+      },
+      {
+        "speed_m_s": [
+          12.3,
+          19.1
+        ],
+        "windows": 312,
+        "pothole_windows": 49,
+        "rms_auc": 0.846
+      }
+    ],
+    "logistic_regression_with": {
+      "speed": {
+        "roc_auc": 0.662,
+        "average_precision": 0.155,
+        "f1": 0.246,
+        "roc_auc_per_trip": {
+          "trip1": 0.578,
+          "trip2": 0.587,
+          "trip3": 0.631,
+          "trip4": 0.695,
+          "trip5": 0.788
+        }
+      },
+      "vibration": {
+        "roc_auc": 0.884,
+        "average_precision": 0.498,
+        "f1": 0.513,
+        "roc_auc_per_trip": {
+          "trip1": 0.814,
+          "trip2": 0.86,
+          "trip3": 0.946,
+          "trip4": 0.896,
+          "trip5": 0.898
+        }
+      },
+      "speed_and_vibration": {
+        "roc_auc": 0.88,
+        "average_precision": 0.493,
+        "f1": 0.507,
+        "roc_auc_per_trip": {
+          "trip1": 0.81,
+          "trip2": 0.849,
+          "trip3": 0.946,
+          "trip4": 0.896,
+          "trip5": 0.896
+        }
+      }
+    }
+  },
+  "on_the_road": {
+    "pothole_groups": 59,
+    "caught": 47,
+    "false_alarms": 38,
+    "km_driven": 13.4,
+    "false_alarms_per_km": 2.8
+  },
+  "source_sampling": {
+    "pothole_events": 96,
+    "median_gap_s": 0.2,
+    "share_of_gaps_at_0_2_s": 0.991,
+    "rank_correlation_of_shock_size": 0.968,
+    "median_size_ratio_upsampled_to_original": 0.837
+  },
+  "without_features_above_2_5_hz": {
+    "logistic_regression": {
+      "roc_auc": 0.882,
+      "average_precision": 0.503,
+      "f1": 0.496
+    },
+    "random_forest": {
+      "roc_auc": 0.847,
+      "average_precision": 0.446,
+      "f1": 0.466
+    }
+  },
+  "original_5_hz_recordings": null
+}

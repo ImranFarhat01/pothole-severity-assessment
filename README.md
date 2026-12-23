@@ -24,6 +24,9 @@ Developed as part of the EPICS project at VIT Bhopal.
 | Depth and severity | None | Not measured |
 
 Notes:
+- The vibration result is not just a speed effect: speed alone scores 0.666, and comparing only windows driven within 1 m/s of each other still gives 0.868. Adding speed to vibration does not help.
+- On these trips the vibration rule catches 47 of 59 pothole groups, with about 2.8 false alarms per km.
+- The vibration recordings hold 5 samples per second and were upsampled to 50. The check on the original samples alone still has to be run (`vibration_detection/robustness_checks.py --raw-dir`).
 - Only 11% of vibration windows contain a pothole, so accuracy alone is misleading: always answering "no pothole" scores 89.4%.
 - None of the 153 test images is free of potholes, so the detector's false alarm rate on clean roads is unknown.
 - `multimodal_fusion_pipeline/` reports 91.10% tier agreement and 0.1758 cm error. These compare a model with the formula that made its labels, using sensor inputs simulated from that formula. They are not accuracy on real potholes.
@@ -31,6 +34,7 @@ Notes:
 Reproduce the vibration result and run the tests:
 ```bash
 python vibration_detection/leave_one_trip_out.py
+python vibration_detection/robustness_checks.py
 python -m pytest tests
 ```
 
