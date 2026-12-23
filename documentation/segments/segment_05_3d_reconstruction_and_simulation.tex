@@ -15,7 +15,7 @@ The core architectural paradigm executes in four sequential stages:
 \begin{designreflection}{Why RANSAC Plane Fitting Outperforms Direct Depth Neural Networks}
 When exploring 3D depth extraction from single monocular images, one could deploy zero-shot monocular depth estimation networks like Depth Anything or ZoeDepth. However, monocular depth networks suffer from an inherent projective ambiguity: scale-and-shift drift. While a neural network predicts relative depth with high perceptual fidelity, it cannot distinguish between a $3\,\text{cm}$ surface depression on an asphalt road and a $12\,\text{cm}$ deep crater without metric reference calibration.
 
-To establish absolute metric ground truth, I designed an annular peripheral RANSAC plane fitting algorithm. By sampling the unperturbed pavement immediately enclosing the pothole cavity boundary, we construct a local planar datum. Because this local planar ring represents the true undisturbed road surface, any negative orthogonal offset represents actual physical cavity depth. By measuring relative displacement against this RANSAC datum rather than relying on ungrounded global depth predictions, our system eliminates neural scale drift and yields robust, sub-centimeter depression profiles.
+To set a local reference surface, I designed an annular peripheral RANSAC plane fitting algorithm. By sampling the unperturbed pavement immediately enclosing the pothole cavity boundary, we construct a local planar datum. Because this local planar ring represents the true undisturbed road surface, any negative orthogonal offset represents actual physical cavity depth. By measuring relative displacement against this RANSAC datum rather than relying on ungrounded global depth predictions, the method avoids neural scale drift. Its depth error has not been measured, and the RANSAC code is not in this repository.
 \end{designreflection}
 
 \subsection{Formulation of 3D Ground Plane Estimation and Metric Depth Profiling}
@@ -30,13 +30,13 @@ Consider an optical dashcam mounted at vertical elevation $H_{\text{cam}} = 1.25
 
 For any pixel coordinate $(u, v)$ in the lower image half ($v / H_i > y_{\text{horizon}}$), the metric longitudinal distance $Z$ ahead of the front bumper is dictated by perspective ground intersection:
 \begin{equation}
-    Z(u, v) = \frac{H_{\text{cam}}}{\frac{v}{H_i} - y_{\text{horizon}}} \quad [\text{meters}]
+    Z(u, v) = \frac{f_v H_{\text{cam}}}{\frac{v}{H_i} - y_{\text{horizon}}} \quad [\text{meters}]
     \label{eq:z_distance_recon}
 \end{equation}
 
-The corresponding transverse lateral coordinate $X$ and vertical coordinate $Y$ in the camera frame are computed via:
+where $f_v = f_{\text{norm}} \cdot W_i / H_i$ is the focal length as a fraction of image height. The corresponding transverse lateral coordinate $X$ and vertical coordinate $Y$ in the camera frame are computed via:
 \begin{equation}
-    X(u, v) = \frac{\left(\frac{u}{W_i} - 0.5\right) \cdot Z(u, v)}{f_{\text{norm}}}, \quad Y(u, v) = \frac{\left(\frac{v}{H_i} - y_{\text{horizon}}\right) \cdot Z(u, v)}{f_{\text{norm}}}
+    X(u, v) = \frac{\left(\frac{u}{W_i} - 0.5\right) \cdot Z(u, v)}{f_{\text{norm}}}, \quad Y(u, v) = \frac{\left(\frac{v}{H_i} - y_{\text{horizon}}\right) \cdot Z(u, v)}{f_v}
     \label{eq:xy_coordinates_recon}
 \end{equation}
 
@@ -99,7 +99,7 @@ To validate whether the reconstructed 3D pothole geometry produces physically pl
 \begin{itemize}
     \item \textbf{Sprung Mass ($m_s$)}: Represents one quarter of the vehicle chassis, cabin, and payload ($m_s = 300.0\,\text{kg}$).
     \item \textbf{Unsprung Mass ($m_u$)}: Represents the wheel rim, brake rotor, hub assembly, and tire mass ($m_u = 45.0\,\text{kg}$).
-    \item \textbf{Suspension Elements}: Linear spring $k_s = 18,500\,\text{N/m}$ in parallel with viscous damper $c_s = 1,450\,\text{Ns/m}$ ($\zeta = 0.32$, $f_n = 2.50\,\text{Hz}$).
+    \item \textbf{Suspension Elements}: Linear spring $k_s = 18,500\,\text{N/m}$ in parallel with viscous damper $c_s = 1,450\,\text{Ns/m}$ ($\zeta \approx 0.31$, assumed, $f_n = 2.50\,\text{Hz}$).
     \item \textbf{Tire Element}: Radial elastic spring $k_t = 190,000\,\text{N/m}$.
 \end{itemize}
 

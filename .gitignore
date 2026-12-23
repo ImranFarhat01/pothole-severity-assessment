@@ -9,6 +9,7 @@ build/
 
 # ── Virtual Environments ──
 venv/
+card_venv/
 .env/
 env/
 
@@ -32,6 +33,7 @@ data/pothole_detector_dataset/images/
 data/pothole_depth_dataset/
 data/combined/
 data/processed/
+data/card/
 data/pothole_detector_dataset/labels/
 
 # ── Large Model Weights ──

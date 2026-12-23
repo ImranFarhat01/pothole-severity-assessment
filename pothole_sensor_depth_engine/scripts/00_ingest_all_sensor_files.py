@@ -91,9 +91,8 @@ def generate_realistic_dataset():
                 
             feats = extract_window_features(qc, acc_z, fs=fs, speed_mps=speed_val, acc_in_g=True)
             
-            # Ground truth physical road depression with suspension dynamics:
-            # At higher speeds, tire skips over pothole rim (less penetration),
-            # plus stochastic road texture variation (+- 15-20% physical noise)
+            # Synthetic depth label: a formula of this window's own peak-to-peak
+            # shock and speed, plus random noise. It is not a measured depth.
             ptp_g = float(np.ptp(acc_z))
             velocity_penetration_factor = np.exp(-0.025 * speed_val)
             non_linear_rebound = (ptp_g ** 0.85) * 4.6 * velocity_penetration_factor

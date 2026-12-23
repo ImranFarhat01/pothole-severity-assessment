@@ -29,13 +29,13 @@ Crucially, 3D reconstruction is triggered exactly \textbf{once} per unique entit
 \subsubsection{Optical Frustum Kinematics of Road Surface Features}
 As a vehicle advances at forward speed $v_x$, a stationary ground defect situated at initial coordinates $(X_0, Y_0, Z_0)$ exhibits a non-linear trajectory across the camera's image coordinates:
 \begin{equation}
-    Z(t) = Z_0 - v_x \cdot t, \quad c_y(t) = y_{\text{horizon}} + \frac{H_{\text{cam}}}{Z(t)} = y_{\text{horizon}} + \frac{H_{\text{cam}}}{Z_0 - v_x \cdot t}
+    Z(t) = Z_0 - v_x \cdot t, \quad c_y(t) = y_{\text{horizon}} + \frac{f_v H_{\text{cam}}}{Z(t)} = y_{\text{horizon}} + \frac{f_v H_{\text{cam}}}{Z_0 - v_x \cdot t}
     \label{eq:optical_frustum_trajectory}
 \end{equation}
 
 Differentiating with respect to time yields the apparent optical vertical velocity across the sensor:
 \begin{equation}
-    \dot{c}_y(t) = \frac{H_{\text{cam}} \cdot v_x}{(Z_0 - v_x \cdot t)^2} = \frac{v_x}{H_{\text{cam}}} \cdot (c_y(t) - y_{\text{horizon}})^2
+    \dot{c}_y(t) = \frac{f_v H_{\text{cam}} \cdot v_x}{(Z_0 - v_x \cdot t)^2} = \frac{v_x}{f_v H_{\text{cam}}} \cdot (c_y(t) - y_{\text{horizon}})^2
     \label{eq:apparent_velocity}
 \end{equation}
 
@@ -87,41 +87,32 @@ I developed a standalone interactive web mapping application using Leaflet.js (\
 Clicking any hazard pin reveals an inspector card containing metric depth, transverse width, volumetric displacement, and sensor validation confidence. This bridge transforms raw computer vision and vehicle dynamics into a practical, decision-ready GIS tool for rural connectivity.
 \end{designreflection}
 
-\subsection{Field Evaluation Census and Performance Metrics}
-The complete video-to-GIS pipeline was evaluated on dashcam video sequences recorded across Indian road corridors. Table \ref{tab:gis_pipeline_results} summarizes the performance metrics:
+\subsection{Pipeline Settings}
+Table \ref{tab:gis_pipeline_results} lists the settings of the video-to-GIS pipeline. No field evaluation has been carried out, so no tracking, depth or width accuracy is reported.
 
 \begin{table}[h!]
 \centering
 \small
-\caption{End-to-End Video Tracking and GIS Mapping Performance on Video Stream}
+\caption{Video Tracking and GIS Mapping Settings}
 \label{tab:gis_pipeline_results}
 \begin{tabular}{llc}
 \hline
-\textbf{Metric Category} & \textbf{Evaluation Parameter} & \textbf{Observed Benchmark Value} \\ \hline
-\multirow{4}{*}{\textbf{Video Tracking}} 
+\textbf{Metric Category} & \textbf{Parameter} & \textbf{Value} \\ \hline
+\multirow{2}{*}{\textbf{Video Tracking}} 
 & Input Frame Resolution & $640 \times 640$ (CLAHE Standardized) \\
-& Processing Throughput & $24.8\,\text{FPS}$ (CPU Multi-Threaded) \\
-& Multi-Frame Tracking IoU Threshold & $0.25$ \\
-& Entity Deduplication Accuracy & $94.2\%$ \\ \hline
-\multirow{4}{*}{\textbf{3D Reconstruction}} 
+& Multi-Frame Tracking IoU Threshold & $0.25$ \\ \hline
+\multirow{2}{*}{\textbf{3D Reconstruction}} 
 & Distance Window for Depth Extraction & $c_y \in [0.65, 0.85]$ ($2.0\,\text{m} \le Z \le 4.5\,\text{m}$) \\
-& RANSAC Plane Fit Iterations & 200 Trials per Candidate \\
-& Median Depth Error vs Ground Truth & $\pm 0.42\,\text{cm}$ \\
-& Median Width Error vs Ground Truth & $\pm 2.15\,\text{cm}$ \\ \hline
-\multirow{4}{*}{\textbf{Sensor Validation}} 
-& 2-DOF ODE Solver Execution Time & $3.8\,\text{ms}$ per candidate defect \\
-& Dynamic Confidence Threshold for Acceptance & $C_{\text{dyn}} \ge 0.65$ \\
-& Optical Overestimate Rejection Rate & $88.5\%$ (Glare/Reflections Purged) \\
-& Validated Physical Consistency Rate & $91.3\%$ on Authentic Defects \\ \hline
-\multirow{3}{*}{\textbf{Geospatial GIS}} 
-& Corridor Length Surveyed & $15.0\,\text{km}$ Trajectory \\
-& Computed Road Quality Score (RQS) & $62 / 100$ (Scheduled Repair) \\
+& RANSAC Plane Fit Iterations & 200 Trials per Candidate \\ \hline
+\textbf{Sensor Validation}
+& Dynamic Confidence Threshold for Acceptance & $C_{\text{dyn}} \ge 0.65$ \\ \hline
+\textbf{Geospatial GIS}
 & Output Artifact & Standalone Interactive Leaflet Dashboard \\ \hline
 \end{tabular}
 \end{table}
 
 \subsection{Rural Public Works Prioritization and Economic Maintenance Allocation}
-A central innovation of the EPICS DSN3099 project is closing the loop between autonomous multi-modal sensing and practical public expenditure. In rural administrations, road maintenance budgets are severely constrained. Often, repair decisions are made reactively after citizen complaints or catastrophic vehicle accidents occur.
+The EPICS DSN3099 project aims to close the loop between autonomous multi-modal sensing and practical public expenditure. In rural administrations, road maintenance budgets are severely constrained. Often, repair decisions are made reactively after citizen complaints or catastrophic vehicle accidents occur.
 
 By converting raw dashcam footage and smartphone vibration telemetry into a normalized metric registry, our system enables municipal engineers to execute an automated Maintenance Priority Optimization (MPO) formula:
 \begin{equation}
@@ -132,7 +123,7 @@ By converting raw dashcam footage and smartphone vibration telemetry into a norm
 Equation (\ref{eq:mpo_formula}) mathematically balances structural cavity severity (which scales quadratically with depth $d_{\max}^2$), spatial extent (width $W$), physical validation authenticity ($C_{\text{dyn}}$), and community accessibility. Rural road segments connecting isolated healthcare centers and agricultural markets receive weighted priority, preventing seasonal monsoon damage from isolating vulnerable villages.
 
 \begin{designreflection}{Engineering the Autonomous Public Works Export Protocol}
-During field testing discussions with rural road contractors, a consistent feedback point emerged: municipal engineers do not want raw deep learning embeddings or abstract point cloud coordinates; they require standard GIS GeoJSON layers and printable CSV maintenance manifests containing exact GPS coordinates, asphalt patch volumes, and repair urgency classifications.
+Municipal engineers are unlikely to want raw deep learning embeddings or abstract point cloud coordinates. A more useful output is standard GIS GeoJSON layers and printable CSV maintenance manifests containing exact GPS coordinates, asphalt patch volumes, and repair urgency classifications.
 
 I implemented an automated GeoJSON and CSV export protocol within \texttt{src/gis/road\_mapper.py}. Every detected hazard is tagged with its geographic coordinates, physical bounding dimensions, estimated patch volume in cubic meters ($V_{\text{asphalt}} = V / 10^6$), and recommended material grade (cold-mix asphalt for Tier 1, bituminous macadam with tack coat for Tier 2, and full-depth aggregate base reconstruction for Tier 3). This direct translation from dashcam video to civil engineering procurement manifests bridges the gap between academic AI research and real-world infrastructure delivery.
 \end{designreflection}
@@ -140,4 +131,4 @@ I implemented an automated GeoJSON and CSV export protocol within \texttt{src/gi
 \subsection{System Integration and Production Deployment Summary}
 The complete pipeline unifies the data preconditioning, statistical feature selection, 3D geometric surface modeling, multi-body suspension simulation, and geospatial intelligence layers into an integrated architecture. Operating exclusively on commodity monocular dashcams and uncalibrated smartphone telemetry, the system bridges the dimensional divide between optical pixels and physical chassis vibrations. 
 
-In public trials across rural road corridors, the automated pipeline achieved an entity deduplication precision of $94.2\%$, an optical glare rejection rate of $88.5\%$, and produced actionable GIS hazard layers capable of prioritizing repair budgets for isolated rural communities. The resulting geospatial intelligence map ([`eda_report/gis_road_condition_map.html`](file:///d:/DSN3099-EPICS/Implementation/eda_report/gis_road_condition_map.html)) confirms that standard consumer windshield RGB dashcams, paired with basic smartphone telemetry and grounded through vehicle dynamics, provide sub-centimeter road distress mapping at zero dedicated hardware cost.
+The pipeline has not been trialled on public roads. The resulting geospatial intelligence map ([`eda_report/gis_road_condition_map.html`](file:///d:/DSN3099-EPICS/Implementation/eda_report/gis_road_condition_map.html)) is a demonstration layer built from simulated positions, not a survey of a real corridor.

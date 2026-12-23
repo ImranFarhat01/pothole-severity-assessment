@@ -16,8 +16,8 @@ A tactical, high-contrast **Skeuobrutalist Streamlit Web Dashboard** directly wi
 
 ### Tab 1: 3D Multimodal Analyzer
 - **Scene Selector / Live Feed**: Choose real dashcam test images or upload custom images.
-- **Dynamic Vehicle Sliders**: Real-time speed adjustment ($15-80\text{ km/h}$) and impact intensity ($g$).
-- **Tactile KPI Tiles**: Live metric depth ($d\text{ in cm}$), surface width ($W\text{ in cm}$), repair volume ($V\text{ in Litres}$), and peak shock ($a_z\text{ in }g$).
+- **Dynamic Vehicle Sliders**: Speed and simulated shock. These change the shock panels only, not the depth estimate.
+- **Tactile KPI Tiles**: Estimated depth ($d\text{ in cm}$), surface width ($W\text{ in cm}$), repair volume ($V\text{ in Litres}$), and peak shock ($a_z\text{ in }g$).
 - **Status Cards**: High-visibility civil maintenance alert boxes (Tier 1 Minor Routine, Tier 2 Moderate Priority, Tier 3 Critical Hazard).
 - **Interactive Plotly 3D WebGL Bathymetry**: Real-time rotating elevation mesh with depth contour colorbars.
 - **One-Click CAD Export**: Direct browser download for `.ply` 3D point clouds compatible with MeshLab and AutoCAD.
@@ -28,8 +28,8 @@ A tactical, high-contrast **Skeuobrutalist Streamlit Web Dashboard** directly wi
 - **Morphological Metrics**: Cavity fill ratio, shadow contrast ratio, and contour circularity.
 
 ### Tab 3: Performance Audit & Telemetry
-- **Holdout Test Metrics**: True un-overfitted generalization benchmarks (91.10% Severity Accuracy, 0.17 cm Depth MAE, 99.06% $\delta < 1.25$).
-- **Interactive 3×3 Confusion Matrix**: Displays actual vs. predicted classifications across 427 holdout test frames.
+- **Fusion Model Check**: How closely the fusion model recovers its own depth formula (91.10% tier agreement). This is not accuracy on real potholes, and the app does not use that model.
+- **Interactive 3×3 Confusion Matrix**: Formula tier against model tier for 427 samples.
 
 ---
 

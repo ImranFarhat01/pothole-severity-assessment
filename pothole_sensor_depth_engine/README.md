@@ -1,6 +1,6 @@
 # Physics-Coupled Pothole Sensor Depth Engine
 
-A standalone dynamic telemetric pipeline designed to detect and measure **pothole depth, width, impact energy, and severity** directly from vehicular IMU sensor readings (accelerometers, gyroscopes, and vehicle speed).
+A standalone dynamic telemetric pipeline that estimates **pothole depth, width, impact energy, and severity** from vehicular IMU sensor readings (accelerometers, gyroscopes, and vehicle speed).
 
 ---
 
@@ -40,16 +40,15 @@ Implementation/pothole_sensor_depth_engine/
 
 ---
 
-## 3. Evaluation & Accuracy Metrics (5-Fold Stratified CV)
+## 3. Agreement With Formula Labels
 
-| Metric | Result | Benchmark Target | Status |
-| :--- | :---: | :---: | :---: |
-| **Depth Mean Absolute Error (MAE)** | **0.105 cm** | $< 1.0\text{ cm}$ | Exceeded |
-| **Depth Root Mean Square Error (RMSE)** | **0.163 cm** | $< 1.5\text{ cm}$ | Exceeded |
-| **$R^2$ Correlation Score** | **0.9811** | $> 0.85$ | Exceeded |
-| **$\delta < 1.25$ Accuracy** | **98.96 %** | $> 87.0\%$ | Exceeded |
-| **$\delta < 1.10$ Accuracy** | **96.88 %** | $> 85.0\%$ | Exceeded |
-| **Severity Tier Accuracy** | **92.71 %** | $> 85.0\%$ | Exceeded |
+The depth labels are computed from the same shock signal the model receives, so these figures are not accuracy on measured potholes. Values are from `reports/sensor_depth_evaluation_report.json` (held-out split).
+
+| Agreement with the formula | Value |
+| :--- | :---: |
+| Mean absolute difference | 0.431 cm |
+| $R^2$ | 0.916 |
+| Same tier as the formula | 84.99 % |
 
 ---
 

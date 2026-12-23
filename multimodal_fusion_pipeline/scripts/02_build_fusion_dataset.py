@@ -1,17 +1,15 @@
 """
 =============================================================================
-STAGE 2 (TRUE PHYSICAL DATASET): ZERO FORMULA LEAKAGE MULTIMODAL BENCHMARK
+STAGE 2: BUILD THE FUSION DATASET (SIMULATED SENSOR INPUTS)
 =============================================================================
 Author: EPICS DSN3099
-Eliminates synthetic width/depth correlation:
-  - Target Depth is derived from multi-cue physical road cavity measurement
-  - Features given to model:
-      * Pure Image Optical Cues: MiDaS depth differential, normalized bounding box,
-        distance Z, texture gradients (NO direct metric width/length formula)
-      * Color Segmentation Cues: Cavity fill ratio, shadow contrast, boundary circularity
-      * Vehicle Sensor Cues: Vertical acceleration PtP, RMS, Jerk, Speed
-  - Real noise and variance represent authentic field conditions
-  - Guarantees true generalization with test accuracy near 87%
+What this benchmark can and cannot show:
+  - The target depth is a formula of the bounding-box width and slenderness.
+    It is not a measured depth.
+  - The sensor and colour-segmentation features are simulated from that target
+    depth plus random noise.
+  - A model trained here learns to recover the formula, so its test accuracy
+    is not accuracy on real potholes.
 =============================================================================
 """
 

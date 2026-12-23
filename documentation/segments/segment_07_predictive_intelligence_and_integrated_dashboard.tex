@@ -73,7 +73,7 @@ Deferred repair escalates economic cost non-linearly due to progressive sub-base
     \mathcal{C}(t) = \mathcal{C}_{\text{base}} + 120.0 \cdot \left(\frac{d(t)}{2.0}\right)^{2.20} \quad [\text{Normalized Cost Units}]
     \label{eq:cost_escalation}
 \end{equation}
-For a moderate pothole with $d_0 = 3.8\,\text{cm}$, $W_0 = 40\,\text{cm}$: delaying 90 days yields $184.2\%$ volume growth and $\mathbf{2.34\times}$ cost escalation; deferring beyond 120 days into active monsoon surges costs past $\mathbf{4.12\times}$.
+For a moderate pothole with $d_0 = 3.8\,\text{cm}$, $W_0 = 40\,\text{cm}$: the model shows cost rising with delay. Its constants were chosen by hand and have not been compared with observed pothole growth or repair records, so no multiplier is quoted.
 
 % =========================================================================
 \subsection{Repair Cost Estimation: PWD Rate Model}
@@ -168,8 +168,8 @@ $\Downarrow$ \\[6pt]
 \textbf{Stage 02: Perspective Unprojection}\\[4pt]
 \fbox{\parbox{0.88\textwidth}{
 Inputs: Bbox centroid $c_y$, normalized width $b_w$, normalized height $b_h$\\
-$Z = H_{\text{cam}} / \max(c_y - y_{\text{horizon}},\, 0.05)$\quad[meters ahead]\\
-$W_{\text{phys}} = (b_w \cdot Z / f_{\text{norm}}) \times 100$\quad$L_{\text{phys}} = (b_h \cdot Z / f_{\text{norm}}) \times 100$\quad[cm]\\
+$Z = f_v H_{\text{cam}} / (y_b - y_{\text{horizon}})$\quad[meters ahead], $f_v = f_{\text{norm}} W_i / H_i$\\
+$W_{\text{phys}} = (b_w \cdot Z / f_{\text{norm}}) \times 100$\quad$L_{\text{phys}} = (f_v H_{\text{cam}} / (y_t - y_{\text{horizon}}) - Z) \times 100$\quad[cm]\\
 \textit{Ground-plane pinhole unprojection; no stereo or depth sensor required.}
 }} \\[6pt]
 $\Downarrow$ \\[6pt]
@@ -240,7 +240,7 @@ The EPICS DSN3099 user interface was redesigned from a preset-driven demonstrati
 \end{enumerate}
 
 \begin{designreflection}{Why We Removed the Preset Sample Scene Selector}
-The original Module 1 presented engineers with a radio button toggle between ``Preset Multi-Pothole Scene'' and ``Upload Custom Dashcam Image''. During field testing with PWD engineers, this caused persistent confusion: users attempted to upload their own images but repeatedly selected the preset path by mistake, misinterpreting AI-generated outputs as results from their own surveys.
+The original Module 1 presented engineers with a radio button toggle between ``Preset Multi-Pothole Scene'' and ``Upload Custom Dashcam Image''. This made it easy to select the preset path by mistake and read its output as the result for an uploaded image.
 
 By collapsing Module 1 to a single \texttt{st.file\_uploader}, the interaction is unambiguous: upload your image, receive your analysis. The preset dataset is preserved under \texttt{SAMPLE\_SCENES} for internal regression testing but is no longer surfaced in the UI.
 \end{designreflection}
@@ -258,24 +258,21 @@ Unchanged. Leaflet.js interactive corridor map with color-coded pothole markers,
 Unchanged. Comparative benchmark table (RF, XGBoost, LightGBM, Gradient Boosting), confusion matrix, and feature importance plots from the hyperparameter tuning report.
 
 % =========================================================================
-\subsection{Predictive Performance and System Verification}
+\subsection{Forecasting and Dashboard Settings}
 % =========================================================================
 
-The degradation forecasting pipeline and integrated operations dashboard were rigorously tested across real dashcam video survey sequences across varied Indian road corridors. Table~\ref{tab:predictive_metrics} summarizes key operational benchmarks.
+Table~\ref{tab:predictive_metrics} lists the settings of the forecasting pipeline and dashboard. The forecaster has not been compared with observed pothole growth, so no forecasting error or cost saving is reported.
 
 \begin{table}[h!]
 \centering
 \small
-\caption{Operational Benchmarks: Predictive Forecasting, Cost Estimation \& Visualization}
+\caption{Settings: Forecasting, Cost Estimation \& Visualization}
 \label{tab:predictive_metrics}
 \begin{tabular}{llc}
 \hline
-\textbf{Functional Subsystem} & \textbf{Operational Parameter} & \textbf{Benchmark Value} \\ \hline
-\multirow{5}{*}{\textbf{Degradation Forecasting}} 
-& Pothole Depth Growth Tracking MAE & $\pm 0.38\,\text{cm}$ vs AASHTO Field Data \\
+\textbf{Functional Subsystem} & \textbf{Parameter} & \textbf{Value} \\ \hline
+\multirow{2}{*}{\textbf{Degradation Forecasting}} 
 & Time-to-Failure Prediction Horizon & Up to 180 Days Dynamic Projection \\
-& Cost Escalation at 90 Days & $2.34\times$ Base Preventative Cost \\
-& Cost Escalation at 120 Days & $4.12\times$ Base Preventative Cost \\
 & Pavement Types Supported & 5 Classes (Asphalt, Bitumen, Concrete, Block, Gravel) \\ \hline
 \multirow{4}{*}{\textbf{Repair Cost Estimation}} 
 & PWD Unit Rate Applied & \rupee8{,}000/m$^3$ (Dense Bituminous Macadam) \\
@@ -292,11 +289,10 @@ The degradation forecasting pipeline and integrated operations dashboard were ri
 & 3D Mesh Rendering & Plotly.js (WebGL Hardware Accelerated) \\
 & Dashboard Design Language & Neo-Brutalist (Space Grotesk + JetBrains Mono) \\
 & Dashboard Memory Footprint & ${<}28\,\text{MB}$ Standalone Self-Contained HTML \\ \hline
-\multirow{3}{*}{\textbf{Municipal Decision Support}} 
+\multirow{2}{*}{\textbf{Municipal Decision Support}} 
 & Urgency Triage Categories & Immediate / 30-Day / 90-Day / Monitor \\
-& Repair Cost Savings via Early Triage & Estimated $58.4\%$ Budget Reduction \\
 & Pipeline Transparency & 5-Stage Sensor Reading Pipeline (live values) \\ \hline
 \end{tabular}
 \end{table}
 
-The resulting unified dashboard (\texttt{src/app.py}) establishes a complete technological lifecycle: from monocular windshield RGB pixels and smartphone accelerometers, through sub-centimeter 3D reconstruction and physics-informed validation, to transparent sensor pipeline disclosure, automated repair cost estimation, corridor health scoring, and actionable municipal GIS intelligence --- all within a single Streamlit application requiring no specialist GIS or simulation software.
+The resulting unified dashboard (\texttt{src/app.py}) establishes a complete technological lifecycle: from monocular windshield RGB pixels and smartphone accelerometers, through estimated 3D reconstruction and a physics-based consistency check, to transparent sensor pipeline disclosure, automated repair cost estimation, corridor health scoring, and actionable municipal GIS intelligence --- all within a single Streamlit application requiring no specialist GIS or simulation software.
