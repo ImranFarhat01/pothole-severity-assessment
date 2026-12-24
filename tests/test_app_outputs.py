@@ -160,3 +160,29 @@ def test_video_upload_shows_each_pothole_once(monkeypatch):
     assert len(found) == len(detector.seen) >= 1
     assert "illustration, depth not measured" in everything_shown(app)
     assert app.session_state["potholes_data"][0]["bbox"] == list(found[0].best.box)
+
+
+def test_text_stays_readable_in_a_browser_with_dark_mode():
+    """Dark widget boxes under the app's black text made much of the app unreadable."""
+    import re
+    import tomllib
+
+    theme = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())["theme"]
+    assert theme["base"] == "light"
+
+    def brightness(colour):
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        parts = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+    def contrast(a, b):
+        high, low = sorted((brightness(a), brightness(b)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    for name in ("red", "yellow", "blue", "green"):
+        assert contrast(theme[f"{name}TextColor"], theme[f"{name}BackgroundColor"]) > 7
+    for background in (theme["backgroundColor"], theme["secondaryBackgroundColor"],
+                       theme["codeBackgroundColor"], theme["sidebar"]["backgroundColor"]):
+        assert contrast(theme["textColor"], background) > 7
+    css = (ROOT / "streamlit_app" / "assets" / "skeuobrutalism.css").read_text()
+    assert not re.search(r"(^|[,\s])(p|span|div)\s*(,[^{]*)?\{\s*color:[^}]*!important", css.split("[data-testid")[0])

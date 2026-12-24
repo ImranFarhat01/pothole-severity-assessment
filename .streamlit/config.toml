@@ -1,0 +1,25 @@
+# The app has one light look. Without this file, a browser in dark mode gets Streamlit's
+# dark boxes under the app's black text.
+[theme]
+base = "light"
+primaryColor = "#c62828"
+backgroundColor = "#f2eee9"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#050505"
+borderColor = "#0d0d0d"
+showWidgetBorder = true
+linkColor = "#0b3d91"
+codeBackgroundColor = "#fff3b0"
+codeTextColor = "#050505"
+redBackgroundColor = "#ffdede"
+redTextColor = "#5c0b0b"
+yellowBackgroundColor = "#fff0b3"
+yellowTextColor = "#3d2f00"
+blueBackgroundColor = "#d9e8ff"
+blueTextColor = "#0b2e5c"
+greenBackgroundColor = "#d2f5de"
+greenTextColor = "#0b3d1f"
+
+[theme.sidebar]
+backgroundColor = "#dcd6cc"
+secondaryBackgroundColor = "#ffffff"

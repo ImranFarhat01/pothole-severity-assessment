@@ -75,7 +75,7 @@ st.set_page_config(
     page_title="CAVIS | Cavity Assessment via Vision, Inertial and Segmentation",
     page_icon="🕳️",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="auto"     # Open on a computer, closed on a phone, where it covers the page
 )
 
 # Load High-Contrast Skeuobrutalism CSS
@@ -183,7 +183,7 @@ roughness_weight = st.sidebar.slider(
 color_palette = st.sidebar.selectbox("DEPTH COLOURS", ["Turbo", "Inferno", "Magma", "Viridis", "Plasma"], index=0)
 
 # ── MAIN SCREEN: INPUT SOURCE & IMAGE SELECTION (DIRECT ON MAIN PANEL) ──
-with st.container(border=True):
+with st.container(border=True, key="card_input"):
     st.markdown("""
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0d0d0d; padding-bottom: 8px; margin-bottom: 14px;">
         <span style="font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 900; color: #050505;">
@@ -242,7 +242,7 @@ with st.container(border=True):
             if bench_imgs:
                 target_img_path = bench_imgs[1] # India_000173.jpg with 4 distinct potholes
                 file_key = f"default_{Path(target_img_path).name}"
-            st.info("👆 Upload your own road image above or select a benchmark scene. (Currently previewing benchmark frame below)")
+            st.info("👆 Upload a road photo above, or choose a road video or a sample photo. A sample photo is shown below for now.")
             
     elif input_type == "🎬 UPLOAD A ROAD VIDEO":
         user_video = st.file_uploader(
@@ -413,7 +413,7 @@ with tab1:
         # Side-by-side Input vs Master Annotated Scene
         c_raw, c_annot = st.columns(2)
         with c_raw:
-            with st.container(border=True):
+            with st.container(border=True, key="card_photo"):
                 st.markdown("""
                 <div class="panel-header">
                     <span class="panel-title">📷 INPUT CAMERA FEED</span>
@@ -424,7 +424,7 @@ with tab1:
                     st.image(target_img_path, caption=f"RAW FEED: {Path(target_img_path).name}", width="stretch")
                     
         with c_annot:
-            with st.container(border=True):
+            with st.container(border=True, key="card_annotated"):
                 st.markdown("""
                 <div class="panel-header">
                     <span class="panel-title">🎯 MASTER ANNOTATED SCENE</span>
@@ -499,7 +499,7 @@ with tab1:
         # Summary picture
         dash_img = cur_pothole["artifacts"].get("dashboard_png")
         if dash_img and Path(dash_img).exists():
-            with st.container(border=True):
+            with st.container(border=True, key="card_summary"):
                 st.markdown("""
                 <div class="panel-header">
                     <span class="panel-title">📊 SUMMARY PICTURE</span>
@@ -516,7 +516,9 @@ with tab1:
                         mime="image/png",
                         width="stretch"
                     )
-    elif target_img_path and (st.session_state.audit_results or {}).get("off_road_boxes"):
+    elif not target_img_path:
+        st.info("Nothing to show yet. Upload a road video above.")
+    elif (st.session_state.audit_results or {}).get("off_road_boxes"):
         st.warning("Something was detected, but with these camera settings it sits above the horizon, so it cannot be on the road. Change the camera tilt in the sidebar until the drawn line matches the horizon in the photo.")
     else:
         st.warning("No pothole detected in this image. The detector misses some potholes, so this does not prove the road is clear. You can lower the confidence threshold in the sidebar or try another image.")
@@ -646,7 +648,7 @@ with tab2:
             if not surface.length_known:
                 st.warning("The length of this pothole cannot be worked out, so it is drawn with the usual shape: 1.24 times as long as it is wide.")
 
-            with st.container(border=True):
+            with st.container(border=True, key="card_reconstruction"):
                 st.markdown(f"""
                 <div class="panel-header">
                     <span class="panel-title">🧊 3D RECONSTRUCTION — POTHOLE #{focus['pothole_id']}</span>
@@ -666,7 +668,7 @@ with tab2:
                     - **Length**: `{f"{focus['dimensions']['length_cm']:.0f} cm" if surface.length_known else "unknown"}`
                     - **Volume**: `{surface.volume_litres:.1f} litres`{if_right}
                     - **Outline**: the dark area inside the box
-                    - **Shape inside**: a typical bowl, based on two potholes scanned by laser
+                    - **Shape inside**: a typical bowl, based on 19 potholes scanned by laser
                     """)
                     st.download_button("💾 DOWNLOAD 3D POINT CLOUD (.PLY)", surface.ply(),
                                        file_name=f"pothole_{focus['pothole_id']}.ply", mime="application/octet-stream", width="stretch")
@@ -676,7 +678,7 @@ with tab2:
             cells = st.columns(2)
             for number, pothole in enumerate(potholes):
                 surface = photo_surface(pothole, grid=40)
-                with cells[number % 2].container(border=True):
+                with cells[number % 2].container(border=True, key=f"card_gallery_{number}"):
                     st.markdown(f"**🕳️ POTHOLE #{pothole['pothole_id']}** | estimated depth {surface.depth_cm:.1f} cm, not measured")
                     st.plotly_chart(surface_figure(surface, PHOTO_STYLE, height=340), width="stretch", key=f"all_3d_{number}")
                     st.download_button("💾 DOWNLOAD .PLY", surface.ply(), file_name=f"pothole_{pothole['pothole_id']}.ply",
@@ -694,7 +696,7 @@ with tab3:
         f"Real pothole {i + 1}: {laser_potholes[i][0]['depth_cm']:.1f} cm deep, "
         f"{laser_potholes[i][0]['width_cm']} cm wide, {laser_potholes[i][0]['length_cm']} cm long"))
     facts, surface = laser_potholes[number]
-    with st.container(border=True):
+    with st.container(border=True, key="card_laser"):
         st.markdown(f"""
         <div class="panel-header">
             <span class="panel-title">🧊 REAL POTHOLE {number + 1}</span>
@@ -739,7 +741,7 @@ with tab4:
             
         exact_mask, seg_metrics = pipeline.segment_color_cavity(crop_bgr)
         
-        with st.container(border=True):
+        with st.container(border=True, key="card_segmentation"):
             st.markdown(f"""
             <div class="panel-header">
                 <span class="panel-title">🎨 MULTI-SPECTRAL CIE-LAB / HSV EXACT CONTOUR SEGMENTATION — POTHOLE #{cur_pothole['pothole_id']}</span>
@@ -776,7 +778,7 @@ with tab4:
 # TAB 5: SENSOR KINEMATICS & DYNAMICS
 # ─────────────────────────────────────────────────────────────────────────────
 with tab5:
-    with st.container(border=True):
+    with st.container(border=True, key="card_shock"):
         st.markdown("""
         <div class="panel-header">
             <span class="panel-title">📈 SHOCK WAVEFORM</span>
@@ -848,7 +850,7 @@ with tab5:
 # TAB 6: REPORT
 # ─────────────────────────────────────────────────────────────────────────────
 with tab6:
-    with st.container(border=True):
+    with st.container(border=True, key="card_report"):
         st.markdown("""
         <div class="panel-header">
             <span class="panel-title">📋 REPORT (JSON)</span>
