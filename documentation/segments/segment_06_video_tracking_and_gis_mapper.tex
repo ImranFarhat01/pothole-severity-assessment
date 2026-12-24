@@ -1,10 +1,14 @@
 \section{Live Video Stream Tracking and Geospatial Connectivity Gap Intelligence}
 \label{sec:video_tracking_and_gis_mapper}
 
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} The \texttt{src/} code described here is not in this repository. The road scores, alerts and map positions come from estimated depths and simulated GPS points, not from a survey. The current app counts potholes in short videos with a different method (\texttt{video\_potholes.py}).}}
+\medskip
+
 \subsection{Operational Deployment on Consumer Vehicle Platforms}
 The definitive engineering objective of the EPICS DSN3099 project is the creation of a ubiquitous, low-cost road quality assessment infrastructure. Traditional municipal pavement evaluation relies either on dedicated Laser Profilometer inspection vans costing upwards of \$150,000 or on manual, labor-intensive visual surveys. Such capital expenditures are completely prohibitive for rural village road authorities, such as those overseeing the Pradhan Mantri Gram Sadak Yojana (PMGSY) networks across rural India.
 
-Our operational system runs on consumer hardware:
+The design uses consumer hardware:
 \begin{enumerate}
     \item \textbf{Consumer Monocular RGB Dashcam}: A single forward-facing dashcam (e.g., 1080p resolution at 30 FPS, $70^\circ$ horizontal FOV) affixed to the interior windshield behind the central rearview mirror.
     \item \textbf{Consumer Smartphone / Basic IMU}: Placed in a standard dashboard cradle, recording 3-axis acceleration telemetry and GPS breadcrumb coordinates.
@@ -82,7 +86,7 @@ When $\text{CGSI} > 0.5\,\text{km}^{-1}$ or $\text{RQS} < 40$, the GIS engine au
 \begin{designreflection}{Designing the Interactive Leaflet.js Geospatial Dashboard}
 Static tables of GPS coordinates and depth numbers are notoriously ineffective for municipal planning. Civil highway engineers need to visualize where road failures cluster along transportation corridors. 
 
-I developed a standalone interactive web mapping application using Leaflet.js (\texttt{src/gis/road\_mapper.py}), fully decoupled from external server dependencies. The map plots the continuous GPS breadcrumb trajectory of the survey vehicle in cyan, overlays color-coded circle markers for every physically validated pothole (Green for Tier 1, Amber for Tier 2, Crimson for Tier 3), and scales the circle radius proportionally to metric cavity depth. 
+I developed a standalone interactive web mapping application using Leaflet.js (\texttt{src/gis/road\_mapper.py}), fully decoupled from external server dependencies. The map plots the continuous GPS breadcrumb trajectory of the survey vehicle in cyan, overlays color-coded circle markers for every pothole that passed the consistency check (Green for Tier 1, Amber for Tier 2, Crimson for Tier 3), and scales the circle radius proportionally to metric cavity depth. 
 
 Clicking any hazard pin reveals an inspector card containing metric depth, transverse width, volumetric displacement, and sensor validation confidence. This bridge transforms raw computer vision and vehicle dynamics into a practical, decision-ready GIS tool for rural connectivity.
 \end{designreflection}
@@ -120,15 +124,15 @@ By converting raw dashcam footage and smartphone vibration telemetry into a norm
     \label{eq:mpo_formula}
 \end{equation}
 
-Equation (\ref{eq:mpo_formula}) mathematically balances structural cavity severity (which scales quadratically with depth $d_{\max}^2$), spatial extent (width $W$), physical validation authenticity ($C_{\text{dyn}}$), and community accessibility. Rural road segments connecting isolated healthcare centers and agricultural markets receive weighted priority, preventing seasonal monsoon damage from isolating vulnerable villages.
+Equation (\ref{eq:mpo_formula}) is a proposed weighting of cavity severity (which scales quadratically with depth $d_{\max}^2$), spatial extent (width $W$), the consistency score ($C_{\text{dyn}}$), and community accessibility. Rural road segments connecting isolated healthcare centers and agricultural markets receive weighted priority, preventing seasonal monsoon damage from isolating vulnerable villages.
 
 \begin{designreflection}{Engineering the Autonomous Public Works Export Protocol}
 Municipal engineers are unlikely to want raw deep learning embeddings or abstract point cloud coordinates. A more useful output is standard GIS GeoJSON layers and printable CSV maintenance manifests containing exact GPS coordinates, asphalt patch volumes, and repair urgency classifications.
 
-I implemented an automated GeoJSON and CSV export protocol within \texttt{src/gis/road\_mapper.py}. Every detected hazard is tagged with its geographic coordinates, physical bounding dimensions, estimated patch volume in cubic meters ($V_{\text{asphalt}} = V / 10^6$), and recommended material grade (cold-mix asphalt for Tier 1, bituminous macadam with tack coat for Tier 2, and full-depth aggregate base reconstruction for Tier 3). This direct translation from dashcam video to civil engineering procurement manifests bridges the gap between academic AI research and real-world infrastructure delivery.
+I implemented an automated GeoJSON and CSV export protocol within \texttt{src/gis/road\_mapper.py}. Every detected hazard is tagged with its geographic coordinates, physical bounding dimensions, estimated patch volume in cubic meters ($V_{\text{asphalt}} = V / 10^6$), and recommended material grade (cold-mix asphalt for Tier 1, bituminous macadam with tack coat for Tier 2, and full-depth aggregate base reconstruction for Tier 3). Patch volumes from this export rest on estimated depth, so they are not ready for procurement.
 \end{designreflection}
 
 \subsection{System Integration and Production Deployment Summary}
 The complete pipeline unifies the data preconditioning, statistical feature selection, 3D geometric surface modeling, multi-body suspension simulation, and geospatial intelligence layers into an integrated architecture. Operating exclusively on commodity monocular dashcams and uncalibrated smartphone telemetry, the system bridges the dimensional divide between optical pixels and physical chassis vibrations. 
 
-The pipeline has not been trialled on public roads. The resulting geospatial intelligence map ([`eda_report/gis_road_condition_map.html`](file:///d:/DSN3099-EPICS/Implementation/eda_report/gis_road_condition_map.html)) is a demonstration layer built from simulated positions, not a survey of a real corridor.
+The pipeline has not been trialled on public roads. The resulting geospatial intelligence map (\texttt{eda\_report/gis\_road\_condition\_map.html}) is a demonstration layer built from simulated positions, not a survey of a real corridor.

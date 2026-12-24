@@ -5,6 +5,10 @@
 
 \section{Segment 2: Multi-Modal Exploratory Data Analysis and Feature Dynamics}
 
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} Many numbers in the November version of this segment did not match the project's own data. Those that can be recomputed from the CSV files in \texttt{data/processed/} have been corrected. The pothole trips hold about 5 samples per second and were interpolated to 50~Hz, so the shape and timing of a shock cannot be read from them.}}
+\medskip
+
 \subsection{Objective and Analytical Methodology}
 Following the systematic preprocessing and cleansing of the raw data repository, a comprehensive Exploratory Data Analysis (EDA) was performed across all six processed modalities. The primary objective is to mathematically characterize the feature distributions, empirical shock signatures, spatial camera-view densities, and multi-mount vibration transfer dynamics governing both the visual and inertial domains. 
 
@@ -22,28 +26,28 @@ If the vertical acceleration of a vehicle striking a pothole overlaps indistingu
 \end{enumerate}
 
 \textbf{That's why I did this:}
-I built a dedicated Python analysis engine (\texttt{src/eda/run\_eda.py}) using \texttt{matplotlib} and \texttt{seaborn}. Instead of examining summary statistics in isolation, I plotted full probability density functions, second-order spectral energy responses, two-dimensional spatial density heatmaps, and time-domain waveform decodability profiles. This provided empirical validation for our mathematical assumptions.
+I built a dedicated Python analysis engine (\texttt{src/eda/run\_eda.py}) using \texttt{matplotlib} and \texttt{seaborn}. Instead of examining summary statistics in isolation, I plotted full probability density functions, second-order spectral energy responses, two-dimensional spatial density heatmaps, and time-domain waveform decodability profiles. This showed which of our assumptions the data supports.
 \end{designreflection}
 
 ---
 
 \subsection{Domain 1: Ground-Truth Pothole Shock Dynamics}
-The \texttt{pothole\_trips} dataset provides 96 isolated ground-truth pothole impact timestamps together with 1,561 moving windows sampled at 50~Hz. 
+The \texttt{pothole\_trips} dataset provides 96 isolated ground-truth pothole impact timestamps together with 1,561 moving windows, recorded at about 5~Hz and interpolated to 50~Hz. 
 
 \subsubsection{Statistical Shock Amplitude and Energy Separation}
 Analyzing the dynamic vertical acceleration reveals significant separation between normal road cruising and cavity impacts:
 \begin{itemize}
-    \item \textbf{Normal Road Cruising ($n = 1,396$ windows):} Exhibits a mean acceleration RMS of $\mu_{\text{norm}} = 0.0411g$ ($\sigma = 0.0192g$) with a median peak acceleration of $0.0382g$. The background vibration represents stochastic road surface roughness and tire acoustic hum.
-    \item \textbf{Pothole Shock Windows ($n = 165$ windows):} Yields a mean acceleration RMS of $\mu_{\text{pot}} = 0.0884g$ ($\sigma = 0.0471g$), representing an energy amplification of **$2.15\times$** over baseline road travel ($p < 10^{-15}$ under two-sample Kolmogorov-Smirnov test).
-    \item \textbf{Peak Dynamic Shock Magnitude ($n = 96$ isolated events):} Transient shocks exhibit a median peak amplitude of $0.1420g$, with extreme mechanical impacts reaching up to **$0.6433g$**.
+    \item \textbf{Normal Road Cruising ($n = 1,396$ windows):} Exhibits a mean acceleration RMS of $\mu_{\text{norm}} = 0.0219g$ ($\sigma = 0.0166g$) with a median peak acceleration of $0.0468g$. The background vibration represents stochastic road surface roughness and tire acoustic hum.
+    \item \textbf{Pothole Shock Windows ($n = 165$ windows):} Yields a mean acceleration RMS of $\mu_{\text{pot}} = 0.0561g$ ($\sigma = 0.0266g$), a mean RMS **$2.56\times$** that of baseline road travel ($p < 10^{-15}$ under two-sample Kolmogorov-Smirnov test).
+    \item \textbf{Peak Dynamic Shock Magnitude ($n = 96$ isolated events):} Transient shocks exhibit a median peak amplitude of $0.152g$, with extreme mechanical impacts reaching up to **$0.6433g$**.
 \end{itemize}
 
 \subsubsection{Time-Domain Impulse Morphology}
-Examining the zero-phase bandpass-filtered waveforms ($1.0 - 20.0\text{ Hz}$) over a $[-1.0\text{s}, +1.0\text{s}]$ window centered on wheel impact ($t=0$) demonstrates classic under-damped second-order mechanical behavior:
+Examining the zero-phase bandpass-filtered waveforms ($1.0 - 20.0\text{ Hz}$) over a $[-1.0\text{s}, +1.0\text{s}]$ window centered on wheel impact ($t=0$) was compared with an under-damped second-order response:
 \begin{equation}
 z(t) = A e^{-\zeta \omega_n t} \sin(\omega_d t + \phi)
 \end{equation}
-The tire experiences an initial rapid downward acceleration as it drops into the cavity, followed by an abrupt mechanical rebound upon striking the leading lip of the pothole. The entire transient event dissipates within $0.25$ to $0.40$ seconds, matching physical vehicle damper time constants.
+With about 5 real samples per second, a $0.25$ to $0.40$ second event holds only one or two of them. The drop, rebound and decay time therefore cannot be measured from this data.
 
 \begin{table}[htbp]
 \centering
@@ -52,11 +56,11 @@ The tire experiences an initial rapid downward acceleration as it drops into the
 \label{tab:pothole_stats}
 \begin{tabularx}{\textwidth}{lccccc}
 \toprule
-\textbf{Surface Condition} & \textbf{Sample Count} & \textbf{Mean RMS ($g$)} & \textbf{Median Peak ($g$)} & \textbf{P2P Accel ($g$)} & \textbf{Crest Factor} \\
+\textbf{Surface Condition} & \textbf{Sample Count} & \textbf{Mean RMS ($g$)} & \textbf{Median Peak ($g$)} & \textbf{Median P2P ($g$)} & \textbf{Median Crest} \\
 \midrule
-Normal Road Baseline & 1,396 & 0.0411 & 0.0382 & 0.1245 & 2.18 \\
-Pothole Encounter & 165 & 0.0884 & 0.1420 & 0.3892 & 4.62 \\
-Ground-Truth Hit Envelope & 96 & 0.1120 & 0.2150 & 0.5420 & 5.85 \\
+Normal Road Baseline & 1,396 & 0.0219 & 0.0468 & 0.0831 & 2.98 \\
+Pothole Encounter & 165 & 0.0561 & 0.1561 & 0.2759 & 3.12 \\
+Ground-Truth Hit Envelope & 96 & 0.0606 & 0.1522 & 0.2944 & 3.00 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -73,21 +77,21 @@ A motorcycle or scooter interacts with road roughness very differently from a fo
 When analyzing \texttt{two\_wheeler\_surface\_features.csv}, I wanted to see if the statistical feature distributions could reliably distinguish between surface materials without relying on GPS maps or camera vision. If two-wheelers register distinct frequency bands for gravel versus interlocking paver blocks, our mobile sensor pipeline could dynamically infer road category in rural environments where satellite imagery is occluded by cloud cover or canopy.
 
 \textbf{That's why I did this:}
-I computed three orthogonal metrics: acceleration RMS (overall vibration energy), Crest Factor (peak-to-RMS ratio measuring cavity spikiness), and FFT spectral energy in the $3-12\text{ Hz}$ band. The results showed striking separation: unpaved Kanker gravel roads channel over $4\times$ more spectral energy into the vehicle than Bitumin asphalt, while interlocking paver blocks generate an elevated median Crest Factor ($>3.4$) due to continuous joint seams.
+I computed three orthogonal metrics: acceleration RMS (overall vibration energy), Crest Factor (peak-to-RMS ratio measuring cavity spikiness), and FFT spectral energy in the $3-12\text{ Hz}$ band. The median spectral energy on unpaved Kanker was about $11\times$ that on Bitumin asphalt. Crest Factor did not separate the surfaces: the medians all lie between $3.37$ and $3.68$. Kanker has only 231 windows from 8 recordings, so its numbers are the least certain.
 \end{designreflection}
 
 \subsubsection{Material-Specific Vibration Signatures}
 \begin{enumerate}
-    \item \textbf{Bitumin (1,673 windows):} Produces the lowest vibration baseline ($\text{RMS} = 1.12\text{ m/s}^2$, $\text{Crest Factor} = 2.45$). Spectral energy is concentrated below $3\text{ Hz}$, reflecting smooth pavement with high rolling efficiency.
-    \item \textbf{Concrete (912 windows):} Demonstrates moderate continuous vibration ($\text{RMS} = 1.58\text{ m/s}^2$). Periodic expansion joints create distinct harmonic ripples at regular intervals.
-    \item \textbf{Block Pavers (1,245 windows):} Yields high high-frequency jitter ($\text{RMS} = 2.14\text{ m/s}^2$) with high Crest Factor ($3.48$), driven by the tire encountering repetitive interlocking brick gaps.
-    \item \textbf{Kanker / Gravel (231 windows):} Generates severe wideband excitation ($\text{RMS} = 3.82\text{ m/s}^2$, $\text{Peak} > 8.5\text{ m/s}^2$). Wheel-hop resonance energy ($3-12\text{ Hz}$) reaches $0.482$, confirming massive suspension agitation.
+    \item \textbf{Bitumin (1,673 windows):} Produces the lowest vibration baseline (median $\text{RMS} = 0.33\text{ m/s}^2$, $\text{Crest Factor} = 3.37$).
+    \item \textbf{Concrete (912 windows):} Median $\text{RMS} = 0.70\text{ m/s}^2$ with the highest Crest Factor of the four ($3.68$).
+    \item \textbf{Block Pavers (1,245 windows):} Median $\text{RMS} = 0.64\text{ m/s}^2$ and Crest Factor $3.46$, close to Concrete.
+    \item \textbf{Kanker / Gravel (231 windows):} The strongest vibration (median $\text{RMS} = 1.09\text{ m/s}^2$, median peak $3.82\text{ m/s}^2$, Crest Factor $3.66$).
 \end{enumerate}
 
 ---
 
 \subsection{Domain 3: Multi-Mount Suspension Transfer Dynamics (IVP Dataset)}
-The \texttt{ivp\_suspension} dataset provides 6,401 synchronized 100~Hz time steps across three sensor mount locations: **Dashboard (Cabin)**, **Above Suspension**, and **Below Suspension (Wheel Hub)**.
+The \texttt{ivp\_suspension} dataset provides 6,401 synchronized windows of 100~Hz data across three sensor mount locations: **Dashboard (Cabin)**, **Above Suspension**, and **Below Suspension (Wheel Hub)**.
 
 \subsubsection{The Mechanical Suspension Transfer Function}
 A vehicle suspension is mathematically modeled as an isolation filter with transfer function $T(s) = Z_{\text{body}}(s) / Z_{\text{road}}(s)$. We evaluated the empirical **Suspension Isolation Ratio**:
@@ -102,15 +106,15 @@ R_{\text{iso}} = \frac{\text{RMS}_{\text{dashboard}}}{\text{RMS}_{\text{below\_s
 \begin{center}
 \fbox{\parbox{0.82\textwidth}{\textbf{Road Surface Profile Input: } $z_{\text{road}}(t)$ (Potholes, Gravel, Asphalt)}} \\
 $\Downarrow$ \\
-\fbox{\parbox{0.82\textwidth}{\textbf{Unsprung Mass (Wheel Hub): } $\text{RMS}_{\text{wheel}} = 3.2 - 14.5\text{ m/s}^2$ \\
+\fbox{\parbox{0.82\textwidth}{\textbf{Unsprung Mass (Wheel Hub): } $\text{RMS}_{\text{wheel}} = 0.05 - 4.7\text{ m/s}^2$ (middle 90\% of windows) \\
 $\bullet$ Directly tracks high-frequency road profile. \\
-$\bullet$ Speed bumps trigger extreme hub Kurtosis ($K_{\text{hub}} > 8.0$).}} \\
+$\bullet$ Kurtosis passes $8.0$ in 22\% of speed bump windows, against 3\% of the rest.}} \\
 $\Downarrow$ \\
 \textbf{[Vehicle Damper \& Spring: } $k_s(z_s - z_u) + c_s(\dot{z}_s - \dot{z}_u)$\textbf{]} \\
 $\Downarrow$ \\
-\fbox{\parbox{0.82\textwidth}{\textbf{Sprung Mass (Dashboard / Cabin): } $\text{RMS}_{\text{dash}} = 0.9 - 3.4\text{ m/s}^2$ \\
-$\bullet$ Paved Asphalt: $R_{\text{iso}} \approx 0.28 - 0.32$ (Dampers absorb ~70\% shock). \\
-$\bullet$ Rough Unpaved: $R_{\text{iso}} \approx 0.65 - 0.85$ (Damper saturation $\rightarrow$ harsh cabin shock).}}
+\fbox{\parbox{0.82\textwidth}{\textbf{Sprung Mass (Dashboard / Cabin): } $\text{RMS}_{\text{dash}} = 0.09 - 1.0\text{ m/s}^2$ (middle 90\% of windows) \\
+$\bullet$ Good road: median $R_{\text{iso}} = 0.25$. \\
+$\bullet$ Bad road: median $R_{\text{iso}} = 0.24$, so no rise on rough roads.}}
 \end{center}
 \end{tcolorbox}
 \caption{Empirical energy propagation through vehicle suspension stages in the IVP dataset.}
@@ -118,9 +122,9 @@ $\bullet$ Rough Unpaved: $R_{\text{iso}} \approx 0.65 - 0.85$ (Damper saturation
 \end{figure}
 
 \begin{itemize}
-    \item \textbf{Paved Roads ($n = 4,564$ windows):} The median isolation ratio is $R_{\text{iso}} = 0.294$. The spring-damper assembly absorbs over $70\%$ of road roughness energy, maintaining low cabin vibration.
-    \item \textbf{Bad / Unpaved Roads ($n = 1,380$ windows):} The isolation ratio rises to $R_{\text{iso}} = 0.682$. High-amplitude shocks saturate damper stroke limits, directly transmitting harsh vertical impacts into the passenger cabin.
-    \item \textbf{Speed Bump Impacts ($n = 170$ windows):} Wheel-mounted sensors record severe Kurtosis spikes ($K > 8.5$), while cabin sensors record low Kurtosis ($K < 2.1$), proving that vehicle suspension rounds off sharp impulse edges.
+    \item \textbf{Paved Roads ($n = 4,564$ windows):} The median isolation ratio is $R_{\text{iso}} = 0.262$, so the dashboard moves about a quarter as much as the wheel.
+    \item \textbf{Bad Roads ($n = 1,380$ windows):} The median is $R_{\text{iso}} = 0.236$, slightly lower than on good roads ($0.251$). The November version said it rose to $0.682$; the data does not show that.
+    \item \textbf{Speed Bump Impacts ($n = 170$ windows):} Wheel-mounted sensors record a median Kurtosis of $1.92$, against $0.59$ elsewhere. Kurtosis was not saved for the cabin sensor, so the two cannot be compared.
 \end{itemize}
 
 ---
@@ -133,13 +137,13 @@ The global distribution of PPE scores exhibits a log-normal profile with a heavy
 \begin{equation}
 f(\text{PPE}) = \frac{1}{\text{PPE} \cdot \sigma \sqrt{2\pi}} \exp\left( -\frac{(\ln \text{PPE} - \mu)^2}{2\sigma^2} \right)
 \end{equation}
-The median global roughness is $\text{PPE}_{\text{med}} = 0.168$, with a 95th-percentile roughness of $\text{PPE}_{95} = 0.824$. This heavy right tail represents critical road distress hotspots requiring immediate engineering maintenance.
+The median roughness is $\text{PPE}_{\text{med}} = 0.123$, with a 95th-percentile roughness of $\text{PPE}_{95} = 0.621$. The points in the tail are the roughest of this sample.
 
 \subsubsection{Road Hierarchy Correlation}
-Grouping scores by OpenStreetMap highway classification confirms that rural unclassified and track roads experience substantially higher degradation:
+Grouping scores by OpenStreetMap highway classification shows higher mean roughness on unclassified and track roads:
 \begin{itemize}
-    \item \textbf{Primary / Trunk Highways:} Mean $\text{PPE} = 0.124$ ($\sigma = 0.082$).
-    \item \textbf{Secondary / Tertiary Roads:} Mean $\text{PPE} = 0.236$ ($\sigma = 0.294$).
+    \item \textbf{Primary / Trunk Highways:} Mean $\text{PPE} = 0.179$ for primary ($\sigma = 0.306$) and $0.168$ for trunk ($\sigma = 0.232$).
+    \item \textbf{Secondary / Tertiary Roads:} Mean $\text{PPE} = 0.237$ for secondary ($\sigma = 0.294$) and $0.217$ for tertiary ($\sigma = 0.258$).
     \item \textbf{Unclassified Rural Access Roads:} Mean $\text{PPE} = 0.279$ ($\sigma = 0.406$).
     \item \textbf{Rural Agricultural Tracks:} Mean $\text{PPE} = 0.250$ ($\sigma = 0.334$).
 \end{itemize}
@@ -147,7 +151,7 @@ Grouping scores by OpenStreetMap highway classification confirms that rural uncl
 ---
 
 \subsection{Domain 5: Vision Bounding Box Geometry and Spatial Envelopes}
-A comprehensive geometric audit of 5,804 verified bounding boxes was conducted across \texttt{RDD2022\_d40}, \texttt{bharat\_pothole}, \texttt{indian\_roads}, and \texttt{crddc2022}.
+A comprehensive geometric audit of 5,804 verified bounding boxes was conducted across \texttt{RDD2022\_d40}, \texttt{bharat\_pothole}, \texttt{indian\_roads}, and \texttt{crddc2022}. Only 2,838 RDD2022 boxes are saved in this repository, so the figures below were recomputed from those.
 
 \begin{designreflection}{The Camera Frustum Heatmap: Validating Road Plane Geometry}
 \textbf{How I thought about this:}
@@ -156,20 +160,20 @@ When setting up a 3D reconstruction pipeline, camera perspective geometry dictat
 I asked myself: \textit{Are our pothole annotations physically consistent with ground geometry, or do we have erroneous annotations near the horizon?} If annotators labeled potholes near the top, monocular depth estimation would produce severe depth errors due to perspective compression near the vanishing line.
 
 \textbf{That's why I did this:}
-I computed a two-dimensional spatial histogram density heatmap of normalized bounding box centroids $(x_c, y_c)$ across all 5,804 annotations. The resulting density map showed a remarkable physical pattern: **over 92\% of all potholes are concentrated strictly between $y_c = 0.50$ and $y_c = 0.88$**. Zero annotations exist above $y_c = 0.45$. This confirms that our ROI filtering strategy is physically sound and that depth estimation should focus exclusively on the lower perspective trapezoid.
+I computed a two-dimensional spatial histogram density heatmap of normalized bounding box centroids $(x_c, y_c)$ across the annotations. In the 2,838 saved boxes, **87\% lie between $y_c = 0.50$ and $y_c = 0.88$**, and none lie above $y_c = 0.45$. This fits a camera that looks along the road.
 \end{designreflection}
 
 \subsubsection{Geometric Feature Distributions}
 \begin{enumerate}
-    \item \textbf{Aspect Ratio ($W / H$):} The median bounding box aspect ratio across all datasets is **$1.42$** ($\text{IQR} = [1.12, 1.88]$). This proves that potholes on Indian paved and rural roads are predominantly transverse ellipses rather than circles, caused by heavy dual-wheel axle loads shearing asphalt perpendicular to the travel direction.
-    \item \textbf{Relative Box Area ($W \times H$):} The median bounding box occupies **$1.24\%$ of the total frame area** ($\approx 5,080\text{ pixels}$ at $640\times640$). Bounding boxes scale down to $0.08\%$ for distant cavities ($> 12\text{ meters}$) and scale up to $18.4\%$ for close-range impacts ($< 2.5\text{ meters}$).
-    \item \textbf{Lateral Road Offset ($x_c$):} The lateral centroid distribution follows a symmetric Gaussian curve centered at $x_c = 0.512$ with $\sigma = 0.168$, proving that potholes are predominantly distributed along the vehicle wheel paths rather than the road shoulder.
+    \item \textbf{Aspect Ratio ($W / H$):} The median bounding box aspect ratio is **$1.64$** ($\text{IQR} = [1.22, 2.23]$). A low camera squashes everything on the road in the image, so a wide box does not mean a wide pothole.
+    \item \textbf{Relative Box Area ($W \times H$):} The median bounding box occupies **$0.78\%$ of the total frame area** ($\approx 3,200\text{ pixels}$ at $640\times640$). The middle 98\% of boxes run from $0.02\%$ to $14.4\%$.
+    \item \textbf{Lateral Road Offset ($x_c$):} The mean is $x_c = 0.491$ with $\sigma = 0.206$, so boxes centre on the middle of the photo.
 \end{enumerate}
 
 ---
 
 \subsection{Domain 6: Video Frame Extraction and Continuity Analysis}
-Evaluating the 1,000 extracted 5~FPS frames from the 10 MP4 dashcam streams in \texttt{road\_surface\_videos} confirms continuous coverage across 203.4 seconds of forward driving footage. At 5~FPS, each detected pothole is visible across an average of **8 to 14 consecutive frames**, providing the required temporal baseline for ByteTrack multi-object tracking and multi-view geometric depth triangulation.
+Evaluating the 1,000 extracted 5~FPS frames from the 10 MP4 dashcam streams in \texttt{road\_surface\_videos} confirms continuous coverage across 203.4 seconds of forward driving footage. At 5~FPS, each pothole should stay visible for roughly 8 to 14 frames (an estimate, not a count), giving the required temporal baseline for ByteTrack multi-object tracking and multi-view geometric depth triangulation.
 
 \begin{designreflection}{The Video Sweet-Spot Trigger: Linking Frame Rate to Vehicle Velocity}
 \textbf{How I thought about this:}
@@ -178,7 +182,7 @@ In live video streaming, computing 3D monocular depth on every single frame at 3
 By analyzing the continuous video metadata in \texttt{video\_index.csv}, I observed that an obstacle enters the camera frustum at 10 meters and leaves the lower bumper at 1.5 meters over a duration of approximately 0.85 seconds.
 
 \textbf{That's why I did this:}
-I formulated the **Sweet-Spot Geometry Trigger**. Instead of estimating depth continuously, the system tracks the bounding box across frames using lightweight ByteTrack. Once the box enters the optimal distance zone ($2.0\text{ m} \le d \le 4.5\text{ m}$, corresponding to $y_c \in [0.65, 0.82]$), depth reconstruction is triggered exactly once. This reduces GPU compute by over 80\% while capturing the cavity at its highest optical resolution.
+I formulated the **Sweet-Spot Geometry Trigger**. Instead of estimating depth continuously, the system tracks the bounding box across frames using lightweight ByteTrack. Once the box enters the optimal distance zone ($2.0\text{ m} \le d \le 4.5\text{ m}$, corresponding to $y_c \in [0.65, 0.82]$), depth reconstruction is triggered exactly once. This saves computing, though the saving was not measured. The current app does this differently (\texttt{video\_potholes.py}).
 \end{designreflection}
 
 ---
@@ -195,14 +199,14 @@ Table~\ref{tab:eda_summary} synthesizes the quantitative findings across all six
 \toprule
 \textbf{Modality Domain} & \textbf{Analyzed Volume} & \textbf{Primary Empirical Finding} & \textbf{Pipeline Engineering Implication} \\
 \midrule
-Pothole Shock Dynamics & 96 hits, 1,561 windows & $2.15\times$ RMS amplification, peak shocks reach up to $0.643g$. & Validates thresholding for real-time shock detection in sensor validator. \\
-Two-Wheeler Dynamics & 4,061 50~Hz windows & Gravel roads exhibit $4\times$ higher $3-12\text{ Hz}$ spectral resonance than asphalt. & Enables surface-type classification before applying pothole thresholds. \\
-IVP Suspension Transfer & 6,401 100~Hz windows & Isolation ratio drops from 0.29 on smooth road to 0.68 on rough road. & Defines spring-damper compliance parameters for Quarter-Car model. \\
-SmartRoadSense GIS & 50,000 WGS84 points & Rural access roads exhibit $2.25\times$ higher PPE degradation than highways. & Provides geographic prior weights for network-level isolation risk mapping. \\
-Vision Bounding Boxes & 5,804 clean bboxes & 92\% of potholes appear in $y \in [0.50, 0.88]$; median aspect ratio is 1.42. & Justifies camera horizon cropping and transverse depth profiling. \\
-Video Frame Sequences & 1,000 frames (10 MP4s) & Continuous temporal visibility of 8--14 frames per road hazard. & Enables ByteTrack de-duplication and sweet-spot 3D depth trigger (2--4m). \\
+Pothole Shock Dynamics & 96 hits, 1,561 windows & $2.56\times$ mean RMS, peak shocks reach up to $0.643g$. & Validates thresholding for real-time shock detection in sensor validator. \\
+Two-Wheeler Dynamics & 4,061 50~Hz windows & Gravel has about $11\times$ the median $3-12\text{ Hz}$ energy of asphalt (231 gravel windows). & Enables surface-type classification before applying pothole thresholds. \\
+IVP Suspension Transfer & 6,401 100~Hz windows & Median isolation ratio is 0.25 on good road and 0.24 on bad road. & Shows no change in isolation with road quality. \\
+SmartRoadSense GIS & 50,000 WGS84 points & Unclassified roads have $1.6\times$ the mean PPE of primary and trunk roads. & Provides geographic prior weights for network-level isolation risk mapping. \\
+Vision Bounding Boxes & 2,838 saved bboxes & 87\% of potholes appear in $y \in [0.50, 0.88]$; median aspect ratio is 1.64. & Justifies camera horizon cropping and transverse depth profiling. \\
+Video Frame Sequences & 1,000 frames (10 MP4s) & Expected visibility of 8--14 frames per road hazard (not measured). & Enables ByteTrack de-duplication and sweet-spot 3D depth trigger (2--4m). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-This exhaustive statistical baseline confirms that both our optical images and inertial telemetry contain strong, physically consistent signals, paving the way for 3D geometric reconstruction.
+The vibration data does separate pothole windows from normal road. The image data gives the position and size of boxes, but not depth.

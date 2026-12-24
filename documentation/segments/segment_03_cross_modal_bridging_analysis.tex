@@ -5,13 +5,17 @@
 
 \section{Segment 3: Cross-Modal Bridging Analysis and Physical Dynamics Calibration}
 
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} The distance and width formulas were later checked on laser-measured roads (CARD). With the camera measured, distance was off by 1.8\% and width by 14\%. The depth formula was no better than a plain guess, so the severity matrix below has no measured support and the app gives no severity.}}
+\medskip
+
 \subsection{Architectural Rationale for Cross-Modal Calibration}
 Establishing an empirical bridge between monocular RGB dashcam imagery and vehicular inertial measurement unit (IMU) telemetry requires mathematical parameter calibration. Previous segments formulated the preprocessing, cleansing, and baseline exploratory data analysis (EDA) across our decoupled datasets. However, attempting to perform 3D depth reconstruction and physical vehicle vibration validation without establishing camera perspective transfer functions and suspension resonance models introduces systemic scale ambiguities.
 
 This analytical segment develops three foundational cross-modal bridging architectures:
 \begin{enumerate}
     \item \textbf{Perspective Ground Geometry Model:} Formulates the pin-hole projective transformation linking normalized vertical bounding box coordinates $c_y$ to real-world metric longitudinal distance $Z$ and lateral pothole aperture width $W_{\text{metric}}$.
-    \item \textbf{Suspension Resonance \& Log-Decrement Damping Analysis:} Performs Fast Fourier Transform (FFT) spectral energy density decomposition and logarithmic decrement peak analysis across 96 real ground-truth shock waveforms to extract physical vehicle mass-spring-damper constants ($k_s, c_s, \zeta$).
+    \item \textbf{Suspension Resonance \& Log-Decrement Damping Analysis:} Performs Fast Fourier Transform (FFT) spectral energy density decomposition and logarithmic decrement peak analysis across 96 real ground-truth shock waveforms to try to extract vehicle constants ($k_s, c_s, \zeta$). This did not work, because the recordings hold too few samples per second.
     \item \textbf{Unified Multi-Modal Severity Alignment Matrix:} Defines a three-tier categorization aligning visual metric cavity volume ($\text{cm}^3$) with dynamic chassis vertical acceleration ($g$).
 \end{enumerate}
 
@@ -22,7 +26,7 @@ Modern zero-shot deep learning models (such as Depth Anything V2 or ZoeDepth) pr
 If a pothole is predicted to have a relative depth of $0.15$, what does that physically represent? Is it a $2\text{ cm}$ surface indentation or a catastrophic $15\text{ cm}$ structural trench? Furthermore, perspective foreshortening dictates that a $40\text{ cm}$ pothole located $2.5\text{ meters}$ in front of the vehicle occupies over $220\text{ pixels}$ in width, whereas the identical physical pothole located $12\text{ meters}$ away occupies fewer than $25\text{ pixels}$.
 
 \textbf{That's why I did this:}
-I developed a \textbf{Projective Ground Plane Geometry Function} derived from the forward camera installation parameters (optical height $H_{\text{cam}} = 1.25\text{ m}$, horizon vanishing line $y_h = 0.45$). By mapping bounding box vertical centroids $c_y$ directly to metric distance $Z = f(c_y)$, we solve the metric scale ambiguity. This enables us to translate relative depth maps into verifiable metric units (centimeters and cubic centimeters) before executing physical dynamic simulations.
+I developed a \textbf{Projective Ground Plane Geometry Function} derived from the forward camera installation parameters (optical height $H_{\text{cam}} = 1.25\text{ m}$, horizon vanishing line $y_h = 0.45$). By mapping bounding box vertical centroids $c_y$ directly to metric distance $Z = f(c_y)$, we get distance and width in metres, if the camera height and horizon are right. This does not give depth.
 \end{designreflection}
 
 ---
@@ -48,8 +52,8 @@ where $H_{\text{cam}} = 1.25\text{ meters}$, $y_h = 0.45$ represents the normali
 \textbf{[Input: YOLO Normalized Bounding Box } $(c_x, c_y, w, h)$\textbf{]} \\
 $\Downarrow$ \\
 \fbox{\parbox{0.85\textwidth}{\textbf{Stage 1: Longitudinal Distance Computation} \\
-$\bullet$ Compute forward distance to front bumper: $Z(c_y) = \frac{1.25\text{ m}}{c_y - 0.45}$. \\
-$\bullet$ Check sweet-spot validity: $2.0\text{ m} \le Z(c_y) \le 4.5\text{ m}$ (equivalent to $0.65 \le c_y \le 0.85$).}} \\
+$\bullet$ Compute forward distance to front bumper: $Z = \frac{f_v H_{\text{cam}}}{y_b - y_h}$. \\
+$\bullet$ Check sweet-spot validity: $2.0\text{ m} \le Z(c_y) \le 4.5\text{ m}$ (about $0.65 \le y_b \le 0.90$ for a square image).}} \\
 $\Downarrow$ \\
 \fbox{\parbox{0.85\textwidth}{\textbf{Stage 2: Metric Aperture Width Calibration} \\
 $\bullet$ Calculate lateral road footprint: $W_{\text{metric}} = \frac{w \cdot Z(c_y)}{f_{\text{norm}}} \times 100\text{ cm}$. \\
@@ -67,10 +71,10 @@ $\Downarrow$ \\
 \end{figure}
 
 \subsubsection{Estimated Pothole Width}
-Projecting all verified bounding boxes across \texttt{RDD2022\_d40}, \texttt{bharat\_pothole}, and \texttt{indian\_roads} through this projective distance function gives an estimated width distribution. It depends on the assumed camera height and has not been checked against measured potholes:
+Projecting all verified bounding boxes across \texttt{RDD2022\_d40}, \texttt{bharat\_pothole}, and \texttt{indian\_roads} through this projective distance function gives an estimated width distribution. It depends on the assumed camera height, which is not known for these photos:
 \begin{itemize}
     \item \textbf{Distribution Profile:} The derived width has median $W_{\text{metric}} = 45\text{ cm}$ ($\text{IQR} = [28\text{ cm}, 73\text{ cm}]$) over 2,838 boxes.
-    \item \textbf{Optimal Reconstruction Sweet-Spot:} The vertical band $c_y \in [0.65, 0.85]$ corresponds precisely to ground distances between **$2.0\text{ meters}$ and $4.5\text{ meters}$** ahead of the vehicle bumper. In this window, optical resolution is highest, perspective distortion is minimal, and image blur is negligible.
+    \item \textbf{Optimal Reconstruction Sweet-Spot:} The vertical band $c_y \in [0.65, 0.85]$ holds boxes estimated at **$1.6$ to $4.3$ metres** ahead of the camera (median $2.7$ metres).
 \end{itemize}
 
 ---
@@ -83,7 +87,7 @@ To simulate how a vehicle responds when striking a reconstructed 3D cavity, the 
 \begin{equation}
 X(f) = \sum_{n=0}^{N-1} a_z[n] \cdot e^{-j 2\pi f n / f_s}, \quad f_s = 50.0\text{ Hz}
 \end{equation}
-The dominant resonant frequency across all 96 shock waveforms is sharply concentrated:
+The strongest frequency across the 96 shock waveforms is:
 \begin{equation}
 f_{\text{dominant}} = 2.50\text{ Hz} \quad (\text{Interquartile Range: } 2.0\text{ Hz to } 3.5\text{ Hz})
 \end{equation}
@@ -156,7 +160,7 @@ When building a cross-modal verification system where cameras and accelerometers
 The solution lies in statistical classification consistency. If our vision pipeline reconstructs a massive $8\text{ cm}$ deep crater (Tier 3), but our Quarter-Car simulation predicts a minuscule $0.05g$ acceleration (Tier 1), we immediately know that the depth scaling factor is broken. Conversely, if a simulated shock consistently falls into the exact same statistical severity quantile as real-world potholes of equivalent scale, the two parts agree. That is a consistency check, not proof that the depth is right.
 
 \textbf{That's why I did this:}
-I formulated the **Cross-Modal Severity Alignment Matrix**. By aligning the 25th and 75th percentiles of real-world sensor shocks with verified pavement engineering distress guidelines (ASTM D6433 Pavement Condition Index), we obtain a common scale for comparing the two sources.
+I formulated the **Cross-Modal Severity Alignment Matrix**. By aligning the 25th and 75th percentiles of real-world sensor shocks with the depth tiers, we get a common scale for comparing the two sources. The pairing of shock and depth is assumed: no pothole in the data has both.
 \end{designreflection}
 
 ---
@@ -174,7 +178,7 @@ Table~\ref{tab:bridging_summary} summarizes the physical parameters, transfer fu
 \textbf{Bridging Module} & \textbf{Mathematical Formulation} & \textbf{Calibrated Physical Value} & \textbf{Downstream Function} \\
 \midrule
 Perspective Ground Distance & $Z(y) = \frac{f_v H_{\text{cam}}}{y - y_h}$ & $H_{\text{cam}} = 1.25\text{ m}, y_h = 0.45$ & Converts bounding box pixel coordinates to metric meters. \\
-Sweet-Spot Ingress/Egress & $c_y \in [0.65, 0.85]$ & Ground distance $Z \in [2.0\text{ m}, 4.5\text{ m}]$ & Triggers 3D depth extraction at optimal optical resolution. \\
+Sweet-Spot Ingress/Egress & $c_y \in [0.65, 0.85]$ & Estimated distance $Z \in [1.6\text{ m}, 4.3\text{ m}]$ & Triggers 3D depth extraction at optimal optical resolution. \\
 Derived Physical Diameter & $W_{\text{metric}} = \frac{w \cdot Z}{f_{\text{norm}}} \times 100$ & Median $W = 45\text{ cm}$ (estimated) & Calibrates lateral aperture width for 3D volumetric integration. \\
 Suspension Resonant Mode & $f_n = \frac{1}{2\pi}\sqrt{k_s / m_s}$ & $f_n \approx 1.25\text{ Hz}$ (from the assumed $k_s$, $m_s$) & Sets natural frequency of simulated vehicle chassis. \\
 Suspension Damping Ratio & $\zeta = \delta / \sqrt{4\pi^2 + \delta^2}$ & $\zeta \approx 0.3$ (assumed) & Sets logarithmic shock decay rate in dynamic model. \\
@@ -185,5 +189,5 @@ Severity Thresholds & Quantiles: $q_{25}, q_{75}$ & Tier 1 ($<0.11g$), Tier 2 ($
 \end{tabularx}
 \end{table}
 
-With these optical distance curves, assumed suspension constants, and severity alignment thresholds established, the analytical bridge between vision and telemetry is complete. We are fully equipped to build the 3D Monocular Reconstruction and Quarter-Car Dynamic Simulation modules.
+With these optical distance curves, assumed suspension constants, and severity alignment thresholds established, the next segments build the 3D reconstruction and the quarter-car simulation on these assumed values.
 
