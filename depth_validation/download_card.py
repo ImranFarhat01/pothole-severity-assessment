@@ -4,7 +4,7 @@ Download a small part of the CARD dataset for the depth check.
     python depth_validation/download_card.py --one-road    first try, one road
     python depth_validation/download_card.py               all seven roads, about 2 GB
 
-Only frames with a labelled pothole are fetched: the photo, its boxes, its laser
+Only frames with a labelled pothole are fetched, at least 1 m of driving apart: the photo, its boxes, its laser
 points, and one settings file per road. Running it again skips finished files.
 
 Log in first with `hf auth login`. This script never asks for or prints a token.
@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from card_data import CAMERA, DATA_DIR, REGION, REPO_ID, ROADS, frame_time, parse_boxes
+from card_data import CAMERA, DATA_DIR, REGION, REPO_ID, ROADS, Trajectory, frame_time, parse_boxes
 
 GB = 1e9
 MIN_BOX_ROW = 0.55   # Potholes higher in the photo than this are far away
@@ -95,13 +95,19 @@ class Downloader:
         lasers = {frame_time(p): (p, s) for p, s in self.list_files(f"{base}/agg_depth/{CAMERA}").items()
                   if p.endswith(".npz")}
         ready = sorted(t for t in labelled if t in photos and t in lasers)
-        sizes = {t: photos[t][1] + lasers[t][1] for t in ready}
-        chosen = choose_frames(ready, sizes, budget_bytes - settings[settings_path], max_frames)
+        self.fetch([settings_path])
+        trajectory = Trajectory.read(self.data_dir / settings_path)
+        moving, unplaced, too_close = trajectory.separate_views(ready)
+        print(f"  {len(ready)} frames have a pothole box and laser points. Left out: {unplaced} without a "
+              f"car position, {too_close} taken before the car moved another 1 m")
+        if unplaced:
+            print(f"  {trajectory.coverage(ready)}")
+        sizes = {t: photos[t][1] + lasers[t][1] for t in moving}
+        chosen = choose_frames(moving, sizes, budget_bytes - settings[settings_path], max_frames)
         total = settings[settings_path] + sum(sizes[t] for t in chosen)
-        print(f"  {len(ready)} frames have a pothole box and laser points, {len(chosen)} chosen, "
-              f"{total / GB:.2f} GB")
+        print(f"  {len(chosen)} of the other {len(moving)} chosen, {total / GB:.2f} GB")
         if chosen and not plan_only:
-            self.fetch([settings_path] + [f[t][0] for t in chosen for f in (photos, lasers)])
+            self.fetch([f[t][0] for t in chosen for f in (photos, lasers)])
         return total if chosen else 0, len(chosen)
 
 
@@ -122,7 +128,7 @@ def main():
     parser = argparse.ArgumentParser(description="Download a small part of CARD.")
     parser.add_argument("--one-road", action="store_true", help="only the first road, as a first try")
     parser.add_argument("--plan", action="store_true",
-                        help="show the size first; fetches only the small label files")
+                        help="show the size first; fetches only the label and settings files")
     parser.add_argument("--max-gb", type=float, default=2.0, help="limit for all seven roads together")
     parser.add_argument("--max-frames", type=int, default=40, help="limit for each road")
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)

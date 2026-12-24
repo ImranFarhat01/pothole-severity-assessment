@@ -23,6 +23,7 @@ REPO_ID = "CARD-Data/CARD-Germany-Batch1"
 REGION = "germany_2days"
 CAMERA = "cam_1"
 POTHOLE_CLASS = 0
+MIN_STEP_M = 1.0    # Photos taken closer together than this are the same view
 
 # The seven roads used by dashcam-pothole3d, so results can be compared.
 ROADS = (
@@ -62,6 +63,66 @@ def pose_matrix(pose):
     return matrix
 
 
+class Trajectory:
+    """Where the camera was at each moment, from a road's settings file."""
+
+    def __init__(self, info):
+        cam = info["camera_infos"][CAMERA]
+        self._time_shift = float(cam.get("timestamp_offset") or 0) * float(cam.get("timestamp_scale") or 1)
+        poses = sorted(info.get("trajectory_poses") or [], key=lambda p: p[0])
+        self._times = np.array([p[0] for p in poses], dtype=float)
+        self._poses = [p[1] for p in poses]
+        mount = (info.get("sensor_to_trajectory_poses") or {}).get(CAMERA)
+        self._mount = None if mount is None else pose_matrix(mount)
+
+    @classmethod
+    def read(cls, path):
+        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    def camera_to_world(self, frame_time):
+        """4 x 4 matrix, or None when the positions do not cover this moment."""
+        if self._mount is None or not self._poses:
+            return None
+        time = frame_time + self._time_shift
+        if not self._times[0] <= time <= self._times[-1]:
+            return None
+        after = int(np.clip(np.searchsorted(self._times, time), 1, len(self._poses) - 1)) \
+            if len(self._poses) > 1 else 0
+        before = max(after - 1, 0)
+        span = self._times[after] - self._times[before]
+        share = 0.0 if span == 0 else (time - self._times[before]) / span
+        a, b = (np.asarray(self._poses[i], dtype=float) for i in (before, after))
+        if np.dot(a[3:7], b[3:7]) < 0:
+            b[3:7] = -b[3:7]
+        return pose_matrix((1 - share) * a + share * b) @ self._mount
+
+    def separate_views(self, times):
+        """
+        Moments at least MIN_STEP_M of driving apart, so a waiting car counts once.
+
+        Returns (moments kept, number without a position, number too close to the last one).
+        """
+        kept, last, unplaced, too_close = [], None, 0, 0
+        for time in sorted(times):
+            matrix = self.camera_to_world(time)
+            if matrix is None:
+                unplaced += 1
+            elif last is not None and np.linalg.norm(matrix[:3, 3] - last) < MIN_STEP_M:
+                too_close += 1
+            else:
+                kept.append(time)
+                last = matrix[:3, 3]
+        return kept, unplaced, too_close
+
+    def coverage(self, times):
+        """One line comparing the photo times with the position times."""
+        if self._mount is None or not self._poses:
+            return "The settings file holds no car positions."
+        return (f"Photos run from {min(times)} to {max(times)}, positions from "
+                f"{self._times[0] - self._time_shift:.0f} to {self._times[-1] - self._time_shift:.0f} "
+                "(same clock).")
+
+
 @dataclass
 class Frame:
     time: int
@@ -89,13 +150,7 @@ class Road:
         self.distortion = np.zeros(5) if distortion is None else np.asarray(distortion, dtype=float).ravel()
         self.width = int(cam.get("width") or cam.get("image_width") or 0)
         self.height = int(cam.get("height") or cam.get("image_height") or 0)
-        self._time_shift = float(cam.get("timestamp_offset") or 0) * float(cam.get("timestamp_scale") or 1)
-
-        poses = sorted(info.get("trajectory_poses") or [], key=lambda p: p[0])
-        self._pose_times = np.array([p[0] for p in poses], dtype=float)
-        self._poses = [p[1] for p in poses]
-        mount = (info.get("sensor_to_trajectory_poses") or {}).get(CAMERA)
-        self._mount = None if mount is None else pose_matrix(mount)
+        self.trajectory = Trajectory(info)
 
         self.frames = []
         for laser in sorted((self.root / "agg_depth" / CAMERA).glob(f"{CAMERA}_*.npz"), key=frame_time):
@@ -142,22 +197,6 @@ class Road:
         ])
 
     def to_world(self, frame, point):
-        """
-        World position of a camera-frame point, or None when the position file
-        does not cover this frame. Used only to spot repeats of one pothole.
-        """
-        if self._mount is None or not self._poses:
-            return None
-        time = frame.time + self._time_shift
-        if not self._pose_times[0] <= time <= self._pose_times[-1]:
-            return None
-        after = int(np.clip(np.searchsorted(self._pose_times, time), 1, len(self._poses) - 1)) \
-            if len(self._poses) > 1 else 0
-        before = max(after - 1, 0)
-        span = self._pose_times[after] - self._pose_times[before]
-        share = 0.0 if span == 0 else (time - self._pose_times[before]) / span
-        a, b = (np.asarray(self._poses[i], dtype=float) for i in (before, after))
-        if np.dot(a[3:7], b[3:7]) < 0:
-            b[3:7] = -b[3:7]
-        matrix = pose_matrix((1 - share) * a + share * b) @ self._mount
-        return (matrix @ np.append(point, 1.0))[:3]
+        """World position of a camera-frame point, or None without a position for this frame."""
+        matrix = self.trajectory.camera_to_world(frame.time)
+        return None if matrix is None else (matrix @ np.append(point, 1.0))[:3]

@@ -37,6 +37,18 @@ NAMES = {"assumed": "Formula, assumed camera", "measured": "Formula, measured ca
          "laser_size": "Formula, laser width and length", "guess": "Plain guess (other roads' median)"}
 
 
+def keep_separate_views(road):
+    """Drop photos without a car position and repeats from a waiting car. Returns the counts."""
+    times = [f.time for f in road.frames]
+    kept, unplaced, too_close = road.trajectory.separate_views(times)
+    print(f"  {len(kept)} photos used. Left out: {unplaced} without a car position, "
+          f"{too_close} taken before the car moved another 1 m", flush=True)
+    if unplaced:
+        print(f"  {road.trajectory.coverage(times)}")
+    road.frames = [f for f in road.frames if f.time in set(kept)]
+    return {"used": len(kept), "no_position": unplaced, "car_not_moved": too_close}
+
+
 def irc_depth_class(depth_cm):
     """IRC:82-2015 clause 7.5.3.4 depth limits: 25 and 50 mm."""
     return int(np.digitize(depth_cm, [2.5, 5.0]))
@@ -61,6 +73,18 @@ def laser_distance(points, pixels, box, plane):
     u, v = (box[0] + box[2]) / 2, box[3]
     near = (np.abs(pixels[:, 0] - u) < 25) & (np.abs(pixels[:, 1] - v) < 8)
     return float(np.median(points[near] @ plane.forward)) if near.sum() >= 5 else np.nan
+
+
+def box_length(box, road, plane):
+    """Road length between the box's bottom and top edges, found on the laser's road plane."""
+    ends = []
+    for v in (box[3], box[1]):
+        ray = np.array([((box[0] + box[2]) / 2 - road.cx) / road.fx, (v - road.cy) / road.fy, 1.0])
+        drop = ray @ plane.normal
+        if drop >= 0:            # At or above the horizon, so it never meets the road
+            return np.nan
+        ends.append(-plane.height / drop * (ray @ plane.forward))
+    return float(ends[1] - ends[0])
 
 
 def formula_columns(box, road, camera, name):
@@ -107,13 +131,12 @@ def measure_road(road, picture_dir=None, pictures=6):
             if hole is not None:
                 depth = hole.depth_m * 100
                 row.update(depth_laser_cm=depth, width_laser_m=hole.width_m, length_laser_m=hole.length_m,
+                           length_box_m=box_length(box, road, hole.plane),
                            road_noise_cm=hole.road_noise_m * 100, real=depth >= MIN_REAL_DEPTH_CM,
                            depth_laser_size_cm=depth_prior_cm(hole.width_m, hole.length_m))
                 if not row["real"]:
                     row["result"] = f"dip under {MIN_REAL_DEPTH_CM} cm"
-                position = road.to_world(frame, hole.centre)
-                if position is not None:
-                    row.update(world_x=position[0], world_y=position[1], world_z=position[2])
+                row.update(zip(("world_x", "world_y", "world_z"), road.to_world(frame, hole.centre)))
                 text = f"{depth:.1f} cm"
             if plane is not None:
                 row["distance_laser_m"] = laser_distance(points, pixels, box, plane)
@@ -128,29 +151,18 @@ def measure_road(road, picture_dir=None, pictures=6):
 
 
 def number_potholes(real):
-    """
-    Give repeated views of one pothole the same number.
-
-    Returns the numbers and whether every view had a position.
-    """
-    numbers = pd.Series(-1, index=real.index)
-    centres, located = [], True
-    for index, row in real.iterrows():
-        position = row[["world_x", "world_y", "world_z"]].to_numpy(dtype=float) \
-            if "world_x" in real else np.full(3, np.nan)
-        if np.isnan(position).any():
-            located = False
-            centres.append((row["road"], position))
-            numbers[index] = len(centres) - 1
-            continue
+    """Give repeated views of one pothole the same number, by its place on the road."""
+    numbers, centres = [], []
+    for _, row in real.iterrows():
+        position = row[["world_x", "world_y", "world_z"]].to_numpy(dtype=float)
         for number, (road, centre) in enumerate(centres):
             if road == row["road"] and np.linalg.norm(position - centre) < SAME_POTHOLE_M:
-                numbers[index] = number
+                numbers.append(number)
                 break
         else:
+            numbers.append(len(centres))
             centres.append((row["road"], position))
-            numbers[index] = len(centres) - 1
-    return numbers, located
+    return numbers
 
 
 def interval(potholes, column, draws=2000):
@@ -175,7 +187,7 @@ def percent_errors(table, estimate, truth):
 
 def summarise(rows, cameras):
     table = pd.DataFrame(rows)
-    for column in ["distance_laser_m", "width_laser_m", "length_laser_m", "depth_laser_cm"] + [
+    for column in ["distance_laser_m", "length_box_m", "width_laser_m", "length_laser_m", "depth_laser_cm"] + [
             f"{kind}_{version}_{unit}" for kind, unit in (("distance", "m"), ("width", "m"), ("length", "m"), ("depth", "cm"))
             for version in VERSIONS]:
         if column not in table:
@@ -192,7 +204,7 @@ def summarise(rows, cameras):
         summary["potholes"] = 0
         return table, pd.DataFrame(), summary
 
-    real["pothole"], located = number_potholes(real)
+    real["pothole"] = number_potholes(real)
     numeric = [c for c in real.select_dtypes("number").columns if c not in ("frame", "pothole")]
     potholes = real.groupby(["road", "pothole"])[numeric].median().reset_index()
     potholes["views"] = real.groupby(["road", "pothole"]).size().to_numpy()
@@ -220,11 +232,12 @@ def summarise(rows, cameras):
         }
     summary.update({
         "potholes": int(len(potholes)), "potholes_scored": int(len(same)),
-        "roads_with_potholes": int(potholes["road"].nunique()), "repeats_removed": located,
+        "roads_with_potholes": int(potholes["road"].nunique()),
         "minimum_depth_cm": MIN_REAL_DEPTH_CM,
         "laser_depth_cm": {k: round(float(potholes["depth_laser_cm"].quantile(q)), 2)
                            for k, q in (("smallest", 0), ("median", 0.5), ("largest", 1))},
         "width": {v: percent_errors(potholes, f"width_{v}_m", "width_laser_m") for v in ("assumed", "measured")},
+        "box_length": {v: percent_errors(potholes, f"length_{v}_m", "length_box_m") for v in ("assumed", "measured")},
         "length": {v: percent_errors(potholes, f"length_{v}_m", "length_laser_m") for v in ("assumed", "measured")},
         "depth": depth,
     })
@@ -235,10 +248,11 @@ def report(summary):
     print(f"\n{summary['labelled_boxes']} pothole boxes checked:")
     for reason, count in sorted(summary["box_results"].items(), key=lambda x: -x[1]):
         print(f"  {count:5d}  {'real dip' if reason == 'ok' else reason}")
-    for kind in ("distance", "width", "length"):
+    for kind, name in (("distance", "Distance"), ("width", "Hole width"), ("box_length", "Box length"),
+                       ("length", "Hole length")):
         for version, r in (summary.get(kind) or {}).items():
             if r:
-                print(f"{kind.capitalize():9s}{version} camera: median error {r['median_error_percent']}%, "
+                print(f"{name:12s}{version} camera: median error {r['median_error_percent']}%, "
                       f"bias {r['median_bias_percent']:+}% ({r['count']} checks)")
     if not summary["potholes"]:
         print("\nNo real pothole was found, so depth cannot be scored.")
@@ -246,8 +260,8 @@ def report(summary):
     d = summary["laser_depth_cm"]
     print(f"\n{summary['potholes']} separate potholes on {summary['roads_with_potholes']} road(s), "
           f"{d['smallest']} to {d['largest']} cm deep, median {d['median']} cm")
-    if not summary["repeats_removed"]:
-        print("WARNING: some views had no position, so one pothole may be counted more than once.")
+    if summary["potholes"] < 5 or summary["roads_with_potholes"] < 3:
+        print("Too few potholes or roads for a conclusion. Treat the errors below as a trial run.")
     print(f"\nDepth error on {summary['potholes_scored']} potholes   median    95% range        within 1 cm")
     for method, r in summary["depth"].items():
         if r["median_error_cm"] is None:
@@ -266,10 +280,16 @@ def main():
     folders = sorted(p for p in (args.data_dir / REGION).glob("*") if any(p.glob("agg_depth/*/*.npz")))
     if not folders:
         sys.exit(f"No CARD data in {args.data_dir}. Run depth_validation/download_card.py first.")
-    rows, cameras = [], {}
+    for old in (args.data_dir / "check_pictures").glob("*.jpg"):
+        old.unlink()
+    rows, cameras, views = [], {}, {}
     for folder in folders:
         road = Road(folder.name, args.data_dir)
-        print(f"{road.name}: {len(road.frames)} frames", flush=True)
+        print(f"{road.name}: {len(road.frames)} photos", flush=True)
+        views[road.name] = keep_separate_views(road)
+        if not road.frames:
+            print("  skipped, potholes on this road cannot be told apart")
+            continue
         road_rows, camera = measure_road(road, args.data_dir / "check_pictures", args.pictures)
         if camera is None:
             print("  skipped, no flat road found in its laser points")
@@ -277,9 +297,10 @@ def main():
         rows += road_rows
         cameras[road.name] = camera
     if not rows:
-        sys.exit("No labelled boxes could be checked.")
+        sys.exit("No labelled boxes could be checked, so no potholes were counted.")
 
     table, potholes, summary = summarise(rows, cameras)
+    summary["photos"] = views
     args.out_dir.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.out_dir / "card_boxes.csv", index=False)
     potholes.to_csv(args.out_dir / "card_potholes.csv", index=False)
