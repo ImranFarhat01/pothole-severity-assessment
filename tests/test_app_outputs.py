@@ -120,3 +120,43 @@ def test_app_replaces_an_old_backend_left_in_memory(page, monkeypatch):
     app.run()
     assert not app.exception
     assert app.session_state["potholes_data"]
+
+
+def test_known_boxes_from_a_video_skip_the_detector(tmp_path):
+    from unified_pothole_pipeline.scripts.unified_pipeline import UnifiedPotholePipeline
+
+    pipeline = UnifiedPotholePipeline()
+    pipeline.outputs_dir = pipeline.reports_dir = str(tmp_path)
+    pipeline.yolo_model = None
+    image = str(ROOT / "streamlit_app" / "samples" / "India_000100.jpg")
+    result = pipeline.run_scene_inference(image, known_boxes=[((300, 500, 420, 560), 0.4)])
+    entries = json.loads(Path(result["report_path"]).read_text())
+    assert [e["bbox"] for e in entries] == [[300, 500, 420, 560]]
+    assert entries[0]["confidence"] == 0.4
+
+
+def test_video_upload_shows_each_pothole_once(monkeypatch):
+    """A one-second drive past one hole, made from a painted road, with a stand-in detector."""
+    import test_video_potholes as drive
+    import tempfile
+
+    app = testing.AppTest.from_file(str(ROOT / "streamlit_app" / "app.py"), default_timeout=180)
+    app.run()
+    video = next(r for r in app.radio if r.label == "CHOOSE INPUT METHOD")
+    video.set_value("🎬 UPLOAD A ROAD VIDEO").run()
+    assert not app.exception
+    assert not app.session_state["potholes_data"]        # The sample photo's results are gone
+    import unified_pipeline
+    detector = drive.UnsteadyDetector(8.0, every=5, miss=0)
+    monkeypatch.setattr(unified_pipeline.UnifiedPotholePipeline, "detect", lambda self, frame, conf: detector(frame))
+    with tempfile.TemporaryDirectory() as folder:
+        drive.make_video(Path(folder) / "drive.mp4", 8.0, 1.0)
+        data = (Path(folder) / "drive.mp4").read_bytes()
+    tilt = next(s for s in app.sidebar.slider if s.label.startswith("CAMERA TILT"))
+    tilt.set_value(8).run()
+    app.file_uploader[0].set_value(("drive.mp4", data, "video/mp4")).run()
+    assert not app.exception
+    found = app.session_state["video_potholes"]
+    assert len(found) == len(detector.seen) >= 1
+    assert "illustration, depth not measured" in everything_shown(app)
+    assert app.session_state["potholes_data"][0]["bbox"] == list(found[0].best.box)
