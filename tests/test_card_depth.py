@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import cv2
 import numpy as np
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "depth_validation"))
@@ -189,3 +190,15 @@ def test_plan_fetches_no_photos_or_laser_files(tmp_path):
     downloader, fetched = fake_downloader(tmp_path)
     downloader.road("road", 10_000, 40, plan_only=True)
     assert fetched and all("/labels/" in p or p.endswith(".json") for p in fetched)
+
+
+def test_saved_summary_matches_the_saved_tables():
+    import card_summary
+    potholes = pd.read_csv(card_summary.RESULTS / "card_potholes.csv")
+    saved = json.loads((card_summary.RESULTS / "card_summary.json").read_text())
+    check = json.loads((card_summary.RESULTS / "card_formula_check.json").read_text())
+    assert len(potholes) == check["potholes"] == saved["depth"]["all"]["potholes"]
+    fresh = card_summary.depth_scores(potholes)
+    assert fresh == saved["depth"]["all"]
+    assert fresh["formula, laser size"]["median_error_cm"]["value"] == pytest.approx(
+        check["depth"]["laser_size"]["median_error_cm"], abs=0.01)
