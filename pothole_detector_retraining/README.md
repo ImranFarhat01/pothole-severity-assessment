@@ -85,7 +85,16 @@ If small potholes are the weak point, `--model sharp` trains the same network on
 
 `choose` starts from the small model. Each later model replaces the current one only if its validation AP50 is at least 0.03 higher.
 
-`cracks` is the last model to be tried before the test. This was fixed on 24 December 2026, before it was trained. `gentle` had a validation AP50 of 0.4469, so `cracks` needs at least 0.4769. The validation set has only 153 pothole photos, so trying many more models would pick a lucky one. Report the number of models compared.
+`cracks` was meant to be the last model before the test. `gentle` had a validation AP50 of 0.4469, so `cracks` needed at least 0.4769. It did not help: its training log gave a pothole mAP50 of 0.384, against 0.432 for `gentle`.
+
+**One more recipe, `abroad`, with its rule fixed on 24 December 2026 before it was trained and before any test score was seen.** The limit above was reopened once, and the paper should say so. The recipe trains first on pothole photos from Japan and Czechia (RDD2022), then on the same photos as `gentle` with the same settings.
+
+- Both recipes are trained three times with different random starts: `gentle`, `gentle-2`, `gentle-3` and `abroad`, `abroad-2`, `abroad-3`.
+- `abroad` replaces `gentle` only if its average validation AP50 over the three runs is at least 0.03 higher than the average of the three `gentle` runs. Otherwise `gentle` goes to the test.
+- No recipe is tried after this one. Report every recipe: `small`, `large`, `gentle`, `cracks` and `abroad`.
+- The test reports the average and range of the three runs of the chosen recipe. The first run is the one the app would use, whichever run scores best.
+
+The validation set has only 153 pothole photos, so trying many more models would pick a lucky one.
 
 `test` works only once. Tuning the model after seeing test results would make the numbers unreliable, so finish all training first. The results are in `results\final_test.md`, with full detail in `final_test.json`.
 

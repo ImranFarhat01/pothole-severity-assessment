@@ -44,6 +44,10 @@ MODELS["cracks"] = dict(MODELS["gentle"])
 MODELS["rdd-cracks"] = dict(MODELS["rdd-gentle"])
 WITH_CRACKS = ("cracks", "rdd-cracks")
 RDD_ONLY = ("rdd-only", "rdd-gentle", "rdd-cracks")
+# Repeats with other random starts. They show how much a score moves by luck.
+for n in (2, 3):
+    MODELS[f"gentle-{n}"] = {**MODELS["gentle"], "seed": n - 1}
+REPEATS = {"gentle": ("gentle-2", "gentle-3")}
 PARTNER = {"gentle": "rdd-gentle", "cracks": "rdd-cracks"}  # same recipe without Indian Roads
 
 
@@ -108,6 +112,7 @@ def settings(a):
         cfg["batch"] = small_batch
     if a.batch:
         cfg["batch"] = a.batch
+    cfg.setdefault("seed", 0)
     return cfg
 
 
@@ -160,7 +165,7 @@ def cmd_time(a):
     model.add_callback("on_train_batch_end", tick)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         try:
-            model.train(data=data_file(a.model), device=device(), epochs=a.epochs, seed=0, plots=False,
+            model.train(data=data_file(a.model), device=device(), epochs=a.epochs, plots=False,
                         workers=a.workers, project=tmp, name="time", **cfg)
         except Measured as m:
             batch = m.args[0]
@@ -201,7 +206,7 @@ def cmd_train(a):
     else:
         YOLO(cfg.pop("weights")).train(
             trainer=trainer(a.model),
-            data=data_file(a.model), device=device(), epochs=a.epochs, patience=20, seed=0,
+            data=data_file(a.model), device=device(), epochs=a.epochs, patience=20,
             deterministic=True, workers=a.workers, project=str(RUNS), name=a.model, exist_ok=True,
             cos_lr=True, close_mosaic=10, plots=True, **cfg)
     (RUNS / a.model / "FINISHED").touch()
@@ -333,7 +338,9 @@ def cmd_choose(a):
     if not scores:
         raise SystemExit("No finished training run found.")
     # The RDD-only models are there for the Indian Roads test, not for the main result.
-    ap = {n: s["validation"]["ap"] for n, s in scores.items() if n not in RDD_ONLY}
+    # Repeats are never candidates themselves, or the luckiest run would win.
+    repeats = {r for rs in REPEATS.values() for r in rs}
+    ap = {n: s["validation"]["ap"] for n, s in scores.items() if n not in RDD_ONLY and n not in repeats}
     if not ap:
         raise SystemExit("Train the small model first.")
     best = pick_model(ap)

@@ -221,3 +221,14 @@ def test_crack_folder_refuses_a_changed_split(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="test photo"):
         cracks.add_cracks(tmp_path, base, tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+def test_repeats_differ_only_in_their_random_start():
+    from argparse import Namespace
+
+    from run import REPEATS, settings
+    get = lambda m: settings(Namespace(model=m, batch=None))
+    for first, others in REPEATS.items():
+        seeds = [get(m).pop("seed") for m in (first, *others)]
+        assert seeds == [0, 1, 2]
+        assert all({**get(m), "seed": 0} == get(first) for m in others)
