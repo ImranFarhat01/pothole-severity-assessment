@@ -77,6 +77,12 @@ Compares this project's distance, size and depth formulas with [CARD](https://hu
 
 **Limits.** Seven German roads, one car and camera, boxes drawn by CARD and not by our detector. 23 of the 78 potholes are in one car park. The pictures of 24 potholes were checked by eye: all sit on real road damage, but a few of the shallowest are broken surface more than clear holes. Two dips hold water, which can hide some of the depth. Two pairs of holes less than 1 m apart are counted as one each.
 
+### Does the car move more over deeper potholes?
+
+Not in this data. The laser outlines and the car's path show that a wheel went over 20 of the 78 potholes. Those shook the car more than usual for that road and speed: stronger than 77% of ordinary stretches, against 46% for potholes that the wheels missed (p = 0.004). So the movement shows that a pothole was hit. It does not show how deep it was: deeper potholes did not shake the car more (rank correlation -0.43, or -0.22 without the car park, neither clear at the usual 5% level).
+
+This does not prove that vibration can never grade potholes. Only 20 were hit, mostly 2 to 4 cm deep, and the positions are smoothed to about 10 Hz, so the sharp hit at the wheel is lost. The assumed tyre path is 0.68 to 0.95 m from the car's centre line. `card_motion_check.py` repeats this from the downloaded settings files.
+
 `card_summary.py` repeats the ranges and follow-up questions from the saved tables, without any CARD files.
 
 ## Steps on Windows

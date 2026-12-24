@@ -202,3 +202,11 @@ def test_saved_summary_matches_the_saved_tables():
     assert fresh == saved["depth"]["all"]
     assert fresh["formula, laser size"]["median_error_cm"]["value"] == pytest.approx(
         check["depth"]["laser_size"]["median_error_cm"], abs=0.01)
+
+
+def test_wheel_hits_are_found_by_place():
+    from card_motion_check import tyre_overlap
+    assert tyre_overlap(0.8, 0.4) == pytest.approx(0.27)    # In the tyre's path
+    assert tyre_overlap(-0.8, 0.4) == pytest.approx(0.27)   # Same on the other side
+    assert tyre_overlap(0.0, 0.5) < 0                       # Passes between the wheels
+    assert tyre_overlap(1.5, 0.5) < 0                       # Beside the car
