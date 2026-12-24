@@ -136,3 +136,32 @@ Except for that 1 m rule, these limits were chosen before seeing any CARD result
 ## Credit
 
 CARD's German part is CC BY 4.0: cite [the paper](https://arxiv.org/abs/2605.05014) and state any changes. The seven roads and the file formats follow [dashcam-pothole3d](https://github.com/ArunarkSingh/dashcam-pothole3d).
+
+# Depth from several photos
+
+One photo cannot show depth. Several photos taken as the car moves can, because a deeper spot shifts differently between them. `video_depth.py` measures that shift. Nothing is trained, and the laser is never used in the measurement, only to score it.
+
+1. Features matched between photos give the camera's motion.
+2. The matched road points give the road plane. The camera's height above the road, one number for the car, sets the scale.
+3. Every spot of road is tried at many heights, and the height at which the photos agree is kept.
+4. The dip is measured against the flat road around it.
+
+**Status: not yet run on CARD.** It has only been tried on made-up roads, which are easier than real ones. There it was within about 0.15 cm on potholes 2 to 7 cm deep, for photos 1.5 to 3.5 m apart.
+
+## Test on CARD
+
+No new download is needed. The photos already fetched show 54 of the 78 potholes from different enough distances. It runs on the processor and does not need a graphics card.
+
+```powershell
+.\card_venv\Scripts\python.exe depth_validation\video_depth_check.py              # two roads, to find problems
+.\card_venv\Scripts\python.exe depth_validation\video_depth_check.py --held-out   # the other five, once, at the end
+```
+
+- **Rule fixed in advance:** on the five held-out roads, the photos-only version must answer at least half of the potholes and beat the plain guess on them, with the whole 95% range of the difference below zero. Otherwise the method is reported as not working.
+- Settings may change after the two-road trial, never after the held-out run.
+- A second version uses CARD's recorded positions. Those come partly from the laser, so it is a best case and not the result to quote.
+- It also counts how often a dip of 1.5 cm or more is reported where the laser found none.
+
+**Limits.** The camera height is 1.82 m for every road, the middle value of CARD's laser scans, standing in for a tape measure. An error in it changes the depth by the same percentage. CARD's camera is large, sharp and exposes the whole photo at once. Phone video is compressed and records line by line, so a good result here would not prove that phone video works.
+
+**Credit.** The idea of testing heights on the road plane follows [dashcam-pothole3d](https://github.com/ArunarkSingh/dashcam-pothole3d), which reports a median error of 0.42 cm on 40 CARD potholes. This is a separate implementation, and depth from video is not a new idea of this project.
