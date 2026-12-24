@@ -168,3 +168,56 @@ def test_locked_split_keeps_every_place_in_one_split():
             places.setdefault(r["place"], set()).add(r["split"])
     assert all(len(s) == 1 for s in places.values())
     assert hashlib.sha256(SPLIT_FILE.read_bytes()).hexdigest().startswith("56094afa02b59cce")
+
+
+def test_later_model_must_beat_the_current_best():
+    from run import pick_model
+    assert pick_model({"small": .394, "gentle": .447}) == "gentle"
+    assert pick_model({"small": .394, "gentle": .4469, "cracks": .4768}) == "gentle"
+    assert pick_model({"small": .394, "gentle": .4469, "cracks": .4769}) == "cracks"
+    assert pick_model({"small": .394, "cracks": .41}) == "small"
+
+
+def make_rdd(tmp_path):
+    """Three photos: one each for train, val and test. The training one has a crack and an unknown code."""
+    import json
+    rdd, base = tmp_path / "RDD" / "India" / "train", tmp_path / "base"
+    for d in (rdd / "images", rdd / "annotations" / "xmls", tmp_path / "Dataset3Class", base):
+        d.mkdir(parents=True)
+    box = "<bndbox><xmin>10</xmin><ymin>20</ymin><xmax>30</xmax><ymax>60</ymax></bndbox>"
+    codes = {"train": ("D40", "D20", "D00", "D43"), "val": ("D40", "D10"), "test": ("D40",)}
+    rows, manifest = ["source,image,split,place"], []
+    for i, (split, names) in enumerate(codes.items()):
+        cv2.imwrite(str(rdd / "images" / f"India_{i}.jpg"), np.full((100, 100, 3), 40 * i, np.uint8))
+        (rdd / "annotations" / "xmls" / f"India_{i}.xml").write_text(
+            "<a><size><width>100</width><height>100</height></size>"
+            + "".join(f"<object><name>{n}</name>{box}</object>" for n in names) + "</a>")
+        boxes, others = read_rdd(rdd / "annotations" / "xmls" / f"India_{i}.xml", None)
+        assert boxes == [pytest.approx([.2, .4, .2, .4])] and others == set(names) - {"D40"}
+        rows.append(f"rdd,India_{i}.jpg,{split},p{i}")
+        manifest.append(dict(image=f"images/{split}/rdd_India_{i}.jpg", source="rdd", split=split, boxes=boxes))
+    (tmp_path / "split.csv").write_text("\n".join(rows))
+    (base / "manifest.json").write_text(json.dumps(manifest))
+    return base
+
+
+def test_crack_folder_keeps_the_split_and_leaves_out_test_photos(tmp_path, monkeypatch):
+    import cracks
+    base, out = make_rdd(tmp_path), tmp_path / "out"
+    monkeypatch.setattr(cracks, "SPLIT_FILE", tmp_path / "split.csv")
+    cracks.add_cracks(tmp_path, base, out)
+    assert {p.relative_to(out).as_posix() for p in out.rglob("*.jpg")} == {
+        "images/train/rdd_India_0.jpg", "images/val/rdd_India_1.jpg"}
+    classes = [line[0] for line in (out / "labels/train/rdd_India_0.txt").read_text().splitlines()]
+    assert classes == ["0", "2", "1"]
+
+
+def test_crack_folder_refuses_a_changed_split(tmp_path, monkeypatch):
+    import cracks
+    base = make_rdd(tmp_path)
+    split = tmp_path / "split.csv"
+    split.write_text(split.read_text().replace("India_2.jpg,test", "India_2.jpg,train"))
+    monkeypatch.setattr(cracks, "SPLIT_FILE", split)
+    with pytest.raises(SystemExit, match="test photo"):
+        cracks.add_cracks(tmp_path, base, tmp_path / "out")
+    assert not (tmp_path / "out").exists()

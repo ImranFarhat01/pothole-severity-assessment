@@ -6,6 +6,8 @@ from pathlib import Path
 from PIL import Image
 
 POTHOLE = "D40"
+# Class ids when the detector also learns cracks. D01 and D11 are older codes for the same two cracks.
+DAMAGE_CLASSES = {POTHOLE: 0, "D00": 1, "D01": 1, "D10": 1, "D11": 1, "D20": 2}
 BUMP_FAMILIES = ("SB", "Speed", "UnMarkedBump")
 UNPAVED_FAMILIES = ("UnPavedRoad", "AN_unpaved", "UngradedRoad")
 
@@ -24,25 +26,28 @@ def find_folders(data_root):
 
 def read_rdd(xml_path, image_path):
     """Return (pothole boxes as [cx, cy, w, h] in 0..1, set of other damage codes)."""
+    rows = read_rdd_all(xml_path, image_path)
+    return [b for name, b in rows if name == POTHOLE and b], {name for name, _ in rows if name != POTHOLE}
+
+
+def read_rdd_all(xml_path, image_path):
+    """Return [(damage code, [cx, cy, w, h]), ...]. The box is None if it has no area."""
     root = ET.parse(xml_path).getroot()
     w = float(root.findtext("size/width") or 0)
     h = float(root.findtext("size/height") or 0)
     if w <= 0 or h <= 0:
         with Image.open(image_path) as im:
             w, h = im.size
-    boxes, others = [], set()
+    rows = []
     for obj in root.iter("object"):
         name = (obj.findtext("name") or "").strip()
-        if name != POTHOLE:
-            others.add(name)
-            continue
         b = obj.find("bndbox")
         x1, y1, x2, y2 = (float(b.findtext(k)) for k in ("xmin", "ymin", "xmax", "ymax"))
         x1, x2 = sorted((min(max(x1 / w, 0), 1), min(max(x2 / w, 0), 1)))
         y1, y2 = sorted((min(max(y1 / h, 0), 1), min(max(y2 / h, 0), 1)))
-        if x2 > x1 and y2 > y1:
-            boxes.append([(x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1])
-    return boxes, others
+        ok = x2 > x1 and y2 > y1
+        rows.append((name, [(x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1] if ok else None))
+    return rows
 
 
 def read_yolo(txt_path):

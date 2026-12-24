@@ -3,7 +3,8 @@
   python run.py check                     GPU and software check
   python run.py prepare --data "B:\\..."   build the training folder
   python run.py time --model small        measure speed and memory in a few minutes
-  python run.py train --model small       train (repeat with --model large)
+  python run.py train --model small       train (repeat with another model name)
+  python run.py add-cracks --data "B:\\..."  add the crack labels, for --model cracks
   python run.py diagnose --model small    show what limits a trained model (validation only)
   python run.py choose                    pick model and threshold on validation images
   python run.py test                      score the locked choice on the test images, once
@@ -18,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATASET = REPO / "data" / "pothole_retraining_v2"
+CRACKS = REPO / "data" / "pothole_retraining_v2_cracks"  # same split, crack labels added
 RUNS = HERE / "runs"
 RESULTS = HERE / "results"
 OLD_MODEL = REPO / "pothole_detection_pipeline" / "checkpoints" / "best_pothole_model.pt"
@@ -37,11 +39,17 @@ MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8),
 GENTLE = dict(optimizer="AdamW", lr0=0.0002, warmup_bias_lr=0.0)
 MODELS["gentle"] = {**MODELS["small"], **GENTLE}
 MODELS["rdd-gentle"] = {**MODELS["rdd-only"], **GENTLE}
-RDD_ONLY = ("rdd-only", "rdd-gentle")
+# The gentle recipe, also taught the cracks labelled in RDD2022. Only its potholes are scored.
+MODELS["cracks"] = dict(MODELS["gentle"])
+MODELS["rdd-cracks"] = dict(MODELS["rdd-gentle"])
+WITH_CRACKS = ("cracks", "rdd-cracks")
+RDD_ONLY = ("rdd-only", "rdd-gentle", "rdd-cracks")
+PARTNER = {"gentle": "rdd-gentle", "cracks": "rdd-cracks"}  # same recipe without Indian Roads
 
 
 # Fixed on 2026-12-24, before the test was run. small is the default because it is the lightest to
-# run; another model replaces it only if validation AP50 rises by at least this much.
+# run; another model replaces it only if validation AP50 rises by at least this much. Models are
+# compared in the order of MODELS, so cracks, the last one tried, must beat gentle by that much.
 DEFAULT, MIN_GAIN = "small", 0.03
 OVERLAPS = (0.6, 0.45, 0.3)  # tried on validation: how much two boxes may overlap
 
@@ -79,6 +87,18 @@ def cmd_prepare(a):
     prepare(a.data, DATASET, RESULTS, device(), a.ir_class)
 
 
+def cmd_add_cracks(a):
+    from cracks import add_cracks
+    add_cracks(a.data, DATASET, CRACKS)
+
+
+def trainer(model):
+    if model not in WITH_CRACKS:
+        return None  # the standard one
+    from pothole_trainer import PotholeTrainer
+    return PotholeTrainer
+
+
 def settings(a):
     """Model settings with a batch size that fits this GPU."""
     import torch
@@ -91,14 +111,29 @@ def settings(a):
     return cfg
 
 
+def need_data(model):
+    if not (DATASET / "manifest.json").exists():
+        raise SystemExit("Run the prepare step first.")
+    if model in WITH_CRACKS and not (CRACKS / "data.yaml").exists():
+        raise SystemExit("Run the add-cracks step first.")
+
+
+def photos(model, split):
+    """The photos this model uses, relative to its folder."""
+    root = CRACKS if model in WITH_CRACKS else DATASET
+    return sorted(p.relative_to(root).as_posix() for p in (root / "images" / split).glob("*.jpg")
+                  if split == "val" or model not in RDD_ONLY or p.name.startswith("rdd_"))
+
+
 def data_file(model):
-    """The training list for this model. rdd-only leaves the Indian Roads photos out."""
+    """The training list for this model. The RDD-only models leave the Indian Roads photos out."""
+    root = CRACKS if model in WITH_CRACKS else DATASET
     if model not in RDD_ONLY:
-        return str(DATASET / "data.yaml")
-    names = [m["image"] for m in items("train", "rdd")]
-    (DATASET / "train_rdd.txt").write_text("".join(f"./{n}\n" for n in names))
-    path = DATASET / "data_rdd.yaml"
-    path.write_text((DATASET / "data.yaml").read_text().replace("train: images/train", "train: train_rdd.txt"))
+        return str(root / "data.yaml")
+    names = photos(model, "train") if model in WITH_CRACKS else [m["image"] for m in items("train", "rdd")]
+    (root / "train_rdd.txt").write_text("".join(f"./{n}\n" for n in names))
+    path = root / "data_rdd.yaml"
+    path.write_text((root / "data.yaml").read_text().replace("train: images/train", "train: train_rdd.txt"))
     return str(path)
 
 
@@ -112,8 +147,7 @@ def cmd_time(a):
     import time
     import torch
     from ultralytics import YOLO
-    if not (DATASET / "manifest.json").exists():
-        raise SystemExit("Run the prepare step first.")
+    need_data(a.model)
     cfg = settings(a)
     skip, count, marks = 15, 75, []
 
@@ -133,7 +167,7 @@ def cmd_time(a):
         else:
             raise SystemExit("Too few images to measure.")
     speed = count * batch / (marks[-1] - marks[skip - 1])
-    n = {s: len(items(s, "rdd")) + (len(items(s, "ir")) if a.model not in RDD_ONLY else 0) for s in ("train", "val")}
+    n = {s: len(photos(a.model, s)) for s in ("train", "val")}
     # Validation has no backward pass; count each of its images as half a training image.
     epoch = (n["train"] + n["val"] / 2) / speed
     print(f"\nModel {a.model}, batch {batch}, {speed:.1f} images per second")
@@ -148,8 +182,7 @@ def cmd_time(a):
 
 def cmd_train(a):
     from ultralytics import YOLO
-    if not (DATASET / "manifest.json").exists():
-        raise SystemExit("Run the prepare step first.")
+    need_data(a.model)
     if (RESULTS / "final_test.json").exists():
         raise SystemExit("The test has already been used. Ask Claude before training again, "
                          "because tuning after seeing test results makes them unreliable.")
@@ -160,13 +193,14 @@ def cmd_train(a):
     if last.exists():
         print(f"Continuing the unfinished {a.model} run")
         try:
-            YOLO(str(last)).train(resume=True)
+            YOLO(str(last)).train(resume=True, trainer=trainer(a.model))
         except AssertionError as e:
             if "nothing to resume" not in str(e):
                 raise
             print("That run had already reached its last epoch.")
     else:
         YOLO(cfg.pop("weights")).train(
+            trainer=trainer(a.model),
             data=data_file(a.model), device=device(), epochs=a.epochs, patience=20, seed=0,
             deterministic=True, workers=a.workers, project=str(RUNS), name=a.model, exist_ok=True,
             cos_lr=True, close_mosaic=10, plots=True, **cfg)
@@ -187,6 +221,7 @@ def predict(weights, items, imgsz):
     for i in range(0, len(items), 16):
         chunk = items[i:i + 16]
         res = model.predict([str(DATASET / m["image"]) for m in chunk], imgsz=imgsz, conf=0.001, iou=0.6,
+                            classes=[0],  # potholes, also for the models that know cracks
                             max_det=100, device=device(), verbose=False)
         for m, r in zip(chunk, res):
             out.append(dict(image=m["image"], kind=m["kind"], cluster=m["cluster"], truth=xyxy(m["boxes"]),
@@ -269,6 +304,15 @@ def cmd_diagnose(a):
     print(f"\nPlease send Claude this text and val_missed_{a.model}.jpg and val_false_alarms_{a.model}.jpg from {RESULTS}")
 
 
+def pick_model(ap):
+    """ap: validation AP50 of the finished models, in the order they were tried."""
+    best = DEFAULT if DEFAULT in ap else next(iter(ap))
+    for name in ap:
+        if round(ap[name] - ap[best], 4) >= MIN_GAIN:
+            best = name
+    return best
+
+
 def cmd_choose(a):
     from metrics import choose_thresholds, evaluate, merge_doubles
     if (RESULTS / "final_test.json").exists():
@@ -292,12 +336,10 @@ def cmd_choose(a):
     ap = {n: s["validation"]["ap"] for n, s in scores.items() if n not in RDD_ONLY}
     if not ap:
         raise SystemExit("Train the small model first.")
-    best = max(ap, key=ap.get)
-    if DEFAULT in ap and ap[best] < ap[DEFAULT] + MIN_GAIN:
-        best = DEFAULT
-    rule = f"{DEFAULT}, unless another model has a validation AP50 at least {MIN_GAIN} higher"
+    best = pick_model(ap)
+    rule = f"start from {DEFAULT}; each later model replaces the current one only if its validation AP50 is at least {MIN_GAIN} higher"
     save(RESULTS / "choice.json", dict(chosen=best, rule=rule, candidates=scores))
-    partner = "rdd-gentle" if best == "gentle" else "rdd-only"
+    partner = PARTNER.get(best, "rdd-only")
     step = "test" if partner in scores else f"train --model {partner}, then choose again"
     print(f"\nChosen: {best}. Next: python run.py {step}")
 
@@ -316,7 +358,7 @@ def cmd_test(a):
     sheets = {}
     # Indian Roads bursts could not be separated cleanly, so its own test part is not used.
     # The rdd-only model has seen none of that dataset, which makes all of it a fair test.
-    partner = "rdd-gentle" if choice["chosen"] == "gentle" else "rdd-only"  # same training recipe
+    partner = PARTNER.get(choice["chosen"], "rdd-only")  # same training recipe
     jobs = [("rdd", c, items("test", "rdd"))]
     if partner in choice["candidates"]:
         jobs.append(("ir", choice["candidates"][partner], items("train", "ir") + items("test", "ir")))
@@ -387,6 +429,8 @@ def main():
     q = s.add_parser("prepare")
     q.add_argument("--data", required=True, help="the folder that holds dashcam_data")
     q.add_argument("--ir-class", type=int, help="Indian Roads pothole class, only if the script asks for it")
+    q = s.add_parser("add-cracks")
+    q.add_argument("--data", required=True, help="the same folder as for prepare")
     for name in ("time", "train"):
         q = s.add_parser(name)
         q.add_argument("--model", choices=MODELS, required=True)
@@ -398,7 +442,7 @@ def main():
     s.add_parser("choose")
     s.add_parser("test")
     a = p.parse_args()
-    globals()[f"cmd_{a.cmd}"](a)
+    globals()["cmd_" + a.cmd.replace("-", "_")](a)
 
 
 if __name__ == "__main__":

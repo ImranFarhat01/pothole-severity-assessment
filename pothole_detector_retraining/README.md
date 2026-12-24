@@ -57,6 +57,15 @@ Then train the comparison model, which uses only RDD2022. The Indian Roads test 
 .\.venv-train\Scripts\python run.py train --model rdd-gentle
 ```
 
+**Last improvement: also learn the cracks.** `gentle` was at its best at epoch 32 of 52 while its training loss kept falling, so it needs more varied examples. The RDD2022 India labels also mark cracks, which the other models ignore. `cracks` uses the gentle recipe and learns three classes: pothole (D40), crack (D00, D10) and alligator crack (D20). It also gets all RDD2022 training photos, about 2,200 more. Only potholes are scored, and the best epoch is picked by its pothole score.
+
+```powershell
+.\.venv-train\Scripts\python run.py add-cracks --data "B:\Semester-VI\EPICS\data (1)\data"
+.\.venv-train\Scripts\python run.py train --model cracks
+```
+
+`add-cracks` keeps the locked split, uses the same validation photos and copies no test photo. If `choose` picks `cracks`, train its partner `rdd-cracks` too. Indian Roads has no crack labels, so any cracks in those photos count as background.
+
 The large model is optional: use `--model large` in the same two commands. It is much slower, so check its `time` result first.
 
 To see what limits a trained model, run `diagnose`. It takes a few minutes and never touches the test photos:
@@ -74,7 +83,9 @@ If small potholes are the weak point, `--model sharp` trains the same network on
 .\.venv-train\Scripts\python run.py test
 ```
 
-`choose` keeps the small model unless another one has a validation AP50 at least 0.03 higher.
+`choose` starts from the small model. Each later model replaces the current one only if its validation AP50 is at least 0.03 higher.
+
+`cracks` is the last model to be tried before the test. This was fixed on 24 December 2026, before it was trained. `gentle` had a validation AP50 of 0.4469, so `cracks` needs at least 0.4769. The validation set has only 153 pothole photos, so trying many more models would pick a lucky one. Report the number of models compared.
 
 `test` works only once. Tuning the model after seeing test results would make the numbers unreliable, so finish all training first. The results are in `results\final_test.md`, with full detail in `final_test.json`.
 
@@ -117,4 +128,4 @@ Version 1 (`split_v1.csv`) was made from file names. When it met the real images
 
 ## Files
 
-`labels.py` reads labels, `lookalikes.py` compares two photos, `places.py` groups them and makes the split, `prepare.py` builds the training folder, `metrics.py` holds every metric and `run.py` is the only file you run. `make_split.py` made version 1. Tests: `python -m pytest tests` (needs `pip install pytest`).
+`labels.py` reads labels, `lookalikes.py` compares two photos, `places.py` groups them and makes the split, `prepare.py` builds the training folder, `cracks.py` builds the one with crack labels, `pothole_trainer.py` picks the best epoch by potholes, `metrics.py` holds every metric and `run.py` is the only file you run. `make_split.py` made version 1. Tests: `python -m pytest tests` (needs `pip install pytest`).
