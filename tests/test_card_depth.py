@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "depth_validation"))
 import download_card
 from card_data import CAMERA, REGION, Road
-from evaluate_formulas import measure_road, summarise
+from evaluate_formulas import keep_separate_views, measure_road, summarise
 
 W, H, F = 2248, 2252, 1600.0
 CAM_HEIGHT, TILT = 1.45, np.radians(3)
@@ -31,7 +31,7 @@ def pixels(points):
     return np.column_stack([F * points[:, 0] / points[:, 2] + W / 2, F * points[:, 1] / points[:, 2] + H / 2])
 
 
-def write_road(data_dir, name, holes, positions=(0.0, 1.0), seed=0):
+def write_road(data_dir, name, holes, positions=(0.0, 1.0), seed=0, positions_from=0):
     """`holes`: (right, forward, width, length, depth) in metres, forward from the start of the road."""
     rng = np.random.default_rng(seed)
     root = data_dir / REGION / name
@@ -57,7 +57,7 @@ def write_road(data_dir, name, holes, positions=(0.0, 1.0), seed=0):
     step = to_camera(np.zeros(1), np.ones(1), np.full(1, CAM_HEIGHT))[0]
     info = {
         "camera_infos": {CAMERA: {"fx": F, "fy": F, "cx": W / 2, "cy": H / 2, "width": W, "height": H}},
-        "trajectory_poses": [[1_000_000 * (i + 1), [*(step * d), 1, 0, 0, 0]] for i, d in enumerate(positions)],
+        "trajectory_poses": [[1_000_000 * (i + 1), [*(step * d), 1, 0, 0, 0]] for i, d in enumerate(positions) if i >= positions_from],
         "sensor_to_trajectory_poses": {CAMERA: [0, 0, 0, 1, 0, 0, 0]},
     }
     (root / "export/output.laz.trajectory.json").write_text(json.dumps(info))
@@ -83,7 +83,7 @@ def test_camera_setup_is_recovered(result):
 
 def test_known_potholes_are_measured_once_each(result):
     potholes, summary = result[1], result[2]
-    assert summary["repeats_removed"] and list(potholes["views"]) == [2, 2]
+    assert list(potholes["views"]) == [2, 2]
     assert potholes["depth_laser_cm"].to_numpy() == pytest.approx([5.0, 3.0], abs=0.4)
     assert potholes["width_laser_m"].to_numpy() == pytest.approx([0.6, 0.8], abs=0.09)
     assert potholes["length_laser_m"].to_numpy() == pytest.approx([0.8, 0.7], abs=0.09)
@@ -109,6 +109,23 @@ def test_check_pictures_are_saved(result):
     assert len(list((result[4] / "pictures").glob("*.jpg"))) == 2
 
 
+def test_waiting_car_does_not_multiply_potholes(tmp_path):
+    # Two photos before the positions start, three from a waiting car, then one 1.5 m further on.
+    write_road(tmp_path, "road", [(-0.6, 7.0, 0.6, 0.8, 0.05)],
+               positions=(0.0, 0.0, 0.0, 0.02, 0.01, 1.5), positions_from=2)
+    road = Road("road", tmp_path)
+    assert keep_separate_views(road) == {"used": 2, "no_position": 2, "car_not_moved": 2}
+    rows, camera = measure_road(road)
+    potholes = summarise(rows, {"road": camera})[1]
+    assert list(potholes["views"]) == [2]
+
+
+def test_road_without_positions_is_not_counted(tmp_path):
+    write_road(tmp_path, "road", [(-0.6, 7.0, 0.6, 0.8, 0.05)], positions=(0.0, 1.5), positions_from=2)
+    road = Road("road", tmp_path)
+    assert keep_separate_views(road)["used"] == 0 and road.frames == []
+
+
 def test_wrong_units_are_refused(tmp_path):
     write_road(tmp_path, "road", [], positions=(0.0,))
     path = next((tmp_path / REGION / "road").glob("agg_depth/*/*.npz"))
@@ -127,19 +144,25 @@ def test_frames_are_spread_and_stay_in_budget():
 def fake_downloader(tmp_path):
     base = f"{REGION}/road"
     files = {f"{base}/export/output.laz.trajectory.json": 100, f"{base}/export/cloud.laz": 10 ** 9}
-    for t in (10, 20, 30):
+    for t in (10, 20, 30, 35, 40):
         files[f"{base}/labels/{CAMERA}_{t}.txt"] = 20
         files[f"{base}/labels/cam_0_{t}.txt"] = 20
         files[f"{base}/img/{CAMERA}/{CAMERA}_{t}.jpg"] = 400
         files[f"{base}/agg_depth/{CAMERA}/{CAMERA}_{t}.npz"] = 600
     text = {10: "0 0.5 0.8 0.1 0.1", 20: "1 0.5 0.8 0.1 0.1", 30: "0 0.5 0.8 0.1 0.1"}
+    text.update({35: text[30], 40: text[30]})
+    # Positions start at time 5, the car waits from 10 to 30 and drives 2 m by 35, 40 has no position.
+    settings = json.dumps({
+        "camera_infos": {CAMERA: {}}, "sensor_to_trajectory_poses": {CAMERA: [0, 0, 0, 1, 0, 0, 0]},
+        "trajectory_poses": [[t, [x, 0, 0, 1, 0, 0, 0]] for t, x in ((5, 0), (30, 0.1), (35, 2.1))]})
     fetched = []
 
     def fetch(repo, path, repo_type, local_dir):
         fetched.append(path)
         target = Path(local_dir) / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text.get(int(target.stem.rsplit("_", 1)[-1]), "") if "/labels/" in path else "x")
+        target.write_text(text.get(int(target.stem.rsplit("_", 1)[-1]), "") if "/labels/" in path
+                          else settings if path.endswith(".json") else "x")
 
     downloader = object.__new__(download_card.Downloader)
     downloader.api = SimpleNamespace(list_repo_tree=lambda repo, path_in_repo, repo_type: [
@@ -148,15 +171,15 @@ def fake_downloader(tmp_path):
     return downloader, fetched
 
 
-def test_only_pothole_frames_are_downloaded(tmp_path):
+def test_only_separate_pothole_views_are_downloaded(tmp_path):
     downloader, fetched = fake_downloader(tmp_path)
     assert downloader.road("road", 10_000, 40, plan_only=False) == (2100, 2)
     names = {Path(p).name for p in fetched}
-    assert {f"{CAMERA}_10.jpg", f"{CAMERA}_30.npz", "output.laz.trajectory.json"} <= names
-    assert not {f"{CAMERA}_20.jpg", "cloud.laz", "cam_0_10.txt"} & names
+    assert {f"{CAMERA}_10.jpg", f"{CAMERA}_35.npz", "output.laz.trajectory.json"} <= names
+    assert not {f"{CAMERA}_20.jpg", f"{CAMERA}_30.jpg", f"{CAMERA}_40.jpg", "cloud.laz", "cam_0_10.txt"} & names
 
 
-def test_plan_fetches_labels_only(tmp_path):
+def test_plan_fetches_no_photos_or_laser_files(tmp_path):
     downloader, fetched = fake_downloader(tmp_path)
     downloader.road("road", 10_000, 40, plan_only=True)
-    assert fetched and all("/labels/" in p for p in fetched)
+    assert fetched and all("/labels/" in p or p.endswith(".json") for p in fetched)

@@ -52,7 +52,7 @@ Cite Zhao et al., *A road surface reconstruction dataset for autonomous driving*
 
 Compares this project's distance, size and depth formulas with [CARD](https://huggingface.co/CARD-Data), a public dataset of road photos with laser-scanned road shape. Nothing is trained. Results are for German roads and CARD's camera, not for Indian roads.
 
-**Status:** the scripts pass tests on made-up roads with known potholes. They have not yet run on real CARD files.
+**Status:** the scripts read real CARD files. A trial on one road worked, but its photos came mostly from a waiting car, so the same pothole was counted several times. Photos are now kept only if the car has moved at least 1 m. There are no results to quote yet.
 
 ## Steps on Windows
 
@@ -95,10 +95,11 @@ Results go to `depth_validation/results/`: `card_formula_check.json` (summary), 
 - A flat plane is fitted to the road around each box. Depth is measured below that plane, averaged over 4 cm cells to reduce laser noise.
 - The hole starts where the surface is 0.7 cm or more below the road.
 - Boxes without a dip of 1.5 cm, or without flat road around them, are not scored. An earlier project found that most CARD pothole boxes are grass strips or 1 cm patches.
-- Repeated views of one pothole are counted once, using the car's recorded position.
+- Repeated views of one pothole are counted once, using the car's recorded position. Photos without a position are left out, because their potholes cannot be told apart.
+- Photos are at least 1 m of driving apart, so a waiting car counts as one view. This rule was added after the first trial showed the problem.
 - The 95% ranges resample whole roads, because potholes on one road are alike.
 
-These limits were chosen before seeing any CARD result. If you change one after seeing results, say so in the paper.
+Except for that 1 m rule, these limits were chosen before seeing any CARD result. If you change one after seeing results, say so in the paper.
 
 ## Credit
 
