@@ -75,6 +75,18 @@ def laser_distance(points, pixels, box, plane):
     return float(np.median(points[near] @ plane.forward)) if near.sum() >= 5 else np.nan
 
 
+def box_length(box, road, plane):
+    """Road length between the box's bottom and top edges, found on the laser's road plane."""
+    ends = []
+    for v in (box[3], box[1]):
+        ray = np.array([((box[0] + box[2]) / 2 - road.cx) / road.fx, (v - road.cy) / road.fy, 1.0])
+        drop = ray @ plane.normal
+        if drop >= 0:            # At or above the horizon, so it never meets the road
+            return np.nan
+        ends.append(-plane.height / drop * (ray @ plane.forward))
+    return float(ends[1] - ends[0])
+
+
 def formula_columns(box, road, camera, name):
     x0, y0, x1, y1 = box
     g = box_geometry((y0 + y1) / 2 / road.height, (x1 - x0) / road.width, (y1 - y0) / road.height,
@@ -119,6 +131,7 @@ def measure_road(road, picture_dir=None, pictures=6):
             if hole is not None:
                 depth = hole.depth_m * 100
                 row.update(depth_laser_cm=depth, width_laser_m=hole.width_m, length_laser_m=hole.length_m,
+                           length_box_m=box_length(box, road, hole.plane),
                            road_noise_cm=hole.road_noise_m * 100, real=depth >= MIN_REAL_DEPTH_CM,
                            depth_laser_size_cm=depth_prior_cm(hole.width_m, hole.length_m))
                 if not row["real"]:
@@ -174,7 +187,7 @@ def percent_errors(table, estimate, truth):
 
 def summarise(rows, cameras):
     table = pd.DataFrame(rows)
-    for column in ["distance_laser_m", "width_laser_m", "length_laser_m", "depth_laser_cm"] + [
+    for column in ["distance_laser_m", "length_box_m", "width_laser_m", "length_laser_m", "depth_laser_cm"] + [
             f"{kind}_{version}_{unit}" for kind, unit in (("distance", "m"), ("width", "m"), ("length", "m"), ("depth", "cm"))
             for version in VERSIONS]:
         if column not in table:
@@ -224,6 +237,7 @@ def summarise(rows, cameras):
         "laser_depth_cm": {k: round(float(potholes["depth_laser_cm"].quantile(q)), 2)
                            for k, q in (("smallest", 0), ("median", 0.5), ("largest", 1))},
         "width": {v: percent_errors(potholes, f"width_{v}_m", "width_laser_m") for v in ("assumed", "measured")},
+        "box_length": {v: percent_errors(potholes, f"length_{v}_m", "length_box_m") for v in ("assumed", "measured")},
         "length": {v: percent_errors(potholes, f"length_{v}_m", "length_laser_m") for v in ("assumed", "measured")},
         "depth": depth,
     })
@@ -234,10 +248,11 @@ def report(summary):
     print(f"\n{summary['labelled_boxes']} pothole boxes checked:")
     for reason, count in sorted(summary["box_results"].items(), key=lambda x: -x[1]):
         print(f"  {count:5d}  {'real dip' if reason == 'ok' else reason}")
-    for kind in ("distance", "width", "length"):
+    for kind, name in (("distance", "Distance"), ("width", "Hole width"), ("box_length", "Box length"),
+                       ("length", "Hole length")):
         for version, r in (summary.get(kind) or {}).items():
             if r:
-                print(f"{kind.capitalize():9s}{version} camera: median error {r['median_error_percent']}%, "
+                print(f"{name:12s}{version} camera: median error {r['median_error_percent']}%, "
                       f"bias {r['median_bias_percent']:+}% ({r['count']} checks)")
     if not summary["potholes"]:
         print("\nNo real pothole was found, so depth cannot be scored.")

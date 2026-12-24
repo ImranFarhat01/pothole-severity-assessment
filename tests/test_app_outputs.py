@@ -35,6 +35,10 @@ def test_depth_and_severity_are_not_given(page):
         assert field not in report
 
 
+def test_length_warning_is_shown(page):
+    assert "length usually reads too long" in everything_shown(page)
+
+
 def test_length_is_unknown_when_the_box_reaches_the_horizon(page):
     pothole = page.session_state["potholes_data"][0]
     assert not pothole["geometry_reliable"]

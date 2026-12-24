@@ -42,6 +42,7 @@ class Hole:
     length_m: float      # Along the road
     centre: np.ndarray   # Camera frame
     road_noise_m: float
+    plane: Plane         # Flat road around the hole
 
 
 def _plane_through(points):
@@ -140,4 +141,5 @@ def measure_hole(points, pixels, box, range_m=RANGE_M):
         length_m=float((np.ptp(rows) + 1) * CELL_M),
         centre=hole_points[member].mean(axis=0),
         road_noise_m=noise,
+        plane=plane,
     ), "ok"

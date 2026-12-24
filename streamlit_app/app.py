@@ -307,7 +307,7 @@ with tab1:
             st.warning("The detector found no pothole in this image. The result below is only the largest dark area, which may be a shadow or a patch.")
         if not camera_is_real:
             st.warning("The camera settings have not been confirmed, so distance, width and length are only guesses. Set the camera height, tilt and lens in the sidebar.")
-        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Depth and severity cannot be told from one photo, and water can hide a deep hole. Measure the depth on site.")
+        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Length usually reads too long, because a little spare space in the box covers a lot of road. Depth and severity cannot be told from one photo, and water can hide a deep hole. Measure the depth on site.")
         
         # Horizontal Multi-Pothole Selector
         if num_potholes > 1:

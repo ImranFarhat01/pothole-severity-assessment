@@ -52,7 +52,7 @@ Cite Zhao et al., *A road surface reconstruction dataset for autonomous driving*
 
 Compares this project's distance, size and depth formulas with [CARD](https://huggingface.co/CARD-Data), a public dataset of road photos with laser-scanned road shape. Nothing is trained. Results are for German roads and CARD's camera, not for Indian roads.
 
-**Status:** the scripts read real CARD files. A trial on one road worked, but its photos came mostly from a waiting car, so the same pothole was counted several times. Photos are now kept only if the car has moved at least 1 m. There are no results to quote yet.
+**Status:** the scripts read real CARD files. A trial on one road worked, but its photos came mostly from a waiting car, so the same pothole was counted several times. Photos are now kept only if the car has moved at least 1 m. There are no results to quote yet. The trial also showed that lengths taken from a box read too long: the labelled boxes leave a little space above and below the hole, and seen at a low angle that space covers a lot of road.
 
 ## Steps on Windows
 
@@ -88,6 +88,7 @@ If a download stops, run the same command again. Finished files are skipped. Add
 Results go to `depth_validation/results/`: `card_formula_check.json` (summary), `card_potholes.csv` and `card_boxes.csv`.
 
 - **Distance:** the formula with the assumed camera setup, and with CARD's real camera height, horizon and focal length. The second one tests the equation itself.
+- **Width and length:** the formula against the laser. Length is checked twice. "Box length" compares it with the stretch of road the box really covers, which tests the equation. "Hole length" compares it with the hole itself, which also includes how loosely the box was drawn.
 - **Depth:** the formula against the laser, next to a plain guess (the median depth on the other roads). The formula is only useful if it beats that guess.
 
 ## How a pothole is measured

@@ -100,6 +100,12 @@ def test_distance_formula_is_right_with_the_measured_camera(result):
     assert distance["assumed"]["median_error_percent"] > 5
 
 
+def test_box_length_matches_the_road_it_covers(result):
+    lengths = result[2]["box_length"]
+    assert lengths["measured"]["median_error_percent"] < 5
+    assert result[1]["length_box_m"].to_numpy() == pytest.approx([0.8, 0.7], abs=0.1)
+
+
 def test_guess_uses_only_the_other_road(result):
     potholes = result[1].set_index("road")
     assert potholes.loc["road_a", "depth_guess_cm"] == potholes.loc["road_b", "depth_laser_cm"]
