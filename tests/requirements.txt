@@ -1,0 +1,3 @@
+# Only for running the tests. Keep these out of the main requirements.txt, which the
+# live app installs.
+pytest
