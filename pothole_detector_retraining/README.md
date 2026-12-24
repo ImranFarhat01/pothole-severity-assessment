@@ -52,6 +52,14 @@ Then train the comparison model, which uses only RDD2022. The Indian Roads test 
 
 The large model is optional: use `--model large` in the same two commands. It is much slower, so check its `time` result first.
 
+To see what limits a trained model, run `diagnose`. It takes a few minutes and never touches the test photos:
+
+```powershell
+.\.venv-train\Scripts\python run.py diagnose --model small
+```
+
+If small potholes are the weak point, `--model sharp` trains the same network on larger images (960 instead of 640).
+
 **4. Choose, then test**
 
 ```powershell

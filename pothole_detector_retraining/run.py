@@ -4,6 +4,7 @@
   python run.py prepare --data "B:\\..."   build the training folder
   python run.py time --model small        measure speed and memory in a few minutes
   python run.py train --model small       train (repeat with --model large)
+  python run.py diagnose --model small    show what limits a trained model (validation only)
   python run.py choose                    pick model and threshold on validation images
   python run.py test                      score the locked choice on the test images, once
 """
@@ -27,6 +28,8 @@ OLD_THRESHOLD = 0.15
 # to about 64 images per update either way, so the two train alike.
 MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8),
           "large": dict(weights="yolo11m.pt", imgsz=640, batch=8, batch_4gb=4),
+          # Same network as small, but potholes cover 2.25 times as many pixels.
+          "sharp": dict(weights="yolov8s.pt", imgsz=960, batch=8, batch_4gb=4),
           # Never sees Indian Roads, so it can be tested on that whole dataset.
           "rdd-only": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8)}
 
@@ -187,6 +190,73 @@ def items(split, source):
             if m["split"] == split and m["source"] == source]
 
 
+def save_sheets(pred, th, name):
+    """Pictures of the strongest false alarms (red) and the photos with a pothole missed (green)."""
+    from prepare import contact_sheet
+    red, green = (0, 0, 255), (0, 200, 0)
+
+    def tile(im):
+        both = [(im["truth"], green), (im["pred"][im["conf"] >= th], red)]
+        boxes = [([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1]], col)
+                 for group, col in both for b in group]
+        return DATASET / im["image"], boxes, Path(im["image"]).stem
+
+    alarms = sorted((im for im in pred if not len(im["truth"]) and (im["conf"] >= th).any()),
+                    key=lambda im: -im["conf"].max())
+    missed = [im for im in pred if len(im["truth"]) and not (im["conf"] >= th).any()]
+    contact_sheet([tile(im) for im in alarms[:30]], RESULTS / name.format("false_alarms"))
+    contact_sheet([tile(im) for im in missed[:30]], RESULTS / name.format("missed"))
+
+
+def cmd_diagnose(a):
+    """Separate the possible reasons for a low score. Uses training and validation photos only."""
+    import random
+    import metrics as M
+    cfg = MODELS[a.model]
+    if not (RUNS / a.model / "FINISHED").exists():
+        raise SystemExit(f"{a.model} is not trained yet.")
+    weights = RUNS / a.model / "weights" / "best.pt"
+    val = items("val", "rdd")
+    pred = predict(weights, val, cfg["imgsz"])
+    th = M.choose_thresholds(pred)["balanced"]
+    main_ = M.evaluate(pred, th)
+    only = [im for im in pred if len(im["truth"])]
+
+    # Same mix of photos from training and validation, so the two scores can be compared.
+    rng = random.Random(0)
+    train = items("train", "rdd")
+    pick = lambda pool, has, n: rng.sample([m for m in pool if bool(m["boxes"]) == has], n)
+    n_pos = min(sum(bool(m["boxes"]) for m in p) for p in (val, train))
+    n_neg = min(2 * n_pos, *(sum(not m["boxes"] for m in p) for p in (val, train)))
+    seen = predict(weights, pick(train, True, n_pos) + pick(train, False, n_neg), cfg["imgsz"])
+    chosen = {m["image"] for m in pick(val, True, n_pos) + pick(val, False, n_neg)}
+    ap = lambda ims, iou=0.5: M.evaluate(ims, th, iou, resamples=1)["ap"]
+
+    out = dict(model=a.model, imgsz=cfg["imgsz"], threshold=th, validation=main_,
+               ap50_seen_training_photos=ap(seen), ap50_validation_same_mix=ap([m for m in pred if m["image"] in chosen]),
+               ap50_pothole_photos_only=ap(only), ap_at_loose_match_iou_30=ap(pred, 0.3),
+               recall_by_size=M.recall_by_size(pred, th), false_alarms=M.false_alarms_by_kind(pred, th),
+               ap50_by_test_size={str(cfg["imgsz"]): main_["ap"]})
+    for size in (640, 800, 960):
+        if size != cfg["imgsz"]:
+            out["ap50_by_test_size"][str(size)] = ap(predict(weights, val, size))
+    save(RESULTS / f"diagnose_{a.model}.json", out)
+    save_sheets(pred, th, f"val_{{}}_{a.model}.jpg")
+
+    lo, hi = main_["ci95"]["ap"]
+    print(f"\nModel {a.model}, {len(val)} RDD2022 validation photos, threshold {th}")
+    print(f"  AP50 {main_['ap']} (95% interval {lo} to {hi}), precision {main_['precision']}, "
+          f"recall {main_['recall']}, F1 {main_['f1']}")
+    print(f"  AP50 on photos it trained on: {out['ap50_seen_training_photos']}, "
+          f"on the same mix of new photos: {out['ap50_validation_same_mix']}")
+    print(f"  AP50 on pothole photos only: {out['ap50_pothole_photos_only']}")
+    print(f"  AP with a loose match (IoU 0.3): {out['ap_at_loose_match_iou_30']}")
+    print("  Recall by pothole size:", ", ".join(f"{k}: {v['recall']} ({v['potholes']} potholes)" for k, v in out["recall_by_size"].items()))
+    print("  Photos with a false alarm:", ", ".join(f"{k}: {v['with_false_alarm']} of {v['images']}" for k, v in out["false_alarms"].items()))
+    print("  AP50 when shown larger photos:", ", ".join(f"{k}: {v}" for k, v in out["ap50_by_test_size"].items()))
+    print(f"\nPlease send Claude this text and val_missed_{a.model}.jpg and val_false_alarms_{a.model}.jpg from {RESULTS}")
+
+
 def cmd_choose(a):
     from metrics import choose_thresholds, evaluate
     if (RESULTS / "final_test.json").exists():
@@ -201,7 +271,7 @@ def cmd_choose(a):
         scores[name] = dict(weights=str(weights.relative_to(HERE)), sha256=sha(weights), imgsz=cfg["imgsz"],
                             thresholds=th, validation=evaluate(pred, th["balanced"]))
         v = scores[name]["validation"]
-        print(f"  {name}: AP50 {v['ap']}, best F1 {v['f1']} at threshold {th['balanced']}")
+        print(f"  {name}: AP50 {v['ap']} (95% interval {v['ci95']['ap'][0]} to {v['ci95']['ap'][1]}), best F1 {v['f1']} at threshold {th['balanced']}")
     if not scores:
         raise SystemExit("No finished training run found.")
     best = max(scores, key=lambda n: scores[n]["validation"]["ap"])
@@ -213,7 +283,6 @@ def cmd_test(a):
     import metrics as M
     from lookalikes import embed
     from places import related
-    from prepare import contact_sheet
     final = RESULTS / "final_test.json"
     if final.exists():
         raise SystemExit(f"The test was already run. The results are in {final}")
@@ -253,21 +322,8 @@ def cmd_test(a):
                 at_its_own_threshold=M.evaluate(old, OLD_THRESHOLD))
     save(final, report)
 
-    red, green = (0, 0, 255), (0, 200, 0)
     for source, pred in sheets.items():
-        th = report[source]["threshold"]
-
-        def tile(im):
-            both = [(im["truth"], green), (im["pred"][im["conf"] >= th], red)]
-            boxes = [([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1]], col)
-                     for group, col in both for b in group]
-            return DATASET / im["image"], boxes, Path(im["image"]).stem
-
-        alarms = sorted((im for im in pred if not len(im["truth"]) and (im["conf"] >= th).any()),
-                        key=lambda im: -im["conf"].max())
-        missed = [im for im in pred if len(im["truth"]) and not (im["conf"] >= th).any()]
-        contact_sheet([tile(im) for im in alarms[:30]], RESULTS / f"test_false_alarms_{source}.jpg")
-        contact_sheet([tile(im) for im in missed[:30]], RESULTS / f"test_missed_{source}.jpg")
+        save_sheets(pred, report[source]["threshold"], f"test_{{}}_{source}.jpg")
     write_summary(report)
     print((RESULTS / "final_test.md").read_text())
 
@@ -311,6 +367,8 @@ def main():
         q.add_argument("--epochs", type=int, default=80)
         q.add_argument("--batch", type=int, help="use a smaller number if the GPU runs out of memory")
         q.add_argument("--workers", type=int, default=2, help="use 0 if Windows reports a paging file error")
+    q = s.add_parser("diagnose")
+    q.add_argument("--model", choices=MODELS, required=True)
     s.add_parser("choose")
     s.add_parser("test")
     a = p.parse_args()
