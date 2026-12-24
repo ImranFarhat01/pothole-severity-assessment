@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from labels import guess_pothole_class, read_rdd  # noqa: E402
 from lookalikes import describe, same_place  # noqa: E402
 from make_split import make_split  # noqa: E402
-from metrics import average_precision, choose_thresholds, evaluate, match  # noqa: E402
+from metrics import average_precision, choose_thresholds, evaluate, match, merge_doubles  # noqa: E402
 from places import SHARES, choose_groups, deal, related, split_by_place  # noqa: E402
 from prepare import SPLIT_FILE, has_overlay  # noqa: E402
 
@@ -38,6 +38,12 @@ def test_average_precision_by_hand():
     # hit, miss, hit out of 2: precision 1 up to recall 0.5, then 2/3
     ap = average_precision(np.array([.9, .8, .7]), np.array([True, False, True]), 2)
     assert ap == pytest.approx(.5 * 1 + .5 * 2 / 3)
+
+
+def test_double_boxes_are_merged():
+    inner = [.02, .02, .2, .2]
+    out = merge_doubles([image([A], [inner, A, B], [.6, .9, .5])], .45)[0]
+    assert out["conf"].tolist() == [.9, .5]
 
 
 def test_evaluate_counts_and_rates():

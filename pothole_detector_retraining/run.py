@@ -34,6 +34,12 @@ MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8),
           "rdd-only": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8)}
 
 
+# Fixed on 2026-12-24, before the test was run. small is the default because it is the lightest to
+# run; a bigger model replaces it only if validation AP50 rises by at least this much.
+DEFAULT, MIN_GAIN = "small", 0.03
+OVERLAPS = (0.6, 0.45, 0.3)  # tried on validation: how much two boxes may overlap
+
+
 def device():
     import torch
     return 0 if torch.cuda.is_available() else "cpu"
@@ -258,7 +264,7 @@ def cmd_diagnose(a):
 
 
 def cmd_choose(a):
-    from metrics import choose_thresholds, evaluate
+    from metrics import choose_thresholds, evaluate, merge_doubles
     if (RESULTS / "final_test.json").exists():
         raise SystemExit("The test has already been used, so the choice is locked.")
     val, scores = items("val", "rdd"), {}
@@ -266,16 +272,25 @@ def cmd_choose(a):
         if not (RUNS / name / "FINISHED").exists():
             continue
         weights = RUNS / name / "weights" / "best.pt"
-        pred = predict(weights, val, cfg["imgsz"])
+        raw = predict(weights, val, cfg["imgsz"])
+        overlap = max(OVERLAPS, key=lambda o: evaluate(merge_doubles(raw, o), 0.5, resamples=1)["ap"])
+        pred = merge_doubles(raw, overlap)
         th = choose_thresholds(pred)
-        scores[name] = dict(weights=str(weights.relative_to(HERE)), sha256=sha(weights), imgsz=cfg["imgsz"],
+        scores[name] = dict(overlap=overlap, weights=str(weights.relative_to(HERE)), sha256=sha(weights), imgsz=cfg["imgsz"],
                             thresholds=th, validation=evaluate(pred, th["balanced"]))
         v = scores[name]["validation"]
-        print(f"  {name}: AP50 {v['ap']} (95% interval {v['ci95']['ap'][0]} to {v['ci95']['ap'][1]}), best F1 {v['f1']} at threshold {th['balanced']}")
+        print(f"  {name}: AP50 {v['ap']} (95% interval {v['ci95']['ap'][0]} to {v['ci95']['ap'][1]}), best F1 {v['f1']} at threshold {th['balanced']}, overlap {overlap}")
     if not scores:
         raise SystemExit("No finished training run found.")
-    best = max(scores, key=lambda n: scores[n]["validation"]["ap"])
-    save(RESULTS / "choice.json", dict(chosen=best, rule="highest validation AP50", candidates=scores))
+    # rdd-only is there for the Indian Roads test and is not a candidate for the main result.
+    ap = {n: s["validation"]["ap"] for n, s in scores.items() if n != "rdd-only"}
+    if not ap:
+        raise SystemExit("Train the small model first.")
+    best = max(ap, key=ap.get)
+    if DEFAULT in ap and ap[best] < ap[DEFAULT] + MIN_GAIN:
+        best = DEFAULT
+    rule = f"{DEFAULT}, unless another model has a validation AP50 at least {MIN_GAIN} higher"
+    save(RESULTS / "choice.json", dict(chosen=best, rule=rule, candidates=scores))
     print(f"\nChosen: {best}. Next: python run.py test")
 
 
@@ -302,13 +317,13 @@ def cmd_test(a):
         weights = HERE / c["weights"]
         if sha(weights) != c["sha256"]:
             raise SystemExit("A model file changed after choose. Run choose again.")
-        pred = predict(weights, todo, c["imgsz"])
+        pred = M.merge_doubles(predict(weights, todo, c["imgsz"]), c["overlap"])
         paths = [DATASET / m["image"] for m in todo]
         for im, g in zip(pred, related(paths, embed(paths, "yolov8s.pt", device()))):
             im["cluster"] = g
         th = c["thresholds"]["balanced"]
         report[source] = dict(model=choice["chosen"] if source == "rdd" else "rdd-only", threshold=th, balanced=M.evaluate(pred, th), low_alarm=M.evaluate(pred, c["thresholds"]["low_alarm"]),
-                              ap50_95=M.ap50_95(pred), false_alarms=M.false_alarms_by_kind(pred, th),
+                              ap50_95=M.ap50_95(pred), ap30=M.evaluate(pred, th, 0.3, resamples=1)["ap"], false_alarms=M.false_alarms_by_kind(pred, th),
                               recall_by_size=M.recall_by_size(pred, th))
         report[source]["independent_places"] = len({im["cluster"] for im in pred})
         sheets[source] = pred
@@ -348,7 +363,8 @@ def write_summary(r):
     lines += [f"| {label} | " + " | ".join(cell(m, k) for _, m in cols) + " |" for k, label in names.items()]
     lines += [f"| Test images | " + " | ".join(str(m["images"]) for _, m in cols) + " |",
               f"| True potholes | " + " | ".join(str(m["true_potholes"]) for _, m in cols) + " |", "",
-              "False alarms by image type:", ""]
+              f"AP with a loose match (IoU 0.3): {r['rdd']['ap30']} (RDD2022), {r['ir']['ap30']} (Indian Roads). "
+              f"AP50-95: {r['rdd']['ap50_95']} and {r['ir']['ap50_95']}.", "", "False alarms by image type:", ""]
     for src in ("rdd", "ir"):
         lines += [f"- {src}, {k}: {v['with_false_alarm']} of {v['images']}" for k, v in r[src]["false_alarms"].items()]
     (RESULTS / "final_test.md").write_text("\n".join(lines) + "\n")

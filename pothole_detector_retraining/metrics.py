@@ -28,6 +28,18 @@ def match(image, iou):
     return hits
 
 
+def merge_doubles(images, iou):
+    """Drop a box that overlaps a more confident one by more than iou (non-maximum suppression)."""
+    out = []
+    for im in images:
+        m, keep = iou_matrix(im["pred"], im["pred"]), []
+        for i in np.argsort(-im["conf"], kind="stable"):
+            if all(m[i, j] <= iou for j in keep):
+                keep.append(i)
+        out.append({**im, "pred": im["pred"][keep], "conf": im["conf"][keep]})
+    return out
+
+
 def average_precision(conf, hit, n_truth, weight=None):
     """Area under the precision-recall curve (all points, precision made non-increasing)."""
     if n_truth == 0:
