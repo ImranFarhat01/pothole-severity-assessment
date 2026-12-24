@@ -80,3 +80,20 @@ def test_camera_settings_change_the_sizes_and_must_be_confirmed(page):
     assert width() == pytest.approx(2 * before, rel=0.01)
     page.sidebar.checkbox[1].check().run()
     assert "camera settings have not been confirmed" not in everything_shown(page)
+
+
+def test_app_replaces_an_old_backend_left_in_memory(page, monkeypatch):
+    """After an update, the server can run the new app.py with the old modules still loaded."""
+    import sys
+    from types import ModuleType
+
+    old_geometry, old_pipeline = ModuleType("road_geometry"), ModuleType("unified_pipeline")
+    old_geometry.H_CAM, old_geometry.FOV_H_RAD = 1.25, 1.22
+    old_geometry.Camera = lambda height_m, focal_norm: None         # Knows no tilt
+    old_pipeline.UnifiedPotholePipeline = lambda pipeline_root: None
+    monkeypatch.setitem(sys.modules, "road_geometry", old_geometry)
+    monkeypatch.setitem(sys.modules, "unified_pipeline", old_pipeline)
+    app = testing.AppTest.from_file(str(ROOT / "streamlit_app" / "app.py"), default_timeout=180)
+    app.run()
+    assert not app.exception
+    assert app.session_state["potholes_data"]

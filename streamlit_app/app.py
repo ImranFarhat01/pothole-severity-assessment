@@ -39,7 +39,20 @@ OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Link backend
-sys.path.insert(0, str(PROJECT_ROOT / "unified_pothole_pipeline" / "scripts"))
+BACKEND_FILES = (PROJECT_ROOT / "road_geometry.py",
+                 PROJECT_ROOT / "unified_pothole_pipeline" / "scripts" / "unified_pipeline.py")
+for folder in (str(path.parent) for path in BACKEND_FILES):
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+
+# After an update, a running server reads the new app.py but can keep the old backend
+# in memory, and the two then disagree. Load the backend again when its files change.
+backend_version = tuple(path.stat().st_mtime_ns for path in BACKEND_FILES)
+if getattr(sys.modules.get("unified_pipeline"), "loaded_version", None) != backend_version:
+    for path in BACKEND_FILES:
+        sys.modules.pop(path.stem, None)
+import unified_pipeline
+unified_pipeline.loaded_version = backend_version
 from unified_pipeline import UnifiedPotholePipeline
 from road_geometry import FOV_H_RAD, H_CAM, Camera
 
@@ -58,11 +71,11 @@ if CSS_FILE.exists():
     with open(CSS_FILE, "r", encoding="utf-8") as f:
         st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
 
-@st.cache_resource
-def load_backend():
+@st.cache_resource(max_entries=1)
+def load_backend(version):
     return UnifiedPotholePipeline(pipeline_root=str(PROJECT_ROOT / "unified_pothole_pipeline"))
 
-pipeline = load_backend()
+pipeline = load_backend(backend_version)
 
 # ── PERSISTENT SESSION STATE ──
 if "active_image_path" not in st.session_state:
