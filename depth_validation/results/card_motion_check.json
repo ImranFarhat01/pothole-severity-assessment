@@ -1,0 +1,37 @@
+{
+  "potholes": 78,
+  "hit_by_a_wheel": 20,
+  "clear_misses": 54,
+  "bounce": {
+    "stronger_than_usual_road_hit": 0.77,
+    "stronger_than_usual_road_missed": 0.46,
+    "p_hit_against_missed": 0.004,
+    "with_depth": {
+      "rank_correlation": -0.43,
+      "p": 0.06,
+      "speed_removed": -0.39
+    },
+    "with_depth_without_car_park": {
+      "potholes": 14,
+      "rank_correlation": -0.22,
+      "p": 0.45,
+      "speed_removed": -0.2
+    }
+  },
+  "roll": {
+    "stronger_than_usual_road_hit": 0.79,
+    "stronger_than_usual_road_missed": 0.51,
+    "p_hit_against_missed": 0.0006,
+    "with_depth": {
+      "rank_correlation": -0.14,
+      "p": 0.57,
+      "speed_removed": -0.13
+    },
+    "with_depth_without_car_park": {
+      "potholes": 14,
+      "rank_correlation": 0.03,
+      "p": 0.92,
+      "speed_removed": 0.05
+    }
+  }
+}
