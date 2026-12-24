@@ -210,3 +210,20 @@ def test_wheel_hits_are_found_by_place():
     assert tyre_overlap(-0.8, 0.4) == pytest.approx(0.27)   # Same on the other side
     assert tyre_overlap(0.0, 0.5) < 0                       # Passes between the wheels
     assert tyre_overlap(1.5, 0.5) < 0                       # Beside the car
+
+
+def test_height_grid_finds_the_hole_and_reports_the_cover():
+    from export_surfaces import height_grid
+    from laser_measure import Hole, Plane
+
+    x, z = (a.ravel() for a in np.meshgrid(np.arange(-0.6, 0.6, 0.02), np.arange(4.4, 5.6, 0.02)))
+    in_hole = (np.abs(x) < 0.2) & (np.abs(z - 5) < 0.2)
+    points = np.column_stack([x, 1.5 + 0.05 * in_hole, z])
+    plane = Plane(np.array([0.0, -1.0, 0.0]), 1.5)
+    hole = Hole(0.05, 0.4, 0.4, np.array([0.0, 1.55, 5.0]), 0.002, plane)
+    grid = height_grid(points, hole)
+    inside = np.array(grid["inside"], bool)
+    assert grid["laser_cover"] == 1.0
+    assert inside.sum() * 16 == pytest.approx(1600, rel=0.25)       # cm2
+    assert np.array(grid["z_cm"]).min() == pytest.approx(-5, abs=0.01)
+    assert height_grid(points[in_hole], hole) is None               # Too little cover

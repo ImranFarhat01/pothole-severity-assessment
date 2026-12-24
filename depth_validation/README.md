@@ -136,3 +136,7 @@ Except for that 1 m rule, these limits were chosen before seeing any CARD result
 ## Credit
 
 CARD's German part is CC BY 4.0: cite [the paper](https://arxiv.org/abs/2605.05014) and state any changes. The seven roads and the file formats follow [dashcam-pothole3d](https://github.com/ArunarkSingh/dashcam-pothole3d).
+
+## Saving real potholes for the app
+
+`python depth_validation/export_surfaces.py` turns the CARD laser scans into the 3D potholes shown in the app. It keeps the three deepest potholes per road that the laser covered well. The saved file holds two potholes from one road, because only those scans were at hand. Run it on the full download to add the other roads.
