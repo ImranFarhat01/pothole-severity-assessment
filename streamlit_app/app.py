@@ -3,6 +3,7 @@
 CAVIS — POTHOLE DETECTION, SIZE AND 3D CONSOLE
 =============================================================================
 Features:
+  - Road videos: each pothole counted once, with its clearest frame
   - Main Panel Drag-and-Drop Image & IMU Uploader (No Taskbar Upload)
   - 100% Softcoded Dynamic Paths (Zero Hardcoded Drive Letters)
   - Distance, width and length from the camera settings
@@ -18,6 +19,7 @@ Severity is not shown, because it needs a measured depth.
 import sys
 import json
 import glob
+import tempfile
 from pathlib import Path
 
 import cv2
@@ -45,6 +47,7 @@ REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 # Link backend
 BACKEND_FILES = (PROJECT_ROOT / "road_geometry.py",
                  PROJECT_ROOT / "pothole_3d.py",
+                 PROJECT_ROOT / "video_potholes.py",
                  PROJECT_ROOT / "unified_pothole_pipeline" / "scripts" / "unified_pipeline.py")
 for folder in (str(path.parent) for path in BACKEND_FILES):
     if folder not in sys.path:
@@ -61,8 +64,11 @@ unified_pipeline.loaded_version = backend_version
 from unified_pipeline import UnifiedPotholePipeline
 from pothole_3d import from_photo, load_measured
 from road_geometry import FOV_H_RAD, H_CAM, Camera
+from video_potholes import VideoError, find_potholes
 
 # Page Setup
+MAX_VIDEO_MB = 50        # An upload is held in memory, and the free server allows 0.7 to 2.7 GB in all
+MAX_VIDEO_SECONDS = 30
 WEAK_CONFIDENCE = 0.25   # YOLO's own default cut-off; the app starts lower, at 0.15
 
 st.set_page_config(
@@ -105,7 +111,7 @@ st.markdown("""
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span class="screw"></span>
                 <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 900; letter-spacing: 1px; color: #0d0d0d;">
-                    POTHOLE DETECTION, SIZE AND 3D FROM ROAD PHOTOS
+                    POTHOLE DETECTION, SIZE AND 3D FROM ROAD PHOTOS AND VIDEOS
                 </span>
                 <span class="screw"></span>
             </div>
@@ -191,12 +197,13 @@ with st.container(border=True):
     with col_mode1:
         input_type = st.radio(
             "CHOOSE INPUT METHOD",
-            ["📤 UPLOAD YOUR OWN ROAD PHOTO", "🖼️ SELECT PRE-INDEXED BENCHMARK SCENE"],
+            ["📤 UPLOAD YOUR OWN ROAD PHOTO", "🎬 UPLOAD A ROAD VIDEO", "🖼️ SELECT PRE-INDEXED BENCHMARK SCENE"],
             horizontal=True
         )
         
     target_img_path = None
     file_key = ""
+    known_boxes = None       # Set for a video, whose potholes are already found
     
     if input_type == "📤 UPLOAD YOUR OWN ROAD PHOTO":
         col_up_img, col_up_imu = st.columns([1.3, 1.0])
@@ -237,6 +244,54 @@ with st.container(border=True):
                 file_key = f"default_{Path(target_img_path).name}"
             st.info("👆 Upload your own road image above or select a benchmark scene. (Currently previewing benchmark frame below)")
             
+    elif input_type == "🎬 UPLOAD A ROAD VIDEO":
+        user_video = st.file_uploader(
+            f"SELECT OR DRAG & DROP A ROAD VIDEO (MP4 / MOV / AVI, UP TO {MAX_VIDEO_MB} MB)",
+            type=["mp4", "mov", "avi"], max_upload_size=MAX_VIDEO_MB,
+            help="Film the road ahead from a fixed camera while driving. The camera settings in the sidebar must match it."
+        )
+        st.caption(f"The first {MAX_VIDEO_SECONDS} seconds are checked. Each pothole is counted once, and its clearest frame is used for the size and the 3D view.")
+        if user_video is not None:
+            video_key = f"{user_video.file_id}_{yolo_conf_slider}_{camera}_{backend_version}"
+            if st.session_state.get("video_key") != video_key:
+                bar = st.progress(0.0, text="Looking for potholes in the video...")
+                with tempfile.NamedTemporaryFile(suffix=Path(user_video.name).suffix) as copy:
+                    copy.write(user_video.getbuffer())
+                    copy.flush()
+                    try:
+                        found = find_potholes(copy.name, lambda frame: pipeline.detect(frame, yolo_conf_slider), camera,
+                                              MAX_VIDEO_SECONDS, lambda share: bar.progress(share, text="Looking for potholes in the video..."))
+                        st.session_state.video_error = None
+                    except VideoError as problem:
+                        found, st.session_state.video_error = [], str(problem)
+                bar.empty()
+                st.session_state.video_potholes, st.session_state.video_key = found, video_key
+            video_found = st.session_state.video_potholes
+            certain = sum(p.certain for p in video_found)
+            if st.session_state.video_error:
+                st.error(st.session_state.video_error)
+            elif not video_found:
+                st.warning("No pothole was detected in this video. The detector misses some potholes, so this does not prove the road is clear.")
+            else:
+                st.success(f"{certain} pothole(s) seen in at least two frames, and {len(video_found) - certain} seen only once, which may be false alarms.")
+                st.table(pd.DataFrame([{
+                    "Pothole in video": f"#{i + 1}",
+                    "Time (s)": f"{p.best.time_s:.1f}",
+                    "Frames it was seen in": len(p.views),
+                    "Best confidence": f"{max(v.confidence for v in p.views):.2f}",
+                    "Width (cm)": "unknown" if p.best.width_cm is None else f"{p.best.width_cm:.0f}",
+                    "Width over all frames (cm)": f"{min(p.widths_cm):.0f} to {max(p.widths_cm):.0f}" if len(p.widths_cm) > 1 else "",
+                } for i, p in enumerate(video_found)]))
+                order = sorted(range(len(video_found)), key=lambda i: not video_found[i].certain)
+                chosen = st.selectbox(
+                    "POTHOLE TO SHOW IN THE TABS BELOW", order,
+                    format_func=lambda i: f"Pothole #{i + 1} at {video_found[i].best.time_s:.1f} s" + ("" if video_found[i].certain else " (seen once)"))
+                best = video_found[chosen].best
+                frame_path = UPLOADS_DIR / f"video_{user_video.file_id}_pothole_{chosen + 1}.jpg"
+                frame_path.write_bytes(video_found[chosen].photo)
+                target_img_path, known_boxes = str(frame_path), [(best.box, best.confidence)]
+                file_key = f"{video_key}_{chosen}"
+
     else: # Pre-indexed benchmark
         bench_imgs = (sorted(glob.glob(str(DATA_DIR / "pothole_detector_dataset" / "images" / "test" / "*.jpg"))) or sorted(glob.glob(str(APP_DIR / "samples" / "*.jpg"))))
         if not bench_imgs:
@@ -286,7 +341,8 @@ if (needs_execution or force_run) and target_img_path and Path(target_img_path).
             conf_thresh=yolo_conf_slider,
             fallback_to_cavity=fallback_adaptive,
             shock_is_simulated=shock_is_simulated,
-            camera=camera
+            camera=camera,
+            known_boxes=known_boxes
         )
         st.session_state.audit_results = audit_res
         st.session_state.last_analyzed_key = current_state_key
@@ -298,6 +354,9 @@ if (needs_execution or force_run) and target_img_path and Path(target_img_path).
                 st.session_state.potholes_data = json.load(f)
         else:
             st.session_state.potholes_data = []
+
+if not target_img_path:       # A video with nothing to show must not keep the last photo's results
+    st.session_state.potholes_data, st.session_state.last_analyzed_key = [], None
 
 potholes = st.session_state.potholes_data
 num_potholes = len(potholes)
@@ -457,6 +516,8 @@ with tab1:
                         mime="image/png",
                         width="stretch"
                     )
+    elif target_img_path and (st.session_state.audit_results or {}).get("off_road_boxes"):
+        st.warning("Something was detected, but with these camera settings it sits above the horizon, so it cannot be on the road. Change the camera tilt in the sidebar until the drawn line matches the horizon in the photo.")
     else:
         st.warning("No pothole detected in this image. The detector misses some potholes, so this does not prove the road is clear. You can lower the confidence threshold in the sidebar or try another image.")
 
