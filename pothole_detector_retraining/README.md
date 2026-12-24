@@ -1,6 +1,6 @@
 # Retrain and test the pothole detector
 
-This trains a new detector on RDD2022 India and the Indian Roads Dataset, then scores it once on images it has never seen. It uses only those two datasets.
+This trains a new detector on RDD2022 India and the Indian Roads Dataset, then scores it once on images it has never seen. The last recipe also learns from RDD2022 photos of Japan and Czechia. RDD2022 is by Arya et al., licence CC BY-SA 4.0.
 
 You need Windows with an NVIDIA GPU, Python 3.12 and about 15 GB of free disk space. Run everything in PowerShell from this folder. Keep the laptop plugged in and stop it from sleeping during training.
 
@@ -89,6 +89,14 @@ If small potholes are the weak point, `--model sharp` trains the same network on
 
 **One more recipe, `abroad`, with its rule fixed on 24 December 2026 before it was trained and before any test score was seen.** The limit above was reopened once, and the paper should say so. The recipe trains first on pothole photos from Japan and Czechia (RDD2022), then on the same photos as `gentle` with the same settings.
 
+```powershell
+.\.venv-train\Scripts\python run.py add-abroad
+.\.venv-train\Scripts\python run.py train --model abroad-start
+.\.venv-train\Scripts\python run.py train --model abroad
+```
+
+`add-abroad` downloads about 280 MB: 1,544 photos with potholes and as many without. It leaves out any photo that looks like a validation, test or Indian Roads photo. `abroad-start` learns from these photos only, and picks its best epoch on a tenth of them. The three `abroad` runs share that start.
+
 - Both recipes are trained three times with different random starts: `gentle`, `gentle-2`, `gentle-3` and `abroad`, `abroad-2`, `abroad-3`.
 - `abroad` replaces `gentle` only if its average validation AP50 over the three runs is at least 0.03 higher than the average of the three `gentle` runs. Otherwise `gentle` goes to the test.
 - No recipe is tried after this one. Report every recipe: `small`, `large`, `gentle`, `cracks` and `abroad`.
@@ -137,4 +145,4 @@ Version 1 (`split_v1.csv`) was made from file names. When it met the real images
 
 ## Files
 
-`labels.py` reads labels, `lookalikes.py` compares two photos, `places.py` groups them and makes the split, `prepare.py` builds the training folder, `cracks.py` builds the one with crack labels, `pothole_trainer.py` picks the best epoch by potholes, `metrics.py` holds every metric and `run.py` is the only file you run. `make_split.py` made version 1. Tests: `python -m pytest tests` (needs `pip install pytest`).
+`labels.py` reads labels, `lookalikes.py` compares two photos, `places.py` groups them and makes the split, `prepare.py` builds the training folder, `abroad.py` fetches the Japanese and Czech photos listed in `splits/abroad.csv`, `cracks.py` builds the one with crack labels, `pothole_trainer.py` picks the best epoch by potholes, `metrics.py` holds every metric and `run.py` is the only file you run. `make_split.py` made version 1. Tests: `python -m pytest tests` (needs `pip install pytest`).

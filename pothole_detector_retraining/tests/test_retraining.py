@@ -232,3 +232,45 @@ def test_repeats_differ_only_in_their_random_start():
         seeds = [get(m).pop("seed") for m in (first, *others)]
         assert seeds == [0, 1, 2]
         assert all({**get(m), "seed": 0} == get(first) for m in others)
+
+
+def test_last_recipe_is_judged_by_averages():
+    from run import judge_abroad
+    make = lambda **ap: {k.replace("_", "-"): dict(validation=dict(ap=v)) for k, v in ap.items()}
+    ours = dict(gentle=.44, gentle_2=.41, gentle_3=.41)  # average 0.42
+    assert judge_abroad("gentle", make(**ours)) == ("gentle", None)
+    with pytest.raises(SystemExit, match="abroad-2, abroad-3"):
+        judge_abroad("gentle", make(**ours, abroad=.6))
+    # one lucky run is not enough
+    assert judge_abroad("gentle", make(**ours, abroad=.50, abroad_2=.42, abroad_3=.42))[0] == "gentle"
+    assert judge_abroad("gentle", make(**ours, abroad=.45, abroad_2=.45, abroad_3=.45))[0] == "abroad"
+
+
+def test_download_retries_checks_and_resumes(tmp_path, monkeypatch):
+    import zlib
+
+    import abroad
+    data, squeeze = b"photo" * 50, zlib.compressobj(wbits=-15)
+    packed = squeeze.compress(data) + squeeze.flush()
+    row = dict(image="a.jpg", start="7", size=str(len(packed)), md5=hashlib.md5(data).hexdigest())
+    calls = []
+
+    class Flaky:
+        def read(self, start, size):
+            calls.append((start, size))
+            if len(calls) == 1:
+                raise OSError("connection lost")
+            return b"damaged" if len(calls) == 2 else packed
+
+    monkeypatch.setattr(abroad.time, "sleep", lambda s: None)
+    abroad.fetch(row, tmp_path, Flaky())
+    assert (tmp_path / "a.jpg").read_bytes() == data and calls == [(7, len(packed))] * 3
+    abroad.fetch(row, tmp_path, Flaky())
+    assert len(calls) == 3  # already there, so nothing is fetched
+
+
+def test_photos_of_a_known_place_are_found():
+    from abroad import seen_before
+    v = np.eye(len(SAMPLES), dtype=np.float32)
+    assert seen_before(SAMPLES[:1], SAMPLES, np.vstack([v[:1], v])) == [0]
+    assert seen_before(SAMPLES[:1], SAMPLES[1:], np.vstack([v[:1], v[1:]])) == []

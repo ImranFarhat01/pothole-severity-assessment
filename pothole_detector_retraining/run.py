@@ -5,6 +5,7 @@
   python run.py time --model small        measure speed and memory in a few minutes
   python run.py train --model small       train (repeat with another model name)
   python run.py add-cracks --data "B:\\..."  add the crack labels, for --model cracks
+  python run.py add-abroad                fetch the Japanese and Czech photos, for --model abroad-start
   python run.py diagnose --model small    show what limits a trained model (validation only)
   python run.py choose                    pick model and threshold on validation images
   python run.py test                      score the locked choice on the test images, once
@@ -20,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 DATASET = REPO / "data" / "pothole_retraining_v2"
 CRACKS = REPO / "data" / "pothole_retraining_v2_cracks"  # same split, crack labels added
+ABROAD = REPO / "data" / "pothole_retraining_v2_abroad"  # Japan and Czechia, see abroad.py
 RUNS = HERE / "runs"
 RESULTS = HERE / "results"
 OLD_MODEL = REPO / "pothole_detection_pipeline" / "checkpoints" / "best_pothole_model.pt"
@@ -43,12 +45,18 @@ MODELS["rdd-gentle"] = {**MODELS["rdd-only"], **GENTLE}
 MODELS["cracks"] = dict(MODELS["gentle"])
 MODELS["rdd-cracks"] = dict(MODELS["rdd-gentle"])
 WITH_CRACKS = ("cracks", "rdd-cracks")
-RDD_ONLY = ("rdd-only", "rdd-gentle", "rdd-cracks")
+# The last recipe: learn potholes on Japanese and Czech photos first, then train like gentle.
+MODELS["abroad-start"] = dict(MODELS["gentle"])
+START = str(RUNS / "abroad-start" / "weights" / "best.pt")
+MODELS["abroad"] = {**MODELS["gentle"], "weights": START}
+MODELS["rdd-abroad"] = {**MODELS["rdd-gentle"], "weights": START}
+RDD_ONLY = ("rdd-only", "rdd-gentle", "rdd-cracks", "rdd-abroad")
 # Repeats with other random starts. They show how much a score moves by luck.
 for n in (2, 3):
     MODELS[f"gentle-{n}"] = {**MODELS["gentle"], "seed": n - 1}
-REPEATS = {"gentle": ("gentle-2", "gentle-3")}
-PARTNER = {"gentle": "rdd-gentle", "cracks": "rdd-cracks"}  # same recipe without Indian Roads
+    MODELS[f"abroad-{n}"] = {**MODELS["abroad"], "seed": n - 1}
+REPEATS = {"gentle": ("gentle-2", "gentle-3"), "abroad": ("abroad-2", "abroad-3")}
+PARTNER = {"gentle": "rdd-gentle", "cracks": "rdd-cracks", "abroad": "rdd-abroad"}  # same recipe without Indian Roads
 
 
 # Fixed on 2026-12-24, before the test was run. small is the default because it is the lightest to
@@ -96,6 +104,15 @@ def cmd_add_cracks(a):
     add_cracks(a.data, DATASET, CRACKS)
 
 
+def cmd_add_abroad(a):
+    from abroad import add_abroad
+    add_abroad(DATASET, ABROAD, device())
+
+
+def folder(model):
+    return CRACKS if model in WITH_CRACKS else ABROAD if model == "abroad-start" else DATASET
+
+
 def trainer(model):
     if model not in WITH_CRACKS:
         return None  # the standard one
@@ -121,18 +138,22 @@ def need_data(model):
         raise SystemExit("Run the prepare step first.")
     if model in WITH_CRACKS and not (CRACKS / "data.yaml").exists():
         raise SystemExit("Run the add-cracks step first.")
+    if model == "abroad-start" and not (ABROAD / "data.yaml").exists():
+        raise SystemExit("Run the add-abroad step first.")
+    if MODELS[model]["weights"] == START and not (RUNS / "abroad-start" / "FINISHED").exists():
+        raise SystemExit("Train abroad-start first.")
 
 
 def photos(model, split):
     """The photos this model uses, relative to its folder."""
-    root = CRACKS if model in WITH_CRACKS else DATASET
+    root = folder(model)
     return sorted(p.relative_to(root).as_posix() for p in (root / "images" / split).glob("*.jpg")
                   if split == "val" or model not in RDD_ONLY or p.name.startswith("rdd_"))
 
 
 def data_file(model):
     """The training list for this model. The RDD-only models leave the Indian Roads photos out."""
-    root = CRACKS if model in WITH_CRACKS else DATASET
+    root = folder(model)
     if model not in RDD_ONLY:
         return str(root / "data.yaml")
     names = photos(model, "train") if model in WITH_CRACKS else [m["image"] for m in items("train", "rdd")]
@@ -318,13 +339,30 @@ def pick_model(ap):
     return best
 
 
+def average(runs, scores, key="ap"):
+    return round(sum(scores[r]["validation"][key] for r in runs) / len(runs), 4)
+
+
+def judge_abroad(best, scores):
+    """The rule for the last recipe: compare averages of three runs. Returns (chosen, note)."""
+    ours, theirs = [(m, *REPEATS.get(m, ())) for m in ("abroad", best)]
+    if not any(r in scores for r in ours):
+        return best, None
+    missing = [r for r in (*theirs, *ours) if r not in scores]
+    if missing:
+        raise SystemExit(f"\nNo choice yet. These runs are still missing: {', '.join(missing)}")
+    new, old = average(ours, scores), average(theirs, scores)
+    note = f"Average validation AP50 over three runs: {best} {old}, abroad {new}. abroad needs at least {old + MIN_GAIN:.4f}."
+    return ("abroad" if round(new - old, 4) >= MIN_GAIN else best), note
+
+
 def cmd_choose(a):
     from metrics import choose_thresholds, evaluate, merge_doubles
     if (RESULTS / "final_test.json").exists():
         raise SystemExit("The test has already been used, so the choice is locked.")
     val, scores = items("val", "rdd"), {}
     for name, cfg in MODELS.items():
-        if not (RUNS / name / "FINISHED").exists():
+        if name == "abroad-start" or not (RUNS / name / "FINISHED").exists():
             continue
         weights = RUNS / name / "weights" / "best.pt"
         raw = predict(weights, val, cfg["imgsz"])
@@ -340,12 +378,14 @@ def cmd_choose(a):
     # The RDD-only models are there for the Indian Roads test, not for the main result.
     # Repeats are never candidates themselves, or the luckiest run would win.
     repeats = {r for rs in REPEATS.values() for r in rs}
-    ap = {n: s["validation"]["ap"] for n, s in scores.items() if n not in RDD_ONLY and n not in repeats}
+    ap = {n: s["validation"]["ap"] for n, s in scores.items() if n not in RDD_ONLY and n not in repeats and n != "abroad"}
     if not ap:
         raise SystemExit("Train the small model first.")
-    best = pick_model(ap)
-    rule = f"start from {DEFAULT}; each later model replaces the current one only if its validation AP50 is at least {MIN_GAIN} higher"
-    save(RESULTS / "choice.json", dict(chosen=best, rule=rule, candidates=scores))
+    best, note = judge_abroad(pick_model(ap), scores)
+    if note:
+        print(f"\n{note}")
+    rule = f"start from {DEFAULT}; each later model replaces the current one only if its validation AP50 is at least {MIN_GAIN} higher. abroad is compared by the average of three runs"
+    save(RESULTS / "choice.json", dict(chosen=best, rule=rule, note=note, candidates=scores))
     partner = PARTNER.get(best, "rdd-only")
     step = "test" if partner in scores else f"train --model {partner}, then choose again"
     print(f"\nChosen: {best}. Next: python run.py {step}")
@@ -363,6 +403,10 @@ def cmd_test(a):
     report = dict(model=choice["chosen"], sha256=c["sha256"], thresholds=c["thresholds"],
                   threshold_source="chosen on RDD2022 validation images", when=datetime.now().isoformat("T", "minutes"))
     sheets = {}
+    runs = (choice["chosen"], *REPEATS.get(choice["chosen"], ()))
+    missing = [r for r in runs if r not in choice["candidates"]]
+    if missing:
+        raise SystemExit(f"Train {' and '.join(missing)} and run choose again first. The test reports the average of the runs.")
     # Indian Roads bursts could not be separated cleanly, so its own test part is not used.
     # The rdd-only model has seen none of that dataset, which makes all of it a fair test.
     partner = PARTNER.get(choice["chosen"], "rdd-only")  # same training recipe
@@ -386,6 +430,16 @@ def cmd_test(a):
                               recall_by_size=M.recall_by_size(pred, th))
         report[source]["independent_places"] = len({im["cluster"] for im in pred})
         sheets[source] = pred
+        if source == "rdd":
+            report["rdd_runs"] = {runs[0]: report["rdd"]["balanced"]}
+            for name in runs[1:]:
+                r = choice["candidates"][name]
+                if sha(HERE / r["weights"]) != r["sha256"]:
+                    raise SystemExit("A model file changed after choose. Run choose again.")
+                again = M.merge_doubles(predict(HERE / r["weights"], todo, r["imgsz"]), r["overlap"])
+                for im, first in zip(again, pred):
+                    im["cluster"] = first["cluster"]
+                report["rdd_runs"][name] = M.evaluate(again, r["thresholds"]["balanced"])
         if source == "rdd" and OLD_MODEL.exists():
             old = predict(OLD_MODEL, todo, 640)
             for im, new in zip(old, pred):
@@ -400,6 +454,20 @@ def cmd_test(a):
         save_sheets(pred, report[source]["threshold"], f"test_{{}}_{source}.jpg")
     write_summary(report)
     print((RESULTS / "final_test.md").read_text())
+
+
+def run_table(runs, names):
+    """The same recipe trained with different random starts, on the RDD2022 test photos."""
+    if len(runs) < 2:
+        return []
+    lines = ["RDD2022 test, one column per random start:", "",
+             "| Metric | " + " | ".join(runs) + " | Average (lowest to highest) |", "|---" * (len(runs) + 2) + "|"]
+    for k, label in names.items():
+        v = [m[k] for m in runs.values()]
+        if None not in v:
+            lines.append(f"| {label} | " + " | ".join(f"{x:.3f}" for x in v)
+                         + f" | {sum(v) / len(v):.3f} ({min(v):.3f} to {max(v):.3f}) |")
+    return lines + [""]
 
 
 def write_summary(r):
@@ -422,6 +490,7 @@ def write_summary(r):
     lines += [f"| {label} | " + " | ".join(cell(m, k) for _, m in cols) + " |" for k, label in names.items()]
     lines += [f"| Test images | " + " | ".join(str(m["images"]) for _, m in cols) + " |",
               f"| True potholes | " + " | ".join(str(m["true_potholes"]) for _, m in cols) + " |", "",
+              *run_table(r["rdd_runs"], names),
               f"AP with a loose match (IoU 0.3): {r['rdd']['ap30']} (RDD2022), {r['ir']['ap30']} (Indian Roads). "
               f"AP50-95: {r['rdd']['ap50_95']} and {r['ir']['ap50_95']}.", "", "False alarms by image type:", ""]
     for src in ("rdd", "ir"):
@@ -438,6 +507,7 @@ def main():
     q.add_argument("--ir-class", type=int, help="Indian Roads pothole class, only if the script asks for it")
     q = s.add_parser("add-cracks")
     q.add_argument("--data", required=True, help="the same folder as for prepare")
+    s.add_parser("add-abroad")
     for name in ("time", "train"):
         q = s.add_parser(name)
         q.add_argument("--model", choices=MODELS, required=True)
