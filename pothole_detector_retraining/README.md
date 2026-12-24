@@ -50,6 +50,13 @@ Then train the comparison model, which uses only RDD2022. The Indian Roads test 
 .\.venv-train\Scripts\python run.py train --model rdd-only
 ```
 
+**Use the gentler recipe.** Both first runs nearly forgot their pretrained start: validation mAP50 was below 0.03 in the first three epochs while the training loss rose. The automatic setting picks a learning rate of 0.002 for a single class. In a small check on public photos (finding people in COCO128), that rate dropped mAP50 from 0.32 to 0.17 within four epochs, while 0.0002 held it near 0.51. `gentle` and `rdd-gentle` are the same models as `small` and `rdd-only` with the lower rate. This was changed using validation scores only, before the test was run.
+
+```powershell
+.\.venv-train\Scripts\python run.py train --model gentle
+.\.venv-train\Scripts\python run.py train --model rdd-gentle
+```
+
 The large model is optional: use `--model large` in the same two commands. It is much slower, so check its `time` result first.
 
 To see what limits a trained model, run `diagnose`. It takes a few minutes and never touches the test photos:
@@ -67,7 +74,7 @@ If small potholes are the weak point, `--model sharp` trains the same network on
 .\.venv-train\Scripts\python run.py test
 ```
 
-`choose` keeps the small model unless a bigger one has a validation AP50 at least 0.03 higher.
+`choose` keeps the small model unless another one has a validation AP50 at least 0.03 higher.
 
 `test` works only once. Tuning the model after seeing test results would make the numbers unreliable, so finish all training first. The results are in `results\final_test.md`, with full detail in `final_test.json`.
 
@@ -89,7 +96,7 @@ These were fixed on 24 December 2026, after seeing validation scores and before 
 - **Main result, RDD2022 test:** AP50, precision, recall and F1 at IoU 0.5, with 95% intervals.
 - **Per photo, RDD2022 test:** share of pothole photos with a detection, false alarm rate on photos with no pothole label, and balanced accuracy. A detection anywhere in the photo counts, so this shows how well photos are flagged for review, not how well potholes are located. Always report it next to the main result.
 - **Supporting:** AP at IoU 0.3 and AP50-95, which show how much of the loss comes from box placement, and recall by pothole size.
-- **Other dataset:** the same measures for the rdd-only model on Indian Roads.
+- **Other dataset:** the same measures on Indian Roads, for the RDD-only model trained with the same recipe as the chosen model.
 
 Do not report plain accuracy on its own. About 80% of the test photos have no pothole label, so a model that never detects anything would score 80%.
 

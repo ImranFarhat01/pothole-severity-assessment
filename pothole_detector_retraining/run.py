@@ -32,10 +32,16 @@ MODELS = {"small": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8),
           "sharp": dict(weights="yolov8s.pt", imgsz=960, batch=8, batch_4gb=4),
           # Never sees Indian Roads, so it can be tested on that whole dataset.
           "rdd-only": dict(weights="yolov8s.pt", imgsz=640, batch=16, batch_4gb=8)}
+# The automatic setting picks a learning rate of 0.002 for one class, which wiped out much of
+# the pretrained start (see README). These are small and rdd-only with a rate ten times lower.
+GENTLE = dict(optimizer="AdamW", lr0=0.0002, warmup_bias_lr=0.0)
+MODELS["gentle"] = {**MODELS["small"], **GENTLE}
+MODELS["rdd-gentle"] = {**MODELS["rdd-only"], **GENTLE}
+RDD_ONLY = ("rdd-only", "rdd-gentle")
 
 
 # Fixed on 2026-12-24, before the test was run. small is the default because it is the lightest to
-# run; a bigger model replaces it only if validation AP50 rises by at least this much.
+# run; another model replaces it only if validation AP50 rises by at least this much.
 DEFAULT, MIN_GAIN = "small", 0.03
 OVERLAPS = (0.6, 0.45, 0.3)  # tried on validation: how much two boxes may overlap
 
@@ -87,7 +93,7 @@ def settings(a):
 
 def data_file(model):
     """The training list for this model. rdd-only leaves the Indian Roads photos out."""
-    if model != "rdd-only":
+    if model not in RDD_ONLY:
         return str(DATASET / "data.yaml")
     names = [m["image"] for m in items("train", "rdd")]
     (DATASET / "train_rdd.txt").write_text("".join(f"./{n}\n" for n in names))
@@ -127,7 +133,7 @@ def cmd_time(a):
         else:
             raise SystemExit("Too few images to measure.")
     speed = count * batch / (marks[-1] - marks[skip - 1])
-    n = {s: len(items(s, "rdd")) + (len(items(s, "ir")) if a.model != "rdd-only" else 0) for s in ("train", "val")}
+    n = {s: len(items(s, "rdd")) + (len(items(s, "ir")) if a.model not in RDD_ONLY else 0) for s in ("train", "val")}
     # Validation has no backward pass; count each of its images as half a training image.
     epoch = (n["train"] + n["val"] / 2) / speed
     print(f"\nModel {a.model}, batch {batch}, {speed:.1f} images per second")
@@ -282,8 +288,8 @@ def cmd_choose(a):
         print(f"  {name}: AP50 {v['ap']} (95% interval {v['ci95']['ap'][0]} to {v['ci95']['ap'][1]}), best F1 {v['f1']} at threshold {th['balanced']}, overlap {overlap}")
     if not scores:
         raise SystemExit("No finished training run found.")
-    # rdd-only is there for the Indian Roads test and is not a candidate for the main result.
-    ap = {n: s["validation"]["ap"] for n, s in scores.items() if n != "rdd-only"}
+    # The RDD-only models are there for the Indian Roads test, not for the main result.
+    ap = {n: s["validation"]["ap"] for n, s in scores.items() if n not in RDD_ONLY}
     if not ap:
         raise SystemExit("Train the small model first.")
     best = max(ap, key=ap.get)
@@ -291,7 +297,9 @@ def cmd_choose(a):
         best = DEFAULT
     rule = f"{DEFAULT}, unless another model has a validation AP50 at least {MIN_GAIN} higher"
     save(RESULTS / "choice.json", dict(chosen=best, rule=rule, candidates=scores))
-    print(f"\nChosen: {best}. Next: python run.py test")
+    partner = "rdd-gentle" if best == "gentle" else "rdd-only"
+    step = "test" if partner in scores else f"train --model {partner}, then choose again"
+    print(f"\nChosen: {best}. Next: python run.py {step}")
 
 
 def cmd_test(a):
@@ -308,11 +316,13 @@ def cmd_test(a):
     sheets = {}
     # Indian Roads bursts could not be separated cleanly, so its own test part is not used.
     # The rdd-only model has seen none of that dataset, which makes all of it a fair test.
+    partner = "rdd-gentle" if choice["chosen"] == "gentle" else "rdd-only"  # same training recipe
     jobs = [("rdd", c, items("test", "rdd"))]
-    if "rdd-only" in choice["candidates"]:
-        jobs.append(("ir", choice["candidates"]["rdd-only"], items("train", "ir") + items("test", "ir")))
+    if partner in choice["candidates"]:
+        jobs.append(("ir", choice["candidates"][partner], items("train", "ir") + items("test", "ir")))
     else:
-        raise SystemExit("Train the rdd-only model and run choose again first. It is needed for the Indian Roads test.")
+        raise SystemExit(f"Train the {partner} model and run choose again first. "
+                         "It is needed for the Indian Roads test.")
     for source, c, todo in jobs:
         weights = HERE / c["weights"]
         if sha(weights) != c["sha256"]:
@@ -322,7 +332,7 @@ def cmd_test(a):
         for im, g in zip(pred, related(paths, embed(paths, "yolov8s.pt", device()))):
             im["cluster"] = g
         th = c["thresholds"]["balanced"]
-        report[source] = dict(model=choice["chosen"] if source == "rdd" else "rdd-only", threshold=th, balanced=M.evaluate(pred, th), low_alarm=M.evaluate(pred, c["thresholds"]["low_alarm"]),
+        report[source] = dict(model=choice["chosen"] if source == "rdd" else partner, threshold=th, balanced=M.evaluate(pred, th), low_alarm=M.evaluate(pred, c["thresholds"]["low_alarm"]),
                               ap50_95=M.ap50_95(pred), ap30=M.evaluate(pred, th, 0.3, resamples=1)["ap"], false_alarms=M.false_alarms_by_kind(pred, th),
                               recall_by_size=M.recall_by_size(pred, th))
         report[source]["independent_places"] = len({im["cluster"] for im in pred})
@@ -348,7 +358,7 @@ def write_summary(r):
                  image_balanced_accuracy="Image balanced accuracy", image_recall="Pothole images caught",
                  false_alarm_rate="False alarm rate on pothole-free images")
     cols = [(f"{r['rdd']['model']} model, RDD2022 India test", r["rdd"]["balanced"]),
-            ("rdd-only model, Indian Roads (unseen dataset)", r["ir"]["balanced"])]
+            (f"{r['ir']['model']} model, Indian Roads (unseen dataset)", r["ir"]["balanced"])]
     if "old_model_on_rdd" in r:
         cols.append(("Old, RDD2022 India (likely too high)", r["old_model_on_rdd"]["at_its_own_threshold"]))
 
