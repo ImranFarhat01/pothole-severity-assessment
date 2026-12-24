@@ -1,14 +1,17 @@
 """
 =============================================================================
-CAVIS — POTHOLE DETECTION AND SIZE CONSOLE
+CAVIS — POTHOLE DETECTION, SIZE AND 3D CONSOLE
 =============================================================================
 Features:
   - Main Panel Drag-and-Drop Image & IMU Uploader (No Taskbar Upload)
   - 100% Softcoded Dynamic Paths (Zero Hardcoded Drive Letters)
   - Distance, width and length from the camera settings
-  - Summary picture (.PNG) and report (.JSON) exports
+  - 3D reconstruction with cross-sections and volume. From one photo its depth is an
+    estimate and is labelled as an illustration; a depth measured on site can be typed in
+  - Real potholes in 3D, measured by laser
+  - Point cloud (.PLY), summary picture (.PNG) and report (.JSON) exports
 
-Depth and severity are not shown, because they cannot be told from one photo.
+Severity is not shown, because it needs a measured depth.
 =============================================================================
 """
 
@@ -32,6 +35,7 @@ OUTPUTS_DIR = PROJECT_ROOT / "unified_pothole_pipeline" / "outputs"
 REPORTS_DIR = PROJECT_ROOT / "unified_pothole_pipeline" / "reports"
 UPLOADS_DIR = APP_DIR / "assets" / "uploads"
 CSS_FILE = APP_DIR / "assets" / "skeuobrutalism.css"
+MEASURED_FILE = APP_DIR / "assets" / "measured_potholes.json"
 
 # Ensure runtime directories exist
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
@@ -39,8 +43,23 @@ OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Link backend
-sys.path.insert(0, str(PROJECT_ROOT / "unified_pothole_pipeline" / "scripts"))
+BACKEND_FILES = (PROJECT_ROOT / "road_geometry.py",
+                 PROJECT_ROOT / "pothole_3d.py",
+                 PROJECT_ROOT / "unified_pothole_pipeline" / "scripts" / "unified_pipeline.py")
+for folder in (str(path.parent) for path in BACKEND_FILES):
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+
+# After an update, a running server reads the new app.py but can keep the old backend
+# in memory, and the two then disagree. Load the backend again when its files change.
+backend_version = tuple(path.stat().st_mtime_ns for path in BACKEND_FILES)
+if getattr(sys.modules.get("unified_pipeline"), "loaded_version", None) != backend_version:
+    for path in BACKEND_FILES:
+        sys.modules.pop(path.stem, None)
+import unified_pipeline
+unified_pipeline.loaded_version = backend_version
 from unified_pipeline import UnifiedPotholePipeline
+from pothole_3d import from_photo, load_measured
 from road_geometry import FOV_H_RAD, H_CAM, Camera
 
 # Page Setup
@@ -58,11 +77,11 @@ if CSS_FILE.exists():
     with open(CSS_FILE, "r", encoding="utf-8") as f:
         st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
 
-@st.cache_resource
-def load_backend():
+@st.cache_resource(max_entries=1)
+def load_backend(version):
     return UnifiedPotholePipeline(pipeline_root=str(PROJECT_ROOT / "unified_pothole_pipeline"))
 
-pipeline = load_backend()
+pipeline = load_backend(backend_version)
 
 # ── PERSISTENT SESSION STATE ──
 if "active_image_path" not in st.session_state:
@@ -86,12 +105,12 @@ st.markdown("""
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span class="screw"></span>
                 <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 900; letter-spacing: 1px; color: #0d0d0d;">
-                    POTHOLE DETECTION AND SIZE FROM ROAD PHOTOS
+                    POTHOLE DETECTION, SIZE AND 3D FROM ROAD PHOTOS
                 </span>
                 <span class="screw"></span>
             </div>
             <h1 class="brand-title">CAVIS | Cavity Assessment via Vision, Inertial and Segmentation</h1>
-            <div class="brand-subtitle">► DETECTION • WIDTH AND LENGTH • SHOCK WAVEFORMS</div>
+            <div class="brand-subtitle">► DETECTION • WIDTH AND LENGTH • 3D RECONSTRUCTION • SHOCK WAVEFORMS</div>
         </div>
         <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
             <span class="tactical-badge badge-yellow"><span class="badge-led" style="background:#0d0d0d;"></span> SIZE ESTIMATE</span>
@@ -143,10 +162,19 @@ camera = Camera(camera_height, focal_norm=0.5 / np.tan(np.radians(camera_fov) / 
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("#### ⚡ SENSOR TELEMETRIC TUNING")
-st.sidebar.caption("Used only for the demonstration waveform in tab 4. These sliders do not change detection or size.")
+st.sidebar.caption("Used only for the demonstration waveform in tab 5. These sliders do not change detection or size.")
 speed_kmh = st.sidebar.slider("VEHICLE SPEED (KM/H)", min_value=10.0, max_value=85.0, value=42.0, step=1.0)
 speed_mps = speed_kmh / 3.6
 shock_g = st.sidebar.slider("DYNAMIC SHOCK AMPLITUDE (g)", min_value=0.20, max_value=2.50, value=0.95, step=0.05)
+
+st.sidebar.markdown("---")
+st.sidebar.markdown("#### 🧊 3D VIEW")
+mesh_res = st.sidebar.slider("3D DETAIL (GRID)", min_value=30, max_value=80, value=50, step=5)
+roughness_weight = st.sidebar.slider(
+    "SURFACE ROUGHNESS, FOR LOOKS ONLY", min_value=0.0, max_value=0.70, value=0.35, step=0.05,
+    help="Adds stone texture from the photo to the drawn shape. It is not measured."
+)
+color_palette = st.sidebar.selectbox("DEPTH COLOURS", ["Turbo", "Inferno", "Magma", "Viridis", "Plasma"], index=0)
 
 # ── MAIN SCREEN: INPUT SOURCE & IMAGE SELECTION (DIRECT ON MAIN PANEL) ──
 with st.container(border=True):
@@ -275,12 +303,13 @@ potholes = st.session_state.potholes_data
 num_potholes = len(potholes)
 
 # ── MASTER TAB NAVIGATION ──
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     "🛰️ [1] FULL SCENE & SUMMARY",
-    "📏 [2] ALL POTHOLES",
-    "🎨 [3] MULTI-SPECTRAL SEGMENTATION",
-    "📈 [4] SENSOR KINEMATICS & DYNAMICS",
-    "📋 [5] REPORT"
+    "🧊 [2] 3D RECONSTRUCTION",
+    "🛣️ [3] REAL POTHOLES IN 3D",
+    "🎨 [4] MULTI-SPECTRAL SEGMENTATION",
+    "📈 [5] SENSOR KINEMATICS & DYNAMICS",
+    "📋 [6] REPORT"
 ])
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -307,7 +336,7 @@ with tab1:
             st.warning("The detector found no pothole in this image. The result below is only the largest dark area, which may be a shadow or a patch.")
         if not camera_is_real:
             st.warning("The camera settings have not been confirmed, so distance, width and length are only guesses. Set the camera height, tilt and lens in the sidebar.")
-        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Length usually reads too long, because a little spare space in the box covers a lot of road. Depth and severity cannot be told from one photo, and water can hide a deep hole. Measure the depth on site.")
+        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Length usually reads too long, because a little spare space in the box covers a lot of road. Depth cannot be measured from one photo, so the 3D view in tab 2 is an illustration, and severity is not given. Water can hide a deep hole. Measure the depth on site.")
         
         # Horizontal Multi-Pothole Selector
         if num_potholes > 1:
@@ -398,7 +427,7 @@ with tab1:
             <div style="font-size: 2.2rem; line-height: 1;">⚠️</div>
             <div>
                 <div style="font-size: 1.25rem; font-weight: 900; text-transform: uppercase; color: #050505;">
-                    POTHOLE #{cur_pothole['pothole_id']} // DEPTH AND SEVERITY NOT KNOWN
+                    POTHOLE #{cur_pothole['pothole_id']} // DEPTH AND SEVERITY NOT MEASURED
                 </div>
                 <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 800; color: #0d0d0d; margin-top: 4px;">
                     • SUGGESTED ACTION : <b>{action_text}</b><br>
@@ -432,8 +461,84 @@ with tab1:
         st.warning("No pothole detected in this image. The detector misses some potholes, so this does not prove the road is clear. You can lower the confidence threshold in the sidebar or try another image.")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# TAB 2: ALL POTHOLES
+# TAB 2: 3D RECONSTRUCTION OF THE DETECTED POTHOLES
 # ─────────────────────────────────────────────────────────────────────────────
+PHOTO_STYLE, DEPTH_STYLE, POINTS_STYLE = "📷 PHOTO ON THE SURFACE", "🌈 COLOURED BY DEPTH", "☁️ POINT CLOUD"
+DRAWN_DEPTH_SHARE = 0.25     # The hole is drawn this deep compared with its width, so its shape can be seen
+
+
+def vertical_stretch(surface):
+    return max(1.0, DRAWN_DEPTH_SHARE * np.ptp(surface.x_cm) / max(surface.depth_cm, 0.1))
+
+
+def surface_figure(surface, style, colorscale="Turbo", height=500):
+    """Interactive 3D view. Heights are stretched, and the caption beside it says by how much."""
+    x, y = np.meshgrid(surface.x_cm, surface.y_cm)
+    z = surface.z_cm
+    if style != DEPTH_STYLE and surface.colour is not None:
+        paint = [f"rgb({r},{g},{b})" for r, g, b in surface.colour.reshape(-1, 3)]
+    else:
+        paint = None
+    if style == POINTS_STYLE:
+        marker = dict(size=3.5, color=paint) if paint else dict(size=3.5, color=-z.ravel(), colorscale=colorscale)
+        trace = go.Scatter3d(x=x.ravel(), y=y.ravel(), z=z.ravel(), mode="markers", marker=marker)
+    elif paint:
+        rows, cols = z.shape
+        corner = (np.arange(rows - 1)[:, None] * cols + np.arange(cols - 1)).ravel()
+        trace = go.Mesh3d(
+            x=x.ravel(), y=y.ravel(), z=z.ravel(), vertexcolor=paint,
+            i=np.concatenate([corner, corner + 1]), j=np.concatenate([corner + 1, corner + cols + 1]),
+            k=np.concatenate([corner + cols, corner + cols]),
+            lighting=dict(ambient=0.55, diffuse=0.9, roughness=0.9, specular=0.05),
+            lightposition=dict(x=-1000, y=-1000, z=600)
+        )
+    else:
+        trace = go.Surface(
+            x=surface.x_cm, y=surface.y_cm, z=z, surfacecolor=-z, colorscale=colorscale,
+            colorbar=dict(title=dict(text="Depth (cm)"), thickness=16, len=0.75)
+        )
+    width, length = np.ptp(surface.x_cm), np.ptp(surface.y_cm)
+    longest = max(width, length)
+    axis = dict(backgroundcolor="#f7f5f0", gridcolor="#d6d1c7", tickfont=dict(color="#050505", family="JetBrains Mono"))
+    figure = go.Figure(trace)
+    figure.update_layout(
+        scene=dict(
+            aspectmode="manual",
+            aspectratio=dict(x=1.4 * width / longest, y=1.4 * length / longest,
+                             z=1.4 * np.ptp(z) * vertical_stretch(surface) / longest),
+            xaxis=dict(title="Width (cm)", **axis),
+            yaxis=dict(title="Along the road (cm)", **axis),
+            zaxis=dict(title="Height (cm)", **axis),
+            camera=dict(eye=dict(x=1.0, y=-1.25, z=0.85))
+        ),
+        margin=dict(l=0, r=0, b=0, t=10), paper_bgcolor="rgba(0,0,0,0)", height=height
+    )
+    return figure
+
+
+def section_figure(position, height_cm, title, color, fill, depth_cm):
+    figure = go.Figure(go.Scatter(x=position, y=height_cm, mode="lines", fill="tozeroy",
+                                  line=dict(color=color, width=3), fillcolor=fill))
+    figure.add_hline(y=0.0, line_dash="dash", line_color="#0d0d0d", annotation_text="Road level")
+    figure.update_layout(
+        title=dict(text=title, font=dict(family="Space Grotesk", size=13)),
+        xaxis=dict(title="Position (cm)"),
+        yaxis=dict(title="Height (cm)", range=[-1.4 * depth_cm, max(1.0, 0.3 * depth_cm, 1.1 * float(np.max(height_cm)))]),
+        height=280, margin=dict(l=20, r=20, b=20, t=35), paper_bgcolor="#ffffff", plot_bgcolor="#faf9f6"
+    )
+    return figure
+
+
+def show_sections(surface, key):
+    st.markdown("#### 📐 CROSS-SECTIONS THROUGH THE DEEPEST POINT")
+    across, along = surface.sections()
+    left, right = st.columns(2)
+    left.plotly_chart(section_figure(surface.x_cm, across, "Across the road", "#ff5500", "rgba(255, 85, 0, 0.15)",
+                                     surface.depth_cm), width="stretch", key=f"{key}_across")
+    right.plotly_chart(section_figure(surface.y_cm, along, "Along the road", "#00a854", "rgba(0, 168, 84, 0.15)",
+                                      surface.depth_cm), width="stretch", key=f"{key}_along")
+
+
 with tab2:
     if num_potholes > 0:
         if not camera_is_real:
@@ -445,14 +550,119 @@ with tab2:
             "Length (cm)": f"{p['dimensions']['length_cm']:.0f}" if p.get("geometry_reliable", True) else "unknown",
             "Detector confidence": "none" if p.get("confidence") is None else f"{p['confidence']:.2f}",
         } for p in potholes]))
-        st.caption("Depth and severity are left out because they cannot be told from one photo.")
+
+        photo_bgr = cv2.imread(target_img_path)
+
+        def photo_surface(pothole, measured_cm=0.0, grid=mesh_res):
+            """The pothole's 3D shape, using the depth measured on site when there is one."""
+            x1, y1, x2, y2 = pothole["bbox"]
+            mask, _ = pipeline.segment_color_cavity(photo_bgr[y1:y2, x1:x2])
+            depth, source = ((measured_cm, "tape") if measured_cm > 0
+                             else (pothole["illustration_3d"]["assumed_depth_cm"], "size_estimate"))
+            return from_photo(photo_bgr, (x1, y1, x2, y2), mask, depth, source, camera, grid, roughness_weight)
+
+        view_mode = "ONE POTHOLE"
+        if num_potholes > 1:
+            view_mode = st.radio("3D VIEW", ["ONE POTHOLE", "ALL POTHOLES"], horizontal=True)
+
+        if view_mode == "ONE POTHOLE":
+            focus = potholes[0]
+            if num_potholes > 1:
+                focus = st.selectbox("POTHOLE TO SHOW IN 3D", potholes, format_func=lambda p: f"Pothole #{p['pothole_id']}")
+            measured_cm = st.number_input(
+                "DEPTH MEASURED ON SITE, AT THE DEEPEST POINT (CM). LEAVE 0 IF YOU HAVE NOT MEASURED IT",
+                min_value=0.0, max_value=50.0, value=0.0, step=0.5, key=f"tape_{file_key}_{focus['pothole_id']}",
+                help="Lay a straight stick across the hole and measure down from it. The 3D view, cross-sections and volume then use your number."
+            )
+            surface = photo_surface(focus, measured_cm)
+            if surface.depth_is_measured:
+                st.info("The deepest point is the depth you measured. The outline comes from the photo, and the shape inside it is drawn, not measured.")
+            else:
+                st.warning(f"Illustration, not a measurement. One photo cannot show depth, so this uses {surface.depth_cm:.1f} cm, estimated from the size of the hole. "
+                           "On 78 potholes measured by laser, that estimate was typically 1.2 cm off, no better than guessing the usual depth (1.1 cm off).")
+            if focus.get("confidence") is None or focus["confidence"] < WEAK_CONFIDENCE:
+                st.warning("Weak detection. This may be a shadow, sand or a stain, and the 3D view would then show a hole that is not there. Check the photo first.")
+            if not surface.length_known:
+                st.warning("The length of this pothole cannot be worked out, so it is drawn with the usual shape: 1.24 times as long as it is wide.")
+
+            with st.container(border=True):
+                st.markdown(f"""
+                <div class="panel-header">
+                    <span class="panel-title">🧊 3D RECONSTRUCTION — POTHOLE #{focus['pothole_id']}</span>
+                    <span class="tactical-badge badge-orange">{"DEPTH MEASURED ON SITE" if surface.depth_is_measured else "ILLUSTRATION, DEPTH NOT MEASURED"}</span>
+                </div>
+                """, unsafe_allow_html=True)
+                style = st.radio("3D STYLE", [PHOTO_STYLE, DEPTH_STYLE, POINTS_STYLE], horizontal=True)
+                col_3d, col_facts = st.columns([1.6, 1.0])
+                with col_3d:
+                    st.plotly_chart(surface_figure(surface, style, color_palette), width="stretch", key="focus_3d")
+                    st.caption(f"Drag to turn it. Heights are stretched {vertical_stretch(surface):.1f} times so the shape can be seen.")
+                with col_facts:
+                    if_right = "" if surface.depth_is_measured else ", if that depth is right"
+                    st.markdown(f"""
+                    - **Deepest point**: `{surface.depth_cm:.1f} cm`, {"measured by you" if surface.depth_is_measured else "estimated from the size"}
+                    - **Width**: `{focus['dimensions']['width_cm']:.0f} cm`
+                    - **Length**: `{f"{focus['dimensions']['length_cm']:.0f} cm" if surface.length_known else "unknown"}`
+                    - **Volume**: `{surface.volume_litres:.1f} litres`{if_right}
+                    - **Outline**: the dark area inside the box
+                    - **Shape inside**: a typical bowl, based on two potholes scanned by laser
+                    """)
+                    st.download_button("💾 DOWNLOAD 3D POINT CLOUD (.PLY)", surface.ply(),
+                                       file_name=f"pothole_{focus['pothole_id']}.ply", mime="application/octet-stream", width="stretch")
+                show_sections(surface, "focus")
+        else:
+            st.warning("Illustrations, not measurements. The depths are estimated from the size of each hole.")
+            cells = st.columns(2)
+            for number, pothole in enumerate(potholes):
+                surface = photo_surface(pothole, grid=40)
+                with cells[number % 2].container(border=True):
+                    st.markdown(f"**🕳️ POTHOLE #{pothole['pothole_id']}** | estimated depth {surface.depth_cm:.1f} cm, not measured")
+                    st.plotly_chart(surface_figure(surface, PHOTO_STYLE, height=340), width="stretch", key=f"all_3d_{number}")
+                    st.download_button("💾 DOWNLOAD .PLY", surface.ply(), file_name=f"pothole_{pothole['pothole_id']}.ply",
+                                       mime="application/octet-stream", width="stretch", key=f"ply_{number}")
     else:
-        st.info("Run a photo to list its potholes.")
+        st.info("No pothole to show in 3D. Run a photo with a pothole, or open the next tab for real potholes measured by laser.")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# TAB 3: MULTI-SPECTRAL COLOR SEGMENTATION
+# TAB 3: REAL POTHOLES MEASURED BY LASER
 # ─────────────────────────────────────────────────────────────────────────────
 with tab3:
+    st.info("These are real potholes on German roads. Their depth and shape were measured by a laser scanner on a car. They are not from your photo.")
+    laser_credit, laser_potholes = load_measured(MEASURED_FILE)
+    number = st.selectbox("POTHOLE", range(len(laser_potholes)), format_func=lambda i: (
+        f"Real pothole {i + 1}: {laser_potholes[i][0]['depth_cm']:.1f} cm deep, "
+        f"{laser_potholes[i][0]['width_cm']} cm wide, {laser_potholes[i][0]['length_cm']} cm long"))
+    facts, surface = laser_potholes[number]
+    with st.container(border=True):
+        st.markdown(f"""
+        <div class="panel-header">
+            <span class="panel-title">🧊 REAL POTHOLE {number + 1}</span>
+            <span class="tactical-badge badge-green">MEASURED BY LASER</span>
+        </div>
+        """, unsafe_allow_html=True)
+        style = st.radio("STYLE", [DEPTH_STYLE, POINTS_STYLE], horizontal=True)
+        col_3d, col_facts = st.columns([1.6, 1.0])
+        with col_3d:
+            st.plotly_chart(surface_figure(surface, style, color_palette), width="stretch", key="laser_3d")
+            st.caption(f"Drag to turn it. Heights are stretched {vertical_stretch(surface):.1f} times so the shape can be seen.")
+        with col_facts:
+            st.markdown(f"""
+            - **Deepest point**: `{surface.depth_cm:.1f} cm`, measured
+            - **Width**: `{facts['width_cm']} cm`, measured
+            - **Length**: `{facts['length_cm']} cm`, measured
+            - **Volume**: `{surface.volume_litres:.1f} litres`, from the scan
+            - **Roughness of the road around it**: `{facts['road_noise_cm']:.1f} cm`
+            - **Laser cover**: `{facts['laser_cover'] * 100:.0f}%` of the 4 cm squares; the rest are filled in from their neighbours
+            """)
+            st.download_button("💾 DOWNLOAD 3D POINT CLOUD (.PLY)", surface.ply(), file_name=f"real_pothole_{number + 1}.ply",
+                               mime="application/octet-stream", width="stretch", key="laser_ply")
+        show_sections(surface, "laser")
+    st.caption(laser_credit)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TAB 4: MULTI-SPECTRAL COLOR SEGMENTATION
+# ─────────────────────────────────────────────────────────────────────────────
+with tab4:
     if num_potholes > 0:
         cur_pothole = potholes[st.session_state.selected_pothole_idx]
         raw_bgr = cv2.imread(target_img_path)
@@ -502,9 +712,9 @@ with tab3:
         st.info("Execute a scan to view multi-spectral segmentation.")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# TAB 4: SENSOR KINEMATICS & DYNAMICS
+# TAB 5: SENSOR KINEMATICS & DYNAMICS
 # ─────────────────────────────────────────────────────────────────────────────
-with tab4:
+with tab5:
     with st.container(border=True):
         st.markdown("""
         <div class="panel-header">
@@ -574,9 +784,9 @@ with tab4:
                 st.info("Execute scan to populate telemetric shock metrics.")
 
 # ─────────────────────────────────────────────────────────────────────────────
-# TAB 5: REPORT
+# TAB 6: REPORT
 # ─────────────────────────────────────────────────────────────────────────────
-with tab5:
+with tab6:
     with st.container(border=True):
         st.markdown("""
         <div class="panel-header">

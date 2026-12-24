@@ -109,6 +109,24 @@ def box_geometry(norm_cy, norm_w, norm_h, img_w, img_h, camera=DEFAULT_CAMERA):
     return BoxGeometry(float(near), float(width), float(far - near), bool(reliable))
 
 
+def ground_to_image(across_m, distance_m, img_w, img_h, camera=DEFAULT_CAMERA):
+    """
+    Where road points appear in the photo, as fractions of its width and height.
+
+    across_m is measured to the right of the camera and distance_m along the road.
+    This undoes ground_distance and the width in box_geometry.
+    """
+    if camera.tilt_deg is None:
+        y = camera.horizon + vertical_focal(img_w, img_h, camera) * camera.height_m / distance_m
+        along_axis = distance_m
+    else:
+        tilt = np.radians(camera.tilt_deg)
+        below_centre = np.arctan(camera.height_m / distance_m) - tilt
+        y = 0.5 + vertical_focal(img_w, img_h, camera) * np.tan(below_centre)
+        along_axis = distance_m * np.cos(tilt) + camera.height_m * np.sin(tilt)
+    return 0.5 + camera.focal_norm * across_m / along_axis, y
+
+
 def depth_prior_cm(width_m, length_m):
     """Depth in cm estimated from width and slenderness. Not a measurement."""
     slenderness = width_m / max(length_m, 1e-6)
