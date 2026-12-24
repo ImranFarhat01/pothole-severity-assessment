@@ -1,13 +1,17 @@
 \section{Physics-Informed 3D Surface Reconstruction and Dynamic Suspension Simulation}
 \label{sec:3d_reconstruction_and_simulation}
 
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} The RANSAC and quarter-car code described here is not in this repository. One photo does not give depth: on 78 laser-measured potholes the project's depth formula was no better than a plain guess. The consistency check below cannot catch a wrong depth: it accepts 95\% of depths that were shuffled between potholes, against 93\% of the original ones.}}
+\medskip
+
 \subsection{Architectural Blueprint: From Monocular Frustum to Dynamic Response}
 In the absence of direct synchronous hardware pairing between vehicle dashcams and internal chassis accelerometers, classical supervised end-to-end regression fails. To solve this uncoupled multi-modal inference challenge, we construct a physics-informed operational pipeline that couples monocular projective geometry with classical multi-body vehicle dynamics. 
 
 The core architectural paradigm executes in four sequential stages:
 \begin{enumerate}
     \item \textbf{Metric Unprojection and Frustum Mapping}: 2D bounding boxes detected across the image plane $(u, v)$ are mapped onto the Euclidean 3D road surface coordinate manifold $(X, Y, Z)$ using intrinsic camera pinhole geometry calibrated against ground plane mounting constraints.
-    \item \textbf{3D RANSAC Road Reference Plane Fitting}: Pavement pixels situated in an annular peripheral ring around each candidate cavity are extracted to fit an unperturbed ground plane $Ax + By + Cz + D = 0$. Deviations beneath this reference plane yield metric depression depth profiles $z_{\text{pothole}}(x, y)$.
+    \item \textbf{3D RANSAC Road Reference Plane Fitting}: Pavement pixels situated in an annular peripheral ring around each candidate cavity are extracted to fit an unperturbed ground plane $Ax + By + Cz + D = 0$. Deviations beneath this plane were meant to give the depth profile $z_{\text{pothole}}(x, y)$.
     \item \textbf{2-Degree-of-Freedom (2-DOF) Quarter-Car Dynamic ODE Simulation}: The reconstructed longitudinal cavity elevation profile $z_{\text{road}}(t) = z_{\text{pothole}}(v \cdot t)$ is injected into a quarter-car dynamic system as time-domain ground displacement, simulating the instantaneous vertical accelerations $\hat{a}_z(t)$ of the sprung and unsprung masses.
     \item \textbf{Empirical Dynamic Consistency Validation}: Simulated acceleration peaks and power spectra are benchmarked against our curated empirical library of real-world vehicular shock signatures, computing a physical confidence score $C_{\text{dyn}} \in [0.0, 1.0]$ and categorizing road distress into three standardized civil severity tiers.
 \end{enumerate}
@@ -15,7 +19,7 @@ The core architectural paradigm executes in four sequential stages:
 \begin{designreflection}{Why RANSAC Plane Fitting Outperforms Direct Depth Neural Networks}
 When exploring 3D depth extraction from single monocular images, one could deploy zero-shot monocular depth estimation networks like Depth Anything or ZoeDepth. However, monocular depth networks suffer from an inherent projective ambiguity: scale-and-shift drift. While a neural network predicts relative depth with high perceptual fidelity, it cannot distinguish between a $3\,\text{cm}$ surface depression on an asphalt road and a $12\,\text{cm}$ deep crater without metric reference calibration.
 
-To set a local reference surface, I designed an annular peripheral RANSAC plane fitting algorithm. By sampling the unperturbed pavement immediately enclosing the pothole cavity boundary, we construct a local planar datum. Because this local planar ring represents the true undisturbed road surface, any negative orthogonal offset represents actual physical cavity depth. By measuring relative displacement against this RANSAC datum rather than relying on ungrounded global depth predictions, the method avoids neural scale drift. Its depth error has not been measured, and the RANSAC code is not in this repository.
+To set a local reference surface, I designed an annular peripheral RANSAC plane fitting algorithm. By sampling the unperturbed pavement immediately enclosing the pothole cavity boundary, we construct a local planar datum. Because this local planar ring represents the true undisturbed road surface, any negative offset was read as depth. By measuring relative displacement against this RANSAC datum rather than relying on ungrounded global depth predictions, the method avoids neural scale drift. A flat-road formula places every pixel on the road, though, so it cannot see how far a pixel lies below it.
 \end{designreflection}
 
 \subsection{Formulation of 3D Ground Plane Estimation and Metric Depth Profiling}
@@ -99,7 +103,7 @@ To validate whether the reconstructed 3D pothole geometry produces physically pl
 \begin{itemize}
     \item \textbf{Sprung Mass ($m_s$)}: Represents one quarter of the vehicle chassis, cabin, and payload ($m_s = 300.0\,\text{kg}$).
     \item \textbf{Unsprung Mass ($m_u$)}: Represents the wheel rim, brake rotor, hub assembly, and tire mass ($m_u = 45.0\,\text{kg}$).
-    \item \textbf{Suspension Elements}: Linear spring $k_s = 18,500\,\text{N/m}$ in parallel with viscous damper $c_s = 1,450\,\text{Ns/m}$ ($\zeta \approx 0.31$, assumed, $f_n = 2.50\,\text{Hz}$).
+    \item \textbf{Suspension Elements}: Linear spring $k_s = 18,500\,\text{N/m}$ in parallel with viscous damper $c_s = 1,450\,\text{Ns/m}$ ($\zeta \approx 0.31$, $f_n \approx 1.25\,\text{Hz}$, both from assumed values).
     \item \textbf{Tire Element}: Radial elastic spring $k_t = 190,000\,\text{N/m}$.
 \end{itemize}
 
@@ -182,11 +186,11 @@ Equations (\ref{eq:state_space_quarter_car}) and (\ref{eq:road_profile_ode}) are
 \end{equation}
 
 \begin{designreflection}{Suspension Isolation and Cabin Mount Transfer Functions}
-During initial simulator testing, the quarter-car ODE solver predicted chassis shocks between $1.0g$ and $2.5g$ for moderate potholes. However, our empirical smartphone accelerometer dataset recorded median shocks of only $0.15g$ to $0.45g$ on identical road segments. 
+During initial simulator testing, the quarter-car ODE solver predicted chassis shocks between $1.0g$ and $2.5g$ for moderate potholes. However, our smartphone recordings, made on other roads, have a median peak shock of $0.15g$. 
 
-I traced this discrepancy to vehicle cabin isolation. An accelerometer inside a vehicle cabin or mounted to a dashboard does not measure the bare suspension top-mount directly; it sits on a damped structural subframe and elastic dashboard plastic. Analyzing our IVP multi-mount dataset revealed that the cabin mount exhibits an empirical isolation attenuation factor $\alpha_{\text{mount}} = 0.3394 \approx 0.34$. 
+I traced this discrepancy to vehicle cabin isolation. An accelerometer inside a vehicle cabin or mounted to a dashboard does not measure the bare suspension top-mount directly; it sits on a damped structural subframe and elastic dashboard plastic. The mean dashboard-to-wheel ratio in our IVP dataset is $0.339$, used here as $\alpha_{\text{mount}} \approx 0.34$ (the median is $0.25$). It compares the dashboard with the wheel, not with the suspension top, so applying it to $a_s(t)$ is an approximation. 
 
-By incorporating this empirical isolation factor ($a_{\text{phone}} = \alpha_{\text{mount}} \cdot a_s(t)$), the simulated peaks dropped to $0.159g$ for minor depressions and $0.417g$ for moderate potholes, aligning with real-world road shock distributions.
+By incorporating this empirical isolation factor ($a_{\text{phone}} = \alpha_{\text{mount}} \cdot a_s(t)$), the simulated peaks dropped to $0.159g$ for minor depressions and $0.417g$ for moderate potholes, closer to the recorded range. The factor was applied after seeing the mismatch, so this agreement is not a test of the model.
 \end{designreflection}
 
 \begin{designreflection}{Handling Adaptive Step Bounds in Dynamic Impact ODEs}
@@ -196,7 +200,7 @@ This resulted in trivial zero acceleration responses. To rectify this numerical 
 \end{designreflection}
 
 \subsection{Cross-Modal Consistency Validation and Severity Scoring}
-To validate whether the predicted optical 3D geometry is physically coherent, the validation engine compares the simulated peak acceleration $\hat{a}_{\text{sim}}$ with the empirical expected shock envelope $a_{\text{exp}}$ calibrated from 96 ground-truth pothole waveforms:
+To check whether the estimated geometry is consistent with the simulation, the engine compares the simulated peak acceleration $\hat{a}_{\text{sim}}$ with the empirical expected shock envelope $a_{\text{exp}}$ set by hand near the range of the 96 recorded shocks, which have no measured depth:
 \begin{equation}
     a_{\text{exp}}(d_{\max}, v) = 0.08 \cdot (d_{\max})^{0.82} \cdot \left(\frac{v}{35.0}\right)^{0.5} \quad [g]
 \end{equation}
@@ -212,12 +216,12 @@ The continuous Dynamic Confidence Score $C_{\text{dyn}}$ is evaluated through a 
     \label{eq:confidence_score_formula}
 \end{equation}
 
-A candidate detection is granted civil engineering validation if $C_{\text{dyn}} \ge 0.65$. If $\epsilon_{\text{res}}$ deviates significantly, the detection is flagged as either \texttt{SUSPICIOUS\_OVERESTIMATE} (suggesting optical glare or shadow artifacts exaggerating depth) or \texttt{SUSPICIOUS\_UNDERESTIMATE} (suggesting water-filled puddles masking true cavity depth).
+A detection is marked as consistent if $C_{\text{dyn}} \ge 0.65$. This is not an engineering validation. If $\epsilon_{\text{res}}$ deviates significantly, the detection is flagged as either \texttt{SUSPICIOUS\_OVERESTIMATE} (suggesting optical glare or shadow artifacts exaggerating depth) or \texttt{SUSPICIOUS\_UNDERESTIMATE} (suggesting water-filled puddles masking true cavity depth).
 
 \begin{table}[h!]
 \centering
 \small
-\caption{End-to-End Pipeline Evaluation Census Across Sample Test Image Ingestion}
+\caption{November 2026 pipeline output on five sample images. Sizes and depths are estimates from the old distance formula, not measurements. ``Physically validated'' means only that the check above passed.}
 \label{tab:pipeline_evaluation_results}
 \begin{tabular}{lcccccccl}
 \hline
@@ -230,4 +234,4 @@ A candidate detection is granted civil engineering validation if $C_{\text{dyn}}
 \end{tabular}
 \end{table}
 
-The master inference pipeline integrates these modules into a single, cohesive executable ([`src/main_pipeline.py`](file:///d:/DSN3099-EPICS/Implementation/src/main_pipeline.py)), providing autonomous road infrastructure monitoring capable of processing raw dashcam video streams and producing verified 3D road condition audits in real time.
+The master inference pipeline integrates these modules into a single, cohesive executable (\texttt{src/main\_pipeline.py}), which is not in this repository. Its depths were not verified.

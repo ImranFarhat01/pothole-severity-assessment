@@ -4,6 +4,8 @@ A research prototype for road inspection. CAVIS detects potholes in a dashcam im
 
 Developed as part of the EPICS project at VIT Bhopal.
 
+[![Tests](https://github.com/ImranFarhat01/pothole-severity-assessment/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ImranFarhat01/pothole-severity-assessment/actions/workflows/tests.yml)
+
 **Live demo:** https://pothole-severity-assessment.streamlit.app
 
 ## Key Features
@@ -42,8 +44,13 @@ Reproduce the vibration result and run the tests:
 ```bash
 python vibration_detection/leave_one_trip_out.py
 python vibration_detection/robustness_checks.py
+pip install -r tests/requirements.txt
 python -m pytest tests
 ```
+
+GitHub runs the same tests on every pull request and every change to `main`.
+
+`documentation/` and `eda_report/` describe the November 2026 design. Their claims were checked and corrected in December 2026, and [eda_report/README.md](eda_report/README.md) says which of the saved files can be quoted.
 
 The checks of the distance and depth formulas, with their limits and downloads, are in [depth_validation/README.md](depth_validation/README.md).
 

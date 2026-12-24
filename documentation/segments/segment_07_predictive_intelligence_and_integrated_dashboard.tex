@@ -6,10 +6,14 @@
 \section{Predictive Degradation Intelligence, Sensor Pipeline Transparency \& Integrated Visualization}
 \label{sec:predictive_and_integrated_dashboard}
 
-\subsection{Architectural Blueprint for Predictive Infrastructure Maintenance}
-In conventional civil road asset management, municipal highway authorities operate under an expensive reactive maintenance regime: repairs are initiated only after severe structural pavement failure or public grievances through citizen portals. A minor surface depression (Tier~1, $d < 3.2\,\text{cm}$) can be patched with bituminous sealing at negligible cost ($\approx \text{\textsterling}300$--$400$ per cavity) when addressed early. However, when surface water ingress, monsoon moisture, and repeated commercial vehicle dynamic axle loads penetrate the unbound aggregate sub-base, the cavity undergoes exponential mechanical deterioration.
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} This describes the Version 2.5.0 dashboard of November 2026, whose \texttt{src/} code is not in this repository. The current app shows no repair cost, health score, urgency or forecast, because all of them need a measured depth. The growth, cost and score formulas below were chosen by hand and have not been tested.}}
+\medskip
 
-Under continuous traffic shear stresses, water trapped within the pavement acts as a hydraulic wedge. Passing truck radial tires create instantaneous pore-water pressure spikes that strip bituminous binder from stone aggregate. Within 90--120 days of unaddressed moisture saturation, a minor depression escalates into a deep structural crater (Tier~3, $d > 6.5\,\text{cm}$), forcing full-depth excavation and sub-base reconstruction---escalating costs by 10--15$\times$ versus preventative intervention.
+\subsection{Architectural Blueprint for Predictive Infrastructure Maintenance}
+In conventional civil road asset management, municipal highway authorities operate under an expensive reactive maintenance regime: repairs are initiated only after severe structural pavement failure or public grievances through citizen portals. A minor surface depression (Tier~1, $d < 3.2\,\text{cm}$) can be patched with bituminous sealing at low cost when addressed early. However, when surface water ingress, monsoon moisture, and repeated commercial vehicle dynamic axle loads penetrate the unbound aggregate sub-base, the cavity can grow much faster.
+
+Under continuous traffic shear stresses, water trapped within the pavement acts as a hydraulic wedge. Passing truck radial tires create instantaneous pore-water pressure spikes that strip bituminous binder from stone aggregate. Left alone, a minor depression can become a deep crater (Tier~3, $d > 6.5\,\text{cm}$) that needs full-depth repair at a higher cost. How fast this happens, and at what cost, was not measured in this project.
 
 \begin{designreflection}{Formulating the Time-to-Failure Super-Linear Growth Model}
 When civil engineers model pothole expansion over time, a common trap is assuming idealized linear deterioration ($\Delta d \propto t$). In real pavement mechanics, pothole degradation is intensely non-linear---an initial incubation followed by rapid collapse.
@@ -20,7 +24,7 @@ I formulated a super-linear growth exponent ($\beta = 1.25$) modulated by rainfa
 \[
 d(t) = d_0 \left( 1 + \alpha_{\text{surface}} \cdot \frac{t^\beta}{10} \cdot \kappa_{\text{env}} \cdot \kappa_{\text{traffic}} \right)
 \]
-Under this formulation, a $3.5\,\text{cm}$ pothole exhibits modest growth in the first 30 days, then accelerates sharply, crossing the critical safety boundary ($d_{\text{crit}} = 6.5\,\text{cm}$) by Day~112. This provides municipal divisions with a mathematically verifiable TTF window.
+Under this formulation, a $3.5\,\text{cm}$ pothole exhibits modest growth in the first 30 days, then accelerates sharply, crossing the critical safety boundary ($d_{\text{crit}} = 6.5\,\text{cm}$) by Day~112. That day follows from the chosen constants. It is not a prediction checked on a real road.
 \end{designreflection}
 
 \subsection{Mathematical Formulation of Pavement Degradation Dynamics}
@@ -33,7 +37,7 @@ Given an initial optical 3D reconstructed cavity depth $d_0$ and transverse widt
 \end{equation}
 where $D_{\text{subbase}} \approx 15.0\,\text{cm}$ is the structural depth limit for complete wearing-course erosion. $\kappa_{\text{env}} \in [1.0, 1.8]$ is the regional monsoon rainfall factor; $\kappa_{\text{traffic}} = 1.0 + 1.8 \cdot \rho_{\text{truck}}$ is the heavy freight multiplier.
 
-The surface degradation coefficient $\alpha_{\text{surface}}$ is calibrated across five pavement material classifications:
+The surface degradation coefficient $\alpha_{\text{surface}}$ is set by hand for five pavement materials:
 \begin{equation}
     \alpha_{\text{surface}} = 
     \begin{cases}
@@ -79,7 +83,7 @@ For a moderate pothole with $d_0 = 3.8\,\text{cm}$, $W_0 = 40\,\text{cm}$: the m
 \subsection{Repair Cost Estimation: PWD Rate Model}
 % =========================================================================
 
-A key engineer-facing output of the redesigned dashboard is an instant bituminous material cost estimate directly derived from the 3D reconstructed cavity volumes. The estimate uses Indian Public Works Department (PWD) standard rates for bituminous premix patching:
+A key engineer-facing output of the redesigned dashboard is an instant bituminous material cost estimate directly derived from the 3D reconstructed cavity volumes. The rate and labour multiplier were attributed to the Indian Public Works Department (PWD), but no source document was kept, so treat them as assumed:
 
 \begin{equation}
     \mathcal{C}_{\text{repair}} = V_{\text{total}} \times R_{\text{bituminous}} \times \lambda_{\text{labour}}
@@ -89,11 +93,11 @@ A key engineer-facing output of the redesigned dashboard is an instant bituminou
 where:
 \begin{align*}
     V_{\text{total}} &= \sum_{i=1}^{N} V_i \times 10^{-6} \quad [\text{m}^3] \quad \text{(sum of reconstructed cavity volumes, cm}^3 \to \text{m}^3\text{)} \\
-    R_{\text{bituminous}} &= \text{\rupee}8{,}000 / \text{m}^3 \quad \text{(PWD 2024 schedule of rates, dense bituminous macadam)} \\
+    R_{\text{bituminous}} &= \text{\rupee}8{,}000 / \text{m}^3 \quad \text{(assumed rate, source not confirmed)} \\
     \lambda_{\text{labour}} &= 1.4 \quad \text{(1.4$\times$ multiplier for excavation, compaction, and labour overhead)}
 \end{align*}
 
-This model provides first-order material procurement estimates that enable field engineers to generate preliminary bill-of-quantities (BOQ) directly from the dashcam survey output---without additional site inspections. For a typical frame containing 3--6 potholes with aggregate volume $\sum V = 5{,}400\,\text{cm}^3 = 0.0054\,\text{m}^3$, the estimated cost is:
+Because the volume rests on an estimated depth, the result cannot replace a site inspection. For a typical frame containing 3--6 potholes with aggregate volume $\sum V = 5{,}400\,\text{cm}^3 = 0.0054\,\text{m}^3$, the estimated cost is:
 \begin{equation}
     \mathcal{C}_{\text{repair}} = 0.0054 \times 8{,}000 \times 1.4 = \text{\rupee}60.5 \approx \text{\rupee}61
 \end{equation}
@@ -143,13 +147,13 @@ The Repair Urgency Label is derived from the worst-case hazard profile in the su
     \label{eq:urgency_logic}
 \end{equation}
 
-This four-tier urgency classification directly maps to municipal maintenance work-order categories under the Model Road Maintenance Manual (IRC SP 16) for rural roads.
+These limits are the project's own. No match with an IRC work-order category has been confirmed.
 
 % =========================================================================
 \subsection{Sensor Reading Pipeline Transparency}
 % =========================================================================
 
-A central innovation in the revised EPICS DSN3099 dashboard is the \textbf{Sensor Reading Pipeline} section: a step-by-step, engineer-facing disclosure of how every physical measurement is computed from raw image pixels. This transparency is essential for civil engineering acceptance of AI-driven road assessments, as engineers must be able to audit and challenge sensor readings before authorizing repair expenditure.
+A central innovation in the revised EPICS DSN3099 dashboard is the \textbf{Sensor Reading Pipeline} section: a step-by-step, engineer-facing disclosure of how every physical measurement is computed from raw image pixels. The aim is to let an engineer check each step.
 
 The pipeline exposes five consecutive computation stages, shown for the worst-detected pothole in each uploaded frame:
 
@@ -208,7 +212,7 @@ This pipeline is rendered in the Streamlit dashboard as five interactive ``stage
 \subsection{Redesigned Streamlit Dashboard Architecture}
 % =========================================================================
 
-The EPICS DSN3099 user interface was redesigned from a preset-driven demonstration tool into a production-grade field assessment console. The key architectural changes are documented below.
+The EPICS DSN3099 user interface was redesigned from a preset-driven demonstration tool into an upload-only prototype. The key architectural changes are documented below.
 
 \subsubsection{Module 1 --- Pothole Detection \& 3D Analysis}
 
@@ -248,14 +252,14 @@ By collapsing Module 1 to a single \texttt{st.file\_uploader}, the interaction i
 \subsubsection{Module 2 --- Real-Time Video Stream Pipeline}
 Unchanged from prior version. Processes sequential dashcam frames with IoU/Kalman multi-target tracking, displaying per-frame detection latency, real-time FPS, and unique track count.
 
-\subsubsection{Module 3 --- AASHTO Degradation Forecaster}
+\subsubsection{Module 3 --- Degradation Forecaster}
 Unchanged. Dynamic timeline slider (0--180 days) applying Equation~\ref{eq:depth_forecast} to user-specified initial cavity geometry and pavement material type, producing Time-to-Failure and cost escalation curves.
 
 \subsubsection{Module 4 --- Geospatial GIS Safety Map}
 Unchanged. Leaflet.js interactive corridor map with color-coded pothole markers, breadcrumb survey trajectory, Road Quality Score computation, and Connectivity Gap Severity Index alerts.
 
 \subsubsection{Module 5 --- ML Models \& Benchmark Hub}
-Unchanged. Comparative benchmark table (RF, XGBoost, LightGBM, Gradient Boosting), confusion matrix, and feature importance plots from the hyperparameter tuning report.
+Unchanged. Comparative benchmark table (RF, XGBoost, LightGBM, Gradient Boosting), confusion matrix, and feature importance plots from the hyperparameter tuning report. These scores measure agreement with formula-made labels, not accuracy on real potholes.
 
 % =========================================================================
 \subsection{Forecasting and Dashboard Settings}
@@ -295,4 +299,4 @@ Table~\ref{tab:predictive_metrics} lists the settings of the forecasting pipelin
 \end{tabular}
 \end{table}
 
-The resulting unified dashboard (\texttt{src/app.py}) establishes a complete technological lifecycle: from monocular windshield RGB pixels and smartphone accelerometers, through estimated 3D reconstruction and a physics-based consistency check, to transparent sensor pipeline disclosure, automated repair cost estimation, corridor health scoring, and actionable municipal GIS intelligence --- all within a single Streamlit application requiring no specialist GIS or simulation software.
+The resulting unified dashboard (\texttt{src/app.py}) put these steps in one Streamlit application: estimated 3D reconstruction, a consistency check, repair cost, corridor score and a demonstration map.
