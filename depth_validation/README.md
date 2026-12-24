@@ -6,7 +6,7 @@ Three public datasets with measured road shape are used here. Nothing is trained
 |---|---|---|---|
 | [RSRD](https://thu-rsxd.com/rsrd/), China, car camera and laser | Distance and depth | Open, no account, CC BY-NC | Done |
 | [Stereo pothole datasets](https://github.com/ruirangerfan/stereo_pothole_datasets), close-up photos | Depth only | Open, MIT | Done |
-| [CARD](https://huggingface.co/CARD-Data), Germany, car camera and laser | Distance and depth | Owners approve each request | Waiting |
+| [CARD](https://huggingface.co/CARD-Data), Germany, car camera and laser | Distance and depth | Owners approve each request | Done |
 
 ## Results
 
@@ -52,7 +52,32 @@ Cite Zhao et al., *A road surface reconstruction dataset for autonomous driving*
 
 Compares this project's distance, size and depth formulas with [CARD](https://huggingface.co/CARD-Data), a public dataset of road photos with laser-scanned road shape. Nothing is trained. Results are for German roads and CARD's camera, not for Indian roads.
 
-**Status:** the scripts read real CARD files. A trial on one road worked, but its photos came mostly from a waiting car, so the same pothole was counted several times. Photos are now kept only if the car has moved at least 1 m. There are no results to quote yet. The trial also showed that lengths taken from a box read too long: the labelled boxes leave a little space above and below the hole, and seen at a low angle that space covers a lot of road.
+## Results
+
+215 photos from seven roads, 78 separate potholes, 1.5 to 7.7 cm deep. The ranges in brackets are 95% ranges over roads.
+
+| Question | Typical error |
+|---|---|
+| Distance, 4 to 13 m, camera measured | 1.8% (1.4 to 2.3) |
+| Road length covered by the box, camera measured | 3.3% |
+| Pothole width from the box, camera measured | 14%, about 7 cm (8 to 18%) |
+| Pothole length from the box, camera measured | Reads 1.6 times too long (1.5 to 1.7) |
+| Distance with the app's old assumed camera | 31.5%, always too short |
+
+| Depth | All 78 | The 52 of 2.5 cm or more |
+|---|---|---|
+| Our formula, given the true size | 1.19 cm | 1.65 cm |
+| Our formula, size from the photo | 1.19 cm | 1.84 cm |
+| Plain guess (median of the other roads) | 1.06 cm | 0.60 cm |
+
+- **Distance and width hold up** when the camera is known. Its height and tilt came from the same laser scans, so this is the best case.
+- **Length does not.** The equation is right, but labelled boxes are looser than the hole, and at a low angle a few pixels cover a lot of road.
+- **The depth formula does not work.** It reads about 1.2 cm too shallow and gives the right IRC:82-2015 depth class for 41% of potholes. The plain guess gets 54%.
+- **Size holds a little information about depth** (rank correlation 0.55 for width, 0.64 for length). Refitting the formula on the other roads gives 0.75 cm, but the gain disappears without the car park road, so it is not a result to rely on.
+
+**Limits.** Seven German roads, one car and camera, boxes drawn by CARD and not by our detector. 23 of the 78 potholes are in one car park. The pictures of 24 potholes were checked by eye: all sit on real road damage, but a few of the shallowest are broken surface more than clear holes. Two dips hold water, which can hide some of the depth. Two pairs of holes less than 1 m apart are counted as one each.
+
+`card_summary.py` repeats the ranges and follow-up questions from the saved tables, without any CARD files.
 
 ## Steps on Windows
 

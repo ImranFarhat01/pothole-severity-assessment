@@ -21,8 +21,11 @@ Developed as part of the EPICS project at VIT Bhopal.
 | Pothole detection from images (YOLOv8s) | 153 test images, IoU 0.35, confidence 0.15 | Precision 0.60, recall 0.55, F1 0.57 |
 | Same detector, validation set | Validation split | mAP50 0.544 |
 | Distance formula, with the camera measured | 2,793 car photos with laser scans (RSRD, China) | Typical error 4.7%, or 1.4% with a tilt correction |
+| Distance formula, with the camera measured | 261 boxes in 204 car photos with laser scans (CARD, 7 German roads) | Typical error 1.8% |
+| Pothole size from a labelled box, with the camera measured | 78 potholes with laser size (CARD) | Width 14% off (about 7 cm). Length reads about 1.6 times too long |
+| Depth formula, given the true size | 78 potholes with laser depth (CARD) | Error 1.19 cm, no better than a plain guess (1.06 cm) |
 | Depth formula, given the true size | 8 clear potholes with laser depth (RSRD) | Error 0.94 cm, no better than a plain guess (0.86 cm) |
-| Depth and severity from one photo | See the row above | Not supported, so the app does not show them |
+| Depth and severity from one photo | See the rows above | Not supported, so the app does not show them |
 
 Notes:
 - The vibration result is not just a speed effect: speed alone scores 0.666, and comparing only windows driven within 1 m/s of each other still gives 0.868. Adding speed to vibration does not help.
