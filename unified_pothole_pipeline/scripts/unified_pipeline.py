@@ -1,6 +1,6 @@
 """
 =============================================================================
-UNIFIED POTHOLE PIPELINE: DETECTION AND SIZE
+UNIFIED POTHOLE PIPELINE: DETECTION, SIZE AND 3D ILLUSTRATION
 =============================================================================
 Author: EPICS DSN3099
 Unified Stages Executed per Scene:
@@ -8,11 +8,12 @@ Unified Stages Executed per Scene:
   2. Multi-Spectral Color Segmentation (Adaptive Otsu + CIE-LAB Chrominance Mask)
   3. Flat-Ground Camera Geometry (distance, width and length of each box)
   4. Shock Descriptors from the supplied or simulated acceleration window
-  5. 4-Panel Summary Picture & Machine-Readable Report
+  5. 3D Illustration & .PLY Point Cloud Export (pothole_3d.py)
+  6. 6-Panel Summary Picture & Machine-Readable Report
 
-Depth and severity are not reported. On potholes measured by laser, depth guessed
-from the size of the box was no better than guessing the usual depth
-(depth_validation/README.md).
+The depth behind the 3D illustration is estimated from the size of the box, not
+measured. On potholes measured by laser that estimate was no better than guessing
+the usual depth (depth_validation/README.md), so no severity is built on it.
 =============================================================================
 """
 
@@ -28,7 +29,8 @@ import matplotlib.pyplot as plt
 from ultralytics import YOLO
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from road_geometry import DEFAULT_CAMERA, box_geometry
+from pothole_3d import UNKNOWN_LENGTH_RATIO, from_photo
+from road_geometry import DEFAULT_CAMERA, box_geometry, depth_prior_cm
 
 class UnifiedPotholePipeline:
     def __init__(self, pipeline_root=None):
@@ -122,7 +124,7 @@ class UnifiedPotholePipeline:
     # ── MASTER END-TO-END EXECUTION ──
     def run_scene_inference(self, image_path, sensor_acc_z=None, speed_mps=11.5, fs=20.0, output_prefix="pothole_run", conf_thresh=0.15, fallback_to_cavity=False, shock_is_simulated=False, camera=DEFAULT_CAMERA):
         """
-        Executes detection, segmentation and size estimation.
+        Executes detection, segmentation, size estimation and the 3D illustration.
 
         When the detector finds nothing the scene is reported as having no pothole.
         fallback_to_cavity=True instead analyses the largest dark region, for
@@ -225,12 +227,20 @@ class UnifiedPotholePipeline:
             
             conf_label = "unconfirmed" if conf is None else f"conf {conf:.2f}"
             
-            # ── 4-PANEL SUMMARY ──
-            fig = plt.figure(figsize=(15, 12), dpi=150)
+            # ── 3D ILLUSTRATION ──
+            shape_length_m = geometry.length_m if geometry.reliable else geometry.width_m * UNKNOWN_LENGTH_RATIO
+            est_depth_cm = depth_prior_cm(geometry.width_m, shape_length_m)
+            surface = from_photo(img_bgr, (x1, y1, x2, y2), seg_mask, est_depth_cm, camera=camera)
+            ply_path = os.path.join(self.outputs_dir, f"{output_prefix}_pothole_{p_idx+1}.ply")
+            with open(ply_path, "w") as f:
+                f.write(surface.ply())
+            
+            # ── 6-PANEL SUMMARY ──
+            fig = plt.figure(figsize=(20, 12), dpi=150)
             plt.subplots_adjust(wspace=0.25, hspace=0.30)
             
             # Panel 1: YOLOv8 Scene Detection
-            ax1 = fig.add_subplot(2, 2, 1)
+            ax1 = fig.add_subplot(2, 3, 1)
             vis_scene = img_rgb.copy()
             cv2.rectangle(vis_scene, (x1, y1), (x2, y2), (255, 60, 0), 3)
             cv2.putText(vis_scene, f"Pothole #{p_idx+1} ({conf_label})",
@@ -240,7 +250,7 @@ class UnifiedPotholePipeline:
             ax1.axis("off")
             
             # Panel 2: Color Segmentation (CIE-LAB / HSV)
-            ax2 = fig.add_subplot(2, 2, 2)
+            ax2 = fig.add_subplot(2, 3, 2)
             seg_overlay = crop_rgb.copy()
             color_mask = np.zeros_like(crop_rgb)
             color_mask[seg_mask > 0] = [0, 255, 60]
@@ -250,7 +260,7 @@ class UnifiedPotholePipeline:
             ax2.axis("off")
             
             # Panel 3: Vehicle Sensor IMU Shock Stream
-            ax3 = fig.add_subplot(2, 2, 3)
+            ax3 = fig.add_subplot(2, 3, 3)
             t_pts = np.linspace(-1.0, 1.0, len(sensor_acc_z))
             ax3.plot(t_pts, sensor_acc_z, color="#1f77b4", lw=1.5, label="Vertical Acc Az (g)")
             ax3.axhline(0.0, color="gray", linestyle="--", alpha=0.5)
@@ -261,9 +271,26 @@ class UnifiedPotholePipeline:
             ax3.grid(True, linestyle="--", alpha=0.5)
             ax3.legend(loc="upper right", fontsize=8)
             
-            # Panel 4: Summary
-            ax4 = fig.add_subplot(2, 2, 4)
-            ax4.axis("off")
+            # Panels 4 and 5: 3D illustration, from above and at an angle
+            ax4 = fig.add_subplot(2, 3, 4)
+            view = ax4.pcolormesh(surface.x_cm, surface.y_cm, -surface.z_cm, cmap="inferno", shading="nearest")
+            fig.colorbar(view, ax=ax4, fraction=0.046, pad=0.04, label="Depth (cm)")
+            ax4.set_aspect("equal")
+            ax4.set_title(f"(4) Illustration, depth not measured\nSeen from above | Assumed depth: {est_depth_cm:.1f} cm", fontsize=11, fontweight="bold")
+            ax4.set_xlabel("Width (cm)", fontsize=9)
+            ax4.set_ylabel("Length along the road (cm)", fontsize=9)
+            
+            ax5 = fig.add_subplot(2, 3, 5, projection="3d")
+            ax5.plot_surface(*np.meshgrid(surface.x_cm, surface.y_cm), surface.z_cm, cmap="magma", edgecolor="none")
+            ax5.set_title(f"(5) Illustration, depth not measured\nVolume if that depth is right: {surface.volume_litres:.1f} litres", fontsize=11, fontweight="bold")
+            ax5.set_xlabel("Width (cm)", fontsize=8)
+            ax5.set_ylabel("Length (cm)", fontsize=8)
+            ax5.set_zlabel("Height (cm)", fontsize=8)
+            ax5.view_init(elev=28, azim=-58)
+            
+            # Panel 6: Summary
+            ax6 = fig.add_subplot(2, 3, 6)
+            ax6.axis("off")
             summary_text = (
                 f"POTHOLE SUMMARY\n"
                 f"-----------------------------------------\n"
@@ -273,13 +300,14 @@ class UnifiedPotholePipeline:
                 f"• Cavity Fill Ratio     : {seg_metrics['seg_fill_ratio']*100:.1f} %\n"
                 f"• Shock ({'simulated' if shock_is_simulated else 'uploaded'})     : {sensor_feats['sen_acc_ptp']:.2f} g\n"
                 f"-----------------------------------------\n"
-                "Depth and severity: measure on site"
+                "Depth is assumed for the 3D picture only.\n"
+                "Measure depth and severity on site"
             )
-            ax4.text(0.05, 0.50, summary_text, fontsize=10, family="monospace",
+            ax6.text(0.05, 0.50, summary_text, fontsize=10, family="monospace",
                      verticalalignment="center", bbox=dict(boxstyle="round,pad=0.8", facecolor="#f5f7fa", edgecolor="#1f77b4", lw=2.5))
-            ax4.set_title("(4) Summary", fontsize=11, fontweight="bold")
+            ax6.set_title("(6) Summary", fontsize=11, fontweight="bold")
             
-            plt.suptitle(f"POTHOLE DETECTION AND SIZE\n"
+            plt.suptitle(f"POTHOLE DETECTION, SIZE AND 3D ILLUSTRATION\n"
                          f"Location: [{norm_cx:.2f}, {norm_cy:.2f}] | Ground Z: {z_ground:.2f}m",
                          fontsize=13, fontweight="bold", y=0.98)
                          
@@ -307,11 +335,19 @@ class UnifiedPotholePipeline:
                     "width_cm": round(float(phys_w_cm), 1),
                     "length_cm": round(float(phys_l_cm), 1)
                 },
+                "illustration_3d": {
+                    "assumed_depth_cm": round(float(est_depth_cm), 1),
+                    "depth_measured": surface.depth_is_measured,
+                    "depth_source": surface.source_text,
+                    "length_known": surface.length_known,
+                    "volume_litres_if_depth_is_right": round(surface.volume_litres, 1)
+                },
                 "segmentation": seg_metrics,
                 "sensor_telemetry": sensor_feats,
                 "shock_is_simulated": shock_is_simulated,
                 "artifacts": {
-                    "dashboard_png": dash_path
+                    "dashboard_png": dash_path,
+                    "point_cloud_ply": ply_path
                 }
             }
             potholes_summary.append(pothole_entry)

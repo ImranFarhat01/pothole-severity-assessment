@@ -24,15 +24,38 @@ def everything_shown(app):
     return " ".join(parts).lower()
 
 
-def test_depth_and_severity_are_not_given(page):
+def test_severity_is_not_given(page):
     text = everything_shown(page)
-    assert "cannot be told from one photo" in text
-    for claim in ("estimated depth", "tier 1", "tier 2", "tier 3", "minor routine", "moderate priority"):
+    for claim in ("tier 1", "tier 2", "tier 3", "minor routine", "moderate priority", "critical hazard"):
         assert claim not in text
     entries = [{k: v for k, v in p.items() if k != "artifacts"} for p in page.session_state["potholes_data"]]
     report = json.dumps(entries).lower()
-    for field in ("depth", "tier", "severity", "volume"):
-        assert field not in report
+    assert "tier" not in report and "severity" not in report
+
+
+def test_3d_view_of_a_photo_is_marked_as_an_illustration(page):
+    text = everything_shown(page)
+    assert "illustration, depth not measured" in text
+    assert "no better than guessing the usual depth" in text
+    shape = page.session_state["potholes_data"][0]["illustration_3d"]
+    assert shape["depth_measured"] is False and "not measured" in shape["depth_source"]
+
+
+def test_real_potholes_are_shown_as_measured_with_credit(page):
+    text = everything_shown(page)
+    assert "measured by laser" in text
+    assert "cc by 4.0" in text and "2605.05014" in text
+
+
+def test_depth_measured_on_site_replaces_the_estimate(page):
+    field = next(n for n in page.number_input if n.label.startswith("DEPTH MEASURED ON SITE"))
+    field.set_value(7.5).run()
+    assert not page.exception
+    text = everything_shown(page)
+    assert "`7.5 cm`, measured by you" in text
+    assert "illustration, depth not measured" not in text
+    field = next(n for n in page.number_input if n.label.startswith("DEPTH MEASURED ON SITE"))
+    field.set_value(0.0).run()
 
 
 def test_length_warning_is_shown(page):
