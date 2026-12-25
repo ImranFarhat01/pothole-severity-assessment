@@ -9,6 +9,7 @@
   python run.py diagnose --model small    show what limits a trained model (validation only)
   python run.py choose                    pick model and threshold on validation images
   python run.py test                      score the locked choice on the test images, once
+  python run.py check-indian-roads        after the test: why Indian Roads scored so low
 """
 import argparse
 import hashlib
@@ -456,6 +457,14 @@ def cmd_test(a):
     print((RESULTS / "final_test.md").read_text())
 
 
+def cmd_check_indian_roads(a):
+    import sys
+    from indian_roads_check import check
+    if not (RESULTS / "final_test.json").exists():
+        raise SystemExit("This check is for after the final test.")
+    check(sys.modules[__name__])
+
+
 def run_table(runs, names):
     """The same recipe trained with different random starts, on the RDD2022 test photos."""
     if len(runs) < 2:
@@ -518,6 +527,7 @@ def main():
     q.add_argument("--model", choices=MODELS, required=True)
     s.add_parser("choose")
     s.add_parser("test")
+    s.add_parser("check-indian-roads")
     a = p.parse_args()
     globals()["cmd_" + a.cmd.replace("-", "_")](a)
 

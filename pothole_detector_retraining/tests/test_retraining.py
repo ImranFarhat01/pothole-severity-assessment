@@ -274,3 +274,17 @@ def test_photos_of_a_known_place_are_found():
     v = np.eye(len(SAMPLES), dtype=np.float32)
     assert seen_before(SAMPLES[:1], SAMPLES, np.vstack([v[:1], v])) == [0]
     assert seen_before(SAMPLES[:1], SAMPLES[1:], np.vstack([v[:1], v[1:]])) == []
+
+
+def test_changed_photos_keep_their_boxes_in_place():
+    from indian_roads_check import cut_bars, shrink
+    img = np.zeros((100, 100, 3), np.uint8)
+    img[:, 20:80] = 120  # black bars left and right
+    img[40:60, 50:70] = (0, 0, 255)
+    for change, size in ((cut_bars, 20 * 20), (shrink, 7 * 7)):
+        out, [(cx, cy, w, h)] = change(img, [[.6, .5, .2, .2]])
+        H, W = out.shape[:2]
+        y1, y2, x1, x2 = (round(v) for v in ((cy - h / 2) * H, (cy + h / 2) * H, (cx - w / 2) * W, (cx + w / 2) * W))
+        red = (out[..., 2] > 200) & (out[..., 1] < 60)
+        assert red[max(y1 - 1, 0):y2 + 1, max(x1 - 1, 0):x2 + 1].sum() == red.sum() > .5 * size
+    assert cut_bars(img, [])[0].shape == (100, 60, 3)
