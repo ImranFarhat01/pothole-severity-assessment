@@ -147,14 +147,24 @@ The test was run once, on 25 December 2026, and is used up. No model or threshol
 | False alarm rate, photos with no pothole label | 0.085 (0.056 to 0.124) |
 | Balanced accuracy per photo | 0.478 (0.455 to 0.495) |
 
-**The cause is still open.** So far:
+**Most likely cause: the photos and labels are of a different kind. No processing mistake was found.** `check-indian-roads` was run on 25 December 2026, after the test. Its scores explain the failure and are not results.
 
-- No mistake was found in the code, the class numbers or the label boxes that were viewed. Both datasets go through the same scoring code. Box placement alone cannot explain the result, because the model reports nothing at all in 96% of the pothole photos.
-- A real difference between the photos looks more likely. In the samples viewed, many pothole photos look down at the surface from close by, and many labels mark loose gravel or worn patches. RDD2022 is taken through a car windscreen. Many of the bump and unpaved photos do look along the road, which may be why false alarms are more common than detections.
-- The labelled areas are larger: 1,630 of 1,784 cover more than 2% of the photo, against 163 of 658 in the RDD2022 test. Size alone is not a full explanation, because the `gentle` model finds 39% of the RDD2022 potholes of that size.
-- `check-indian-roads` tests this further. If `gentle`, which did train on Indian Roads, does well with the same labels and code, a label or preparation mistake becomes unlikely.
+| Check | AP50 | AP at IoU 0.1 | Pothole photos caught | False alarm rate |
+|---|---|---|---|---|
+| `rdd-gentle`, all photos, as in the test | 0.019 | 0.152 | 0.041 | 0.085 |
+| `rdd-gentle`, black bars cut off | 0.014 | 0.134 | 0.047 | 0.084 |
+| `rdd-gentle`, photos shrunk to a third | 0.033 | 0.139 | 0.053 | 0.043 |
+| `rdd-gentle`, bars cut off, then shrunk | 0.044 | 0.162 | 0.087 | 0.049 |
+| `rdd-gentle`, Indian Roads test part only | 0.007 | 0.100 | 0.026 | 0.083 |
+| `gentle`, same test part, trained on Indian Roads | 0.269 | 0.625 | 0.847 | 0.020 |
 
-Until then, claim only that the detector was tested on dashcam photos like those in RDD2022, and that it did not carry over to this dataset.
+- **The code and labels work together.** With the same photos, labels and scoring, `gentle` catches 85% of the pothole photos and `rdd-gentle` 3%. This is a sanity check only: that part has near copies in the training photos, so the score is too high.
+- **A class mix-up was ruled out separately,** because a model trained on swapped labels would learn the swap and still score well. Class 1 is in 69% of the `PotHoles` files and 1.5% of the bump files, and the label boxes that were viewed sit on damaged road.
+- **Pothole size and black bars are not the main cause.** The typical label covers 7.5% of the photo, against 0.8% in the RDD2022 test, but shrinking the photos and cutting off the bars barely helped.
+- **What is left is the kind of photo and the kind of label.** In the samples viewed, many pothole photos look down at the surface from close by, and many labels mark loose gravel or worn patches. RDD2022 is taken through a car windscreen. These checks cannot say how much comes from the photos and how much from the labels.
+- **Box edges are loose in this dataset.** Even `gentle` goes from 0.625 at IoU 0.1 to 0.269 at IoU 0.5.
+
+In the paper, claim only that the detector was tested on dashcam photos like those in RDD2022, and that a model trained on RDD2022 alone did not carry over to this dataset.
 
 **Every recipe tried, by validation AP50:**
 
@@ -196,7 +206,7 @@ Do not report plain accuracy on its own. About 80% of the test photos have no po
 - Places with very many photos always go to training, so the test set has shorter stretches of road.
 - Labels are inconsistent. Many labelled potholes are faint worn patches, and some false alarms look like real damage. On the photos it was trained on, the small model reached an AP50 of only 0.57.
 - The look-alike check can miss the same place seen from a very different angle.
-- Many Indian Roads images are close-ups of the road surface, unlike the dashcam views in RDD2022, so lower scores were expected there. The near total failure is described under Results, and its cause is still open.
+- Many Indian Roads images are close-ups of the road surface, unlike the dashcam views in RDD2022, so lower scores were expected there. The near total failure and its most likely cause are described under Results.
 - Indian Roads labels are noisy. These are left out: `PotHoles` files with no pothole box (about 31%), the `frame` files, which are saved output of another detector with its boxes drawn on, photos where one box covers nearly the whole picture, and 23 ordinary bump and unpaved photos that an automatic check for drawn labels removed by mistake.
 - Precision depends on how many images contain potholes. About 20% of the RDD2022 test images do.
 - The old detector's training list is lost, so it probably trained on some of the new test images. Its row in the results is likely too high and is not a fair comparison.
