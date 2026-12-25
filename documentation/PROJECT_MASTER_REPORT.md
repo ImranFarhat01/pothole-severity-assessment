@@ -5,18 +5,27 @@
 **Repository**: [DSNEPICS_Pothole_Detection](https://github.com/HimanshuMahajan2111/DSNEPICS_Pothole_Detection.git)  
 **Primary Standard**: Indian Roads Congress (IRC:82-2015) & ASTM D6433  
 
+> **Status, December 2026.** This describes the November 2026 design, not what the app does today. Later checks changed several parts:
+> - **Depth and severity from one photo do not work.** On 78 laser-measured potholes the depth formula was no better than a plain guess, so the app gives no severity, repair quantities or safe speed.
+> - **Fusion and the quarter-car model are not used by the app.** No camera and vibration data were recorded together. The fusion model was trained on simulated sensor inputs.
+> - **Distance and width hold up** when the camera height and tilt are measured.
+>
+> Current results are in the [README](../README.md#results), and the depth tests in [depth_validation](../depth_validation/README.md).
+
 ---
 
 ## Executive Summary
 
 Rural road networks represent over 70% of India's road infrastructure under initiatives such as the Pradhan Mantri Gram Sadak Yojana (PMGSY). However, rural roads suffer from accelerated bituminous deterioration, severe moisture-induced stripping, and unmonitored structural pothole formation. Conventional road inspection techniques—relying on manual visual surveys, walking rods, or expensive laser profiler vehicles (costing ₹50 Lakhs to ₹2 Crores)—are logistically and financially unviable for routine rural maintenance.
 
-This project introduces **CAVIS** (Cavity Assessment via Vision, Inertial and Segmentation), an edge-deployable, multi-modal vision-inertial pothole detection, 3D bathymetric profiling, and structural audit system. By fusing low-cost monocular road camera imagery with vehicle-mounted inertial measurement unit (IMU) telemetry through a calibrated 2-DOF Quarter-Car dynamic suspension model and deep learning networks, the system achieves:
+This project introduces **CAVIS** (Cavity Assessment via Vision, Inertial and Segmentation), a research prototype for pothole detection from road images and from vehicle vibration. The two sources were recorded separately and are evaluated separately. The design also describes a 2-DOF Quarter-Car model and a fusion model, which were tested only on simulated inputs. What the project has so far:
 1. **Pothole Detection**: a YOLOv8s detector with validation mAP50 of 0.544, and precision 0.60 and recall 0.55 on 153 test images. None of the test images is free of potholes, so its false alarm rate on clean roads is unknown.
-2. **Vibration Detection**: ROC-AUC 0.888 for pothole windows, leaving one trip out at a time over 1,561 recorded windows. Depth is an estimate from box size and has not been measured.
-3. **Photorealistic 3D Bathymetry**: Physically realistic asphalt shear-cliff fracture modeling, aggregate roughness synthesis, and CAD `.PLY` point cloud generation.
-4. **Actionable Civil Repair Logistics**: Automated step-cut box geometry, dense bituminous cold-mix patch mass, 25 kg bag requirements, RS-1 emulsion tack coat volume, and IRC:82-2015 depth class.
-5. **High-Contrast Skeuobrutalist Interface**: A responsive 5-tab dashboard built with industrial hardware aesthetics, full multi-pothole simultaneous review, and zero hardcoded paths.
+2. **Vibration Detection**: ROC-AUC 0.888 for pothole windows, leaving one trip out at a time over 1,561 recorded windows. It shows that a pothole was hit, not how deep it was.
+3. **3D View**: an illustration of each pothole with a `.PLY` point cloud. The depth is estimated from the size and the shape inside is a typical bowl, so neither is a measurement.
+4. **Repair Quantities (design only)**: formulas for step-cut size, cold-mix mass, bags and tack coat. They need a measured depth, so the app no longer shows them.
+5. **Dashboard**: a Streamlit app with six tabs, described in [streamlit_app/README.md](../streamlit_app/README.md).
+
+The diagram shows the November design. The app today uses the detector, the segmenter, the camera geometry and the 3D view.
 
 ```mermaid
 flowchart TD
@@ -76,13 +85,13 @@ Existing approaches suffer from fundamental limitations:
 - **Laser Profiling (LiDAR / ROMDAS)**: Prohibitively expensive capital expenditure ($>\$50,000$) requiring specialized vehicles that cannot navigate narrow village tracks.
 
 ### 1.3 Proposed EPICS Solution
-CAVIS bridges this gap by cross-calibrating visual features with vehicular vertical dynamic responses through physical principles. A bump detected optically is confirmed dynamically by the chassis shock wave; conversely, an accelerometer spike is spatially grounded by camera bounding boxes.
+The aim is to confirm a pothole seen by the camera with the shock felt by the vehicle, and to place each shock using the camera. This has not been shown yet: it needs camera and vibration data recorded on the same drive, which the project does not have.
 
 ---
 
 ## 2. Hardware Architecture & System Flow
 
-The hardware setup is designed for edge deployment on low-cost compute platforms (e.g., in-cabin smartphone, Raspberry Pi 5, or NVIDIA Jetson Orin Nano):
+The planned hardware is a low-cost platform (e.g., in-cabin smartphone, Raspberry Pi 5, or NVIDIA Jetson Orin Nano). None of these has been built or tested:
 
 | Component | Specification | Deployment Location | Function |
 | :--- | :--- | :--- | :--- |
@@ -96,7 +105,7 @@ The hardware setup is designed for edge deployment on low-cost compute platforms
 ## 3. Computer Vision & Spatial Object Detection Pipeline
 
 ### 3.1 Model Architecture
-The spatial detection module utilizes **YOLOv8s** (Small), balancing real-time edge frame rates ($>35\text{ FPS}$ on GPU) with dense multi-scale feature resolution. The architecture comprises:
+The spatial detection module utilizes **YOLOv8s** (Small), chosen as a balance between speed and detail. Its speed on edge hardware has not been measured. The architecture comprises:
 - **Backbone**: CSPDarknet with Cross-Stage Partial connections and Spatial Pyramid Pooling Fast (SPPF) for multi-scale receptive field capture.
 - **Neck**: Path Aggregation Network (PANet) fusing low-level edge features with semantic contextual layers.
 - **Head**: Decoupled anchor-free prediction heads separating classification from bounding box regression.
@@ -112,7 +121,7 @@ $$\mathcal{L}_{\text{total}} = \lambda_{\text{box}} \mathcal{L}_{\text{CIoU}} + 
 2. **Distribution Focal Loss ($\mathcal{L}_{\text{DFL}}$)**:
    Models bounding box boundaries as continuous probabilistic distributions around ground-truth coordinates, resolving ambiguity in jagged and eroded pothole edges.
 3. **Varifocal Loss ($\mathcal{L}_{\text{VFL}}$)**:
-   Addresses class imbalance by weighting positive samples with their continuous IoU scores.
+   Addresses class imbalance by weighting positive samples with their continuous IoU scores. The Ultralytics YOLOv8 code used here trains with binary cross-entropy for this term, not varifocal loss.
 
 ### 3.3 Camera Frustum Geometry & Metric Scaling
 To convert 2D normalized bounding box coordinates $[w_{\text{norm}}, h_{\text{norm}}]$ into real metric dimensions (centimeters), pinhole perspective projection is applied under assumed mounting parameters:
@@ -123,8 +132,8 @@ To convert 2D normalized bounding box coordinates $[w_{\text{norm}}, h_{\text{no
   $$Z = \frac{f_v \cdot H_{\text{cam}}}{y_b - y_h}, \quad f_v = F_{\text{norm}} \cdot \frac{W_{\text{img}}}{H_{\text{img}}}$$
 - **Width and length**, with $y_t$ the top edge of the box:
   $$W_{\text{phys}} = \frac{w_{\text{norm}} \cdot Z}{F_{\text{norm}}} \times 100 \quad [\text{cm}], \quad L_{\text{phys}} = \left( \frac{f_v \cdot H_{\text{cam}}}{y_t - y_h} - Z \right) \times 100 \quad [\text{cm}]$$
-  The camera height $H_{\text{cam}} = 1.25\text{ m}$, horizon $y_h = 0.45$ and field of view are assumed values, not a calibration. $w_{\text{norm}}$ is a fraction of image width; $y_b$, $y_t$ and $y_h$ are fractions of image height. Implemented in `road_geometry.py`.
-- **Depth prior**, $W$ and $L$ in metres. This is a hand-chosen formula and has not been checked against a measured depth:
+  The camera height $H_{\text{cam}} = 1.25\text{ m}$, horizon $y_h = 0.45$ and field of view are assumed values, not a calibration, so the app now lets the user set the camera. With the camera measured, distance was off by 1.8% and width by 14% on laser-measured roads (CARD), and length read about 1.6 times too long. $w_{\text{norm}}$ is a fraction of image width; $y_b$, $y_t$ and $y_h$ are fractions of image height. Implemented in `road_geometry.py`.
+- **Depth prior**, $W$ and $L$ in metres. This is a hand-chosen formula. Checked in December 2026 on 78 laser-measured potholes (CARD), it was off by 1.19 cm, no better than a plain guess (1.06 cm):
   $$\hat{D} = \text{clip}\left( 3.2 \sqrt{W} \left( \frac{W}{L} \right)^{0.2}, \ 1.2, \ 12.0 \right) \quad [\text{cm}]$$
 - **Projected Surface Area**:
   $$A_{\text{rect}} = W_{\text{phys}} \times L_{\text{phys}} \quad [\text{cm}^2], \quad A_{\text{ellip}} = \frac{\pi}{4} \cdot W_{\text{phys}} \cdot L_{\text{phys}} \quad [\text{cm}^2]$$
@@ -180,7 +189,7 @@ From the vertical acceleration signal $a_z(t)$:
 4. **RMS Vertical Jerk Rate**:
    $$\text{Jerk}_{\text{rms}} = \sqrt{\frac{1}{N-1} \sum_{i=1}^{N-1} \left( \frac{a_{z, i+1} - a_{z, i}}{\Delta t} \right)^2} \quad [g/\text{s}]$$
 5. **Quarter-Car Dynamic Depth Inversion**:
-   By linearizing the impulse response of the unsprung wheel dropping into the cavity:
+   A linear formula with hand-chosen constants. It has not been checked against measured depths. In the CARD data, deeper potholes did not shake the car more:
    $$D_{\text{qc}} = \text{clip}\left( 1.15 + 4.90 \cdot a_{\text{ptp}}, \ 0.90\text{ cm}, \ 11.00\text{ cm} \right) \quad [\text{cm}]$$
 6. **Absorbed Shock Kinetic Energy**:
    $$E_k = \frac{1}{2} k_s \left( \frac{D_{\text{qc}}}{100} \right)^2 \quad [\text{Joules}]$$
@@ -190,7 +199,7 @@ From the vertical acceleration signal $a_z(t)$:
 ## 6. Tri-Branch Multimodal Fusion Engine
 
 ### 6.1 Feature Integration Vector
-To achieve robust depth estimation invariant to environmental glare or vehicle speed variations, optical features and kinematic features are concatenated into a 10-dimensional representation:
+The fusion model was trained on simulated sensor inputs and the app does not use it. Optical features and kinematic features are concatenated into a 10-dimensional representation:
 
 $$\mathbf{x} = \Big[ w_{\text{bbox}}, \ h_{\text{bbox}}, \ \text{Area}_{\text{box}}, \ \Delta d_{\text{midas}}, \ \mathcal{R}_{\text{midas}}, \ \Delta \mathcal{L}_{\text{lum}}, \ a_{\text{ptp}}, \ a_{\text{rms}}, \ \text{Jerk}_{\text{rms}}, \ D_{\text{qc}} \Big]^T \in \mathbb{R}^{10}$$
 
@@ -207,6 +216,8 @@ $$\mathbf{z} = \frac{\mathbf{x} - \boldsymbol{\mu}}{\boldsymbol{\sigma}}$$
   \text{Tier 3 (Critical Hazard)}, & \hat{D}_{\text{fused}} \ge 5.0\text{ cm} 
   \end{cases}$$
 
+The labels were made with thresholds of 3.2 cm and 6.5 cm, not the 2.5 cm and 5.0 cm shown here, which are the IRC:82-2015 size classes. The app does not give severity.
+
 ### 6.3 Agreement With the Depth Formula
 > **What these numbers mean.** The target depth is the formula in the camera geometry section, and the sensor and segmentation inputs were simulated from it. The scores show that the model can recover that formula. They are not accuracy on real potholes. Three box measurements alone reach 97.4% on the same split.
 
@@ -218,7 +229,9 @@ $$\mathbf{z} = \frac{\mathbf{x} - \boldsymbol{\mu}}{\boldsymbol{\sigma}}$$
 
 ---
 
-## 7. Photorealistic 3D Bathymetry & CAD Reconstruction
+## 7. 3D View of a Pothole
+
+> The shape below is a drawing rule, not a measurement. The current app uses a simpler bowl shape (`pothole_3d.py`) and marks the view as an illustration unless a measured depth is typed in.
 
 ### 7.1 Multi-Spectral Cavity Segmentation
 Cavity boundaries are segmented using dual-color-space thresholding in CIE-LAB and HSV:
@@ -231,7 +244,7 @@ For each point $(x, y) \in \mathcal{M}$, the shortest Euclidean distance to the 
 $$\mathcal{D}(x, y) = \min_{(u, v) \notin \mathcal{M}} \sqrt{(x - u)^2 + (y - v)^2}, \quad \mathcal{D}_{\text{norm}}(x, y) = \frac{\mathcal{D}(x, y)}{\max \mathcal{D}}$$
 
 ### 7.3 Tensile Asphalt Shear-Cliff Formulation
-Real asphalt wearing courses fail via brittle tensile shear delamination. Unlike synthetic paraboloids or smooth basins, real road potholes exhibit:
+The November version drew potholes with a steep rim and a rough floor. The numbers were chosen by hand and not taken from measured potholes:
 1. **Shear-Cliff Rim**: An immediate vertical depth drop of ~45% at the crack perimeter.
 2. **Sub-base Floor**: An eroded, irregular floor modulated by exposed stone aggregate.
 
@@ -261,6 +274,8 @@ $$\text{Aspect Ratio} = \left( 1.0, \ \frac{L_{\text{pad}}}{W_{\text{pad}}}, \ Z
 
 ## 8. Civil & Structural Engineering Constraints (IRC:82:2015 & ASTM D6433)
 
+> Sections 8.2 to 8.5 need a measured depth. The app no longer shows repair quantities, suspension risk or a safe speed.
+
 ### 8.1 Pothole Depth Classes
 IRC:82-2015, clause 7.5.3.4, groups potholes by depth:
 
@@ -286,6 +301,7 @@ A rapid-setting cationic bitumen emulsion (RS-1 per IS:8887) must be sprayed acr
 $$A_{\text{tack}} = \frac{W_{\text{box}} \cdot L_{\text{box}}}{10000} + \frac{2 \cdot (W_{\text{box}} + L_{\text{box}}) \cdot D_{\text{box}}}{10000} \quad [\text{m}^2], \quad M_{\text{tack}} = A_{\text{tack}} \times 0.30 \quad [\text{kg}]$$
 
 ### 8.5 Vehicle Dynamics & Speed Constraints
+These formulas and limits were chosen by hand. They have no source or test behind them and must not be used as driving advice.
 1. **Suspension Travel Consumption**: Standard vehicle bump-stop clearance is $H_{\text{stop}} = 7.5\text{ cm}$:
    $$\Delta z_{\text{dyn}} = \min\left( 7.5\text{ cm}, \ D_{\text{fused}} \cdot \left[ \frac{v_x}{40.0} \right]^{0.42} \right)$$
    $$\text{Stroke Consumption Pct} = \min\left( 100\%, \ \frac{\Delta z_{\text{dyn}}}{7.5} \times 100\% \right)$$
@@ -301,6 +317,8 @@ $$A_{\text{tack}} = \frac{W_{\text{box}} \cdot L_{\text{box}}}{10000} + \frac{2 
 The interface departs from flat, sterile software conventions in favor of **Skeuobrutalism**—combining the physical tactile cues of heavy industrial telemetric equipment (embossed metal panels, screw-head rivets, tactile pushbuttons, mechanical toggle switches) with the bold typography, raw high-contrast borders, and stark functional minimalism of Neo-Brutalism.
 
 ### 9.2 Key UI Features & Tabs
+This lists the November version. The current app has six tabs, takes photos and short videos, and leaves out severity, repair quantities, blowout risk and benchmark scores. See [streamlit_app/README.md](../streamlit_app/README.md).
+
 1. **Header Console**: Main panel drag-and-drop uploader for custom user road photos and IMU CSV streams (no hidden taskbar uploaders); real-time file status indicators.
 2. **Tab 1: Full Scene & 6-Panel Audit**:
    - Original road feed with overlaid YOLO bounding boxes and severity tags.
@@ -346,18 +364,18 @@ if __name__ == "__main__":
 ## 11. Limitations, Societal PMGSY Alignment & Future Work
 
 ### 11.1 System Limitations
-1. **Standing Water**: Deep water-filled potholes reflect sky light, occluding bottom texture for monocular depth models; in such cases, the system relies primarily on dynamic IMU wheel inversion.
+1. **Standing Water**: Deep water-filled potholes reflect sky light, occluding bottom texture for monocular depth models; the system has no working method for these yet.
 2. **Nighttime Operation**: Requires auxiliary vehicle high-beam illumination or active infrared road floodlights for camera bounding.
 3. **Severe Off-Axis Camera Tilt**: Mounting pitches $>15^\circ$ require automated horizon calibration using camera vanishing-point estimators.
 
 ### 11.2 PMGSY Policy Alignment
-The system outputs directly align with the maintenance mandates of the **Pradhan Mantri Gram Sadak Yojana (PMGSY)**:
+These are goals for work under the **Pradhan Mantri Gram Sadak Yojana (PMGSY)**. None has been delivered or trialled:
 - Automated generation of road chainage distress logs.
-- Direct estimation of material requirements (cold-mix tonnage, emulsion drums), eliminating manual contractor cost inflation.
+- Estimation of material requirements (cold-mix tonnage, emulsion drums), once depth can be measured.
 - Geo-tagged evidence for municipal road maintenance audits and contractor warranty enforcement.
 
 ### 11.3 Future Work
-- **Stereo & Active LiDAR Fusion**: Integration with solid-state MEMS LiDAR sensors ($<\$100$) for centimeter-accurate water-penetrating bathymetry.
+- **Stereo & Active LiDAR Fusion**: Integration with solid-state MEMS LiDAR sensors ($<\$100$) to measure depth directly.
 - **Edge Fleet Crowdsourcing**: Deploying the lightweight pipeline onto Android/iOS transit buses for continuous municipal road network heat-mapping.
 - **Federated Model Learning**: Privacy-preserving decentralized fine-tuning across vehicle fleets navigating distinct regional soil and pavement conditions.
 
@@ -365,7 +383,7 @@ The system outputs directly align with the maintenance mandates of the **Pradhan
 
 ## 12. Conclusion
 
-The EPICS DSN3099 **CAVIS** project delivers a working research prototype for rural road safety. By coupling computer vision with physical vehicle dynamics and civil engineering standards (IRC:82), it aims to support visual inspections with consistent size estimates and repair quantities. Its depth estimates still need checking against measured potholes, and it has not been trialled in the field.
+The EPICS DSN3099 **CAVIS** project delivers a working research prototype for rural road safety. It detects potholes in images and, separately, in vibration, and estimates distance and width when the camera is measured. Depth from one photo did not hold up against laser-measured potholes, so severity and repair quantities are left out until depth can be measured. It has not been trialled in the field.
 
 ---
 *Report compiled autonomously by Antigravity AI for EPICS DSN3099 Project Review.*

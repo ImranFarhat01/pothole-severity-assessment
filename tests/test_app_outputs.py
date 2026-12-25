@@ -120,3 +120,69 @@ def test_app_replaces_an_old_backend_left_in_memory(page, monkeypatch):
     app.run()
     assert not app.exception
     assert app.session_state["potholes_data"]
+
+
+def test_known_boxes_from_a_video_skip_the_detector(tmp_path):
+    from unified_pothole_pipeline.scripts.unified_pipeline import UnifiedPotholePipeline
+
+    pipeline = UnifiedPotholePipeline()
+    pipeline.outputs_dir = pipeline.reports_dir = str(tmp_path)
+    pipeline.yolo_model = None
+    image = str(ROOT / "streamlit_app" / "samples" / "India_000100.jpg")
+    result = pipeline.run_scene_inference(image, known_boxes=[((300, 500, 420, 560), 0.4)])
+    entries = json.loads(Path(result["report_path"]).read_text())
+    assert [e["bbox"] for e in entries] == [[300, 500, 420, 560]]
+    assert entries[0]["confidence"] == 0.4
+
+
+def test_video_upload_shows_each_pothole_once(monkeypatch):
+    """A one-second drive past one hole, made from a painted road, with a stand-in detector."""
+    import test_video_potholes as drive
+    import tempfile
+
+    app = testing.AppTest.from_file(str(ROOT / "streamlit_app" / "app.py"), default_timeout=180)
+    app.run()
+    video = next(r for r in app.radio if r.label == "CHOOSE INPUT METHOD")
+    video.set_value("🎬 UPLOAD A ROAD VIDEO").run()
+    assert not app.exception
+    assert not app.session_state["potholes_data"]        # The sample photo's results are gone
+    import unified_pipeline
+    detector = drive.UnsteadyDetector(8.0, every=5, miss=0)
+    monkeypatch.setattr(unified_pipeline.UnifiedPotholePipeline, "detect", lambda self, frame, conf: detector(frame))
+    with tempfile.TemporaryDirectory() as folder:
+        drive.make_video(Path(folder) / "drive.mp4", 8.0, 1.0)
+        data = (Path(folder) / "drive.mp4").read_bytes()
+    tilt = next(s for s in app.sidebar.slider if s.label.startswith("CAMERA TILT"))
+    tilt.set_value(8).run()
+    app.file_uploader[0].set_value(("drive.mp4", data, "video/mp4")).run()
+    assert not app.exception
+    found = app.session_state["video_potholes"]
+    assert len(found) == len(detector.seen) >= 1
+    assert "illustration, depth not measured" in everything_shown(app)
+    assert app.session_state["potholes_data"][0]["bbox"] == list(found[0].best.box)
+
+
+def test_text_stays_readable_in_a_browser_with_dark_mode():
+    """Dark widget boxes under the app's black text made much of the app unreadable."""
+    import re
+    import tomllib
+
+    theme = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text())["theme"]
+    assert theme["base"] == "light"
+
+    def brightness(colour):
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        parts = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+    def contrast(a, b):
+        high, low = sorted((brightness(a), brightness(b)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    for name in ("red", "yellow", "blue", "green"):
+        assert contrast(theme[f"{name}TextColor"], theme[f"{name}BackgroundColor"]) > 7
+    for background in (theme["backgroundColor"], theme["secondaryBackgroundColor"],
+                       theme["codeBackgroundColor"], theme["sidebar"]["backgroundColor"]):
+        assert contrast(theme["textColor"], background) > 7
+    css = (ROOT / "streamlit_app" / "assets" / "skeuobrutalism.css").read_text()
+    assert not re.search(r"(^|[,\s])(p|span|div)\s*(,[^{]*)?\{\s*color:[^}]*!important", css.split("[data-testid")[0])

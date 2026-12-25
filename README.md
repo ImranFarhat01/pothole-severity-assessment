@@ -4,12 +4,15 @@ A research prototype for road inspection. CAVIS detects potholes in a dashcam im
 
 Developed as part of the EPICS project at VIT Bhopal.
 
+[![Tests](https://github.com/ImranFarhat01/pothole-severity-assessment/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ImranFarhat01/pothole-severity-assessment/actions/workflows/tests.yml)
+
 **Live demo:** https://pothole-severity-assessment.streamlit.app
 
 ## Key Features
 - **YOLOv8 Detection**: Trained on 3,013 Indian road scene images across diverse lighting conditions.
 - **Adaptive Multi-Spectral Segmentation**: CIE-LAB / HSV morphological extraction with L2 Euclidean distance transform to outline the dark area inside each box.
 - **Camera Geometry**: Distance, width and length of each box from the camera height, tilt and lens you set, and a flat road (`road_geometry.py`). Line the drawn horizon up with the one in the photo: in seven sample photos it sat anywhere from 18% to 63% of the way down, so one fixed setting cannot fit them all. Length usually reads too long, because a little spare space in the box covers a lot of road.
+- **Road Videos**: Upload up to 30 seconds (50 MB). Boxes are followed from frame to frame by the movement of the road, so each pothole is counted once, and its clearest frame is used for the size and the 3D view (`video_potholes.py`). Tested on made-up drives with known holes and on a real photo turned into a moving video, not yet on a labelled real drive.
 - **3D Reconstruction**: Rotating 3D view, cross-sections, volume and `.PLY` point cloud for each detected pothole (`pothole_3d.py`). The photo is laid flat on the road so width and length are to scale, and the outline is the dark area in the box. The depth is estimated from the size, and the shape inside is a typical bowl, so it is not a measurement.
 - **Real Potholes in 3D**: Real potholes measured by laser, from the CARD dataset (CC BY 4.0, arXiv 2605.05014), made with `depth_validation/export_surfaces.py`.
 - **Vibration Detection**: Pothole windows found from smartphone acceleration, evaluated by leaving one trip out at a time (`vibration_detection/`).
@@ -41,8 +44,13 @@ Reproduce the vibration result and run the tests:
 ```bash
 python vibration_detection/leave_one_trip_out.py
 python vibration_detection/robustness_checks.py
+pip install -r tests/requirements.txt
 python -m pytest tests
 ```
+
+GitHub runs the same tests on every pull request and every change to `main`.
+
+`documentation/` and `eda_report/` describe the November 2026 design. Their claims were checked and corrected in December 2026, and [eda_report/README.md](eda_report/README.md) says which of the saved files can be quoted.
 
 The checks of the distance and depth formulas, with their limits and downloads, are in [depth_validation/README.md](depth_validation/README.md).
 

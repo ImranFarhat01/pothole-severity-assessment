@@ -31,8 +31,8 @@ DEPTH_SOURCES = {
 MARGIN = 0.25               # Road shown around the hole, as a share of its size
 UNKNOWN_LENGTH_RATIO = 1.24 # Length / width used when the length cannot be worked out: CARD median
 
-# Drawn shape: depth just inside the edge, and how it deepens towards the middle. Set to
-# follow the two laser-measured holes in streamlit_app/assets/measured_potholes.json.
+# Drawn shape: depth just inside the edge, and how it deepens towards the middle. Close to
+# the usual shape of the laser-measured holes in streamlit_app/assets/measured_potholes.json.
 EDGE_SHARE = 0.20
 DEEPENING = 0.75
 

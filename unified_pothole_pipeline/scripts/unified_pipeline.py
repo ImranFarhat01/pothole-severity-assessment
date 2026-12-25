@@ -32,6 +32,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from pothole_3d import UNKNOWN_LENGTH_RATIO, from_photo
 from road_geometry import DEFAULT_CAMERA, box_geometry, depth_prior_cm
 
+MIN_BOX_PX = 10    # Smaller boxes are too rough to size
+
 class UnifiedPotholePipeline:
     def __init__(self, pipeline_root=None):
         if pipeline_root is None:
@@ -121,8 +123,14 @@ class UnifiedPotholePipeline:
             "sen_speed_mps": speed_mps
         }
 
+    def detect(self, img_bgr, conf_thresh=0.15):
+        """Potholes in one frame as a list of (box in pixels, confidence)."""
+        result = self.yolo_model.predict(img_bgr, conf=conf_thresh, iou=0.35, verbose=False)[0]
+        found = zip(result.boxes.xyxy.cpu().numpy(), result.boxes.conf.cpu().numpy())
+        return [(box, conf) for box, conf in found if min(box[2] - box[0], box[3] - box[1]) >= MIN_BOX_PX]
+
     # ── MASTER END-TO-END EXECUTION ──
-    def run_scene_inference(self, image_path, sensor_acc_z=None, speed_mps=11.5, fs=20.0, output_prefix="pothole_run", conf_thresh=0.15, fallback_to_cavity=False, shock_is_simulated=False, camera=DEFAULT_CAMERA):
+    def run_scene_inference(self, image_path, sensor_acc_z=None, speed_mps=11.5, fs=20.0, output_prefix="pothole_run", conf_thresh=0.15, fallback_to_cavity=False, shock_is_simulated=False, camera=DEFAULT_CAMERA, known_boxes=None):
         """
         Executes detection, segmentation, size estimation and the 3D illustration.
 
@@ -130,6 +138,8 @@ class UnifiedPotholePipeline:
         fallback_to_cavity=True instead analyses the largest dark region, for
         close-up photos that the detector was not trained on. Those results carry
         no confidence score, because nothing has recognised them as a pothole.
+        known_boxes, a list of (box, confidence), skips the detector. A video uses it,
+        because its potholes were already found.
         """
         print(f"\n[UnifiedPipeline] Processing Scene: {image_path}")
         img_bgr = cv2.imread(image_path)
@@ -139,9 +149,9 @@ class UnifiedPotholePipeline:
         img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
         
         # 1. Run YOLOv8 Pothole Detection with customizable threshold
-        yolo_res = self.yolo_model.predict(img_bgr, conf=conf_thresh, iou=0.35, verbose=False)[0]
-        boxes = yolo_res.boxes.xyxy.cpu().numpy()
-        scores = yolo_res.boxes.conf.cpu().numpy()
+        found = self.detect(img_bgr, conf_thresh) if known_boxes is None else known_boxes
+        boxes = [box for box, _ in found]
+        scores = [score for _, score in found]
         detection_mode = "yolo"
         
         # 2. Adaptive Cavity Fallback if YOLO misses (e.g. close-ups or non-standard cameras)
@@ -203,7 +213,7 @@ class UnifiedPotholePipeline:
             x1, y1 = max(0, x1), max(0, y1)
             x2, y2 = min(im_w, x2), min(im_h, y2)
             w_box, h_box = x2 - x1, y2 - y1
-            if w_box < 10 or h_box < 10:
+            if min(w_box, h_box) < MIN_BOX_PX:
                 continue
                 
             crop_bgr = img_bgr[y1:y2, x1:x2]

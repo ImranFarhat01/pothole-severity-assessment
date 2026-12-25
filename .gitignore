@@ -37,6 +37,7 @@ data/card/
 data/rsrd/
 stereo_pothole_datasets/
 data/pothole_detector_dataset/labels/
+data/pothole_retraining_v*/
 
 # ── Large Model Weights ──
 yolov8n.pt

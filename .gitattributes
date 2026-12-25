@@ -1,0 +1,3 @@
+# These pages are saved report output, not source code. GitHub leaves generated files
+# out of the language bar, so the bar shows the Python that does the work.
+eda_report/**/*.html linguist-generated=true

@@ -12,7 +12,11 @@ A tactical, high-contrast **Skeuobrutalist Streamlit Web Dashboard** for the det
 
 ---
 
-## 2. Tabs
+## 2. Input
+
+A road photo, a road video (first 30 seconds, up to 50 MB) or a sample photo. For a video, the app lists every pothole once and you choose which one the tabs show. Potholes seen in only one frame are marked, because they may be false alarms.
+
+## 3. Tabs
 
 1. **Full scene and summary**: the photo with its boxes, width, length, detector confidence and a 6-panel summary picture.
 2. **3D reconstruction**: a 3D view, cross-sections, volume and `.PLY` download for one pothole or all of them. The depth is estimated from the size, so the view is marked as an illustration. Type in a depth measured on site to use it instead.
@@ -23,7 +27,7 @@ A tactical, high-contrast **Skeuobrutalist Streamlit Web Dashboard** for the det
 
 ---
 
-## 3. How to Launch the Web App
+## 4. How to Launch the Web App
 
 From the workspace root:
 ```powershell

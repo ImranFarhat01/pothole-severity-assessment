@@ -2,10 +2,8 @@
 =============================================================================
 SKEUOBRUTALISM DESIGN SYSTEM — HIGH-CONTRAST READABILITY & EXACT 3D SHAPES
 =============================================================================
-Fixed:
-  - Font colors: Pitch black #0d0d0d with crisp text-shadows, zero washed out gray.
-  - High visibility contrast on sidebar, tabs, labels, badges, and meters.
-  - Exact irregular pothole boundary contour styling.
+The colours of Streamlit's own widgets, boxes and text are set in
+.streamlit/config.toml. Set a text colour here only together with its background.
 =============================================================================
 */
 
@@ -45,9 +43,14 @@ Fixed:
     color: var(--text-pure-black) !important;
 }
 
-/* Universal high-contrast text color overrides for Streamlit elements */
-p, span, label, div, h1, h2, h3, h4, h5, h6 {
-    color: var(--text-pure-black) !important;
+/* Text needs a plain background: the dots stay in the margins only */
+[data-testid="stMainBlockContainer"] {
+    background: var(--bg-canvas) !important;
+}
+
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p, [data-testid="stImageCaption"] {
+    color: var(--text-muted) !important;
+    opacity: 1 !important;
 }
 
 /* ── INDUSTRIAL SKEUOBRUTALIST HEADER BAR ── */
@@ -184,7 +187,7 @@ p, span, label, div, h1, h2, h3, h4, h5, h6 {
 .badge-yellow { background: var(--hazard-yellow) !important; color: #050505 !important; }
 .badge-cyan   { background: var(--radar-cyan) !important; color: #050505 !important; }
 .badge-green  { background: var(--sensor-green) !important; color: #050505 !important; }
-.badge-orange { background: var(--infrared-orange) !important; color: #ffffff !important; }
+.badge-orange { background: #ff7a33 !important; color: #050505 !important; }
 .badge-red    { background: var(--alert-crimson) !important; color: #ffffff !important; }
 
 /* ── 3D PUSH BUTTONS ── */
@@ -205,6 +208,13 @@ p, span, label, div, h1, h2, h3, h4, h5, h6 {
     padding: 14px 28px !important;
     transition: all 0.08s ease !important;
     cursor: pointer !important;
+}
+
+/* Show the whole label instead of cutting it off */
+.stButton > button *, .stDownloadButton > button * {
+    white-space: normal !important;
+    overflow: visible !important;
+    font-weight: 800 !important;
 }
 
 .stButton > button:hover {
@@ -305,22 +315,26 @@ p, span, label, div, h1, h2, h3, h4, h5, h6 {
     font-weight: 800 !important;
 }
 
-.stTabs [data-baseweb="tab"] {
+.stTabs [role="tablist"] {
+    flex-wrap: wrap !important;      /* Every tab stays in sight */
+    gap: 8px !important;
+}
+
+.stTabs [role="tab"] {
     background: #ffffff !important;
-    border: 3px solid #0d0d0d !important;
-    border-bottom: none !important;
-    box-shadow: 3px -3px 0px #0d0d0d !important;
-    border-radius: 6px 6px 0 0 !important;
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 900 !important;
+    border: 2.5px solid #0d0d0d !important;
+    border-radius: 6px !important;
     color: #050505 !important;
-    padding: 10px 20px !important;
+    padding: 8px 14px !important;
+}
+
+.stTabs [role="tab"] p {
+    font-weight: 800 !important;
 }
 
 .stTabs [aria-selected="true"] {
     background: var(--hazard-yellow) !important;
-    transform: translateY(-2px);
-    color: #050505 !important;
+    box-shadow: 3px 3px 0px #0d0d0d !important;
 }
 
 /* Streamlit Selectbox and Sliders Font Contrast */
@@ -330,13 +344,23 @@ div[data-baseweb="select"] * {
     color: #050505 !important;
 }
 
+[data-testid="stSliderThumbValue"], [data-testid="stSliderThumbValue"] *,
+[data-testid="stSliderTickBar"], [data-testid="stSliderTickBar"] * {
+    color: #050505 !important;
+}
+
+/* The JSON report: its default yellows and greens are too pale to read */
+[data-testid="stJson"] * {
+    color: #0b2e5c !important;
+}
+
 div[data-testid="stSlider"] label {
     font-weight: 900 !important;
     color: #050505 !important;
 }
 
 /* ── SKEUOBRUTALIST STREAMLIT CONTAINER BORDER ── */
-div[data-testid="stVerticalBlockBorderWrapper"] > div {
+[class*="st-key-card_"] {
     background: linear-gradient(180deg, #ffffff 0%, #faf8f5 100%) !important;
     border: 3.5px solid #0d0d0d !important;
     box-shadow: 
@@ -353,7 +377,7 @@ div[data-testid="stRadio"] > div {
     gap: 12px !important;
 }
 
-div[data-testid="stRadio"] label {
+label[data-testid="stRadioOption"] {
     background: #ffffff !important;
     border: 2.5px solid #0d0d0d !important;
     box-shadow: 3px 3px 0px #0d0d0d !important;
