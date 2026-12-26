@@ -1,0 +1,98 @@
+{
+  "camera height error 10%": {
+    "1 per km, uneven": [
+      0.014,
+      0.004,
+      0.027
+    ],
+    "1 per km, more even": [
+      0.016,
+      0.003,
+      0.031
+    ],
+    "5 per km, uneven": [
+      0.013,
+      0.006,
+      0.022
+    ],
+    "5 per km, more even": [
+      0.014,
+      0.008,
+      0.024
+    ],
+    "20 per km, uneven": [
+      0.011,
+      0.004,
+      0.02
+    ],
+    "20 per km, more even": [
+      0.013,
+      0.006,
+      0.019
+    ]
+  },
+  "camera height error 5%": {
+    "1 per km, uneven": [
+      0.009,
+      0.0,
+      0.017
+    ],
+    "1 per km, more even": [
+      0.009,
+      -0.002,
+      0.02
+    ],
+    "5 per km, uneven": [
+      0.005,
+      -0.001,
+      0.011
+    ],
+    "5 per km, more even": [
+      0.006,
+      -0.001,
+      0.011
+    ],
+    "20 per km, uneven": [
+      0.003,
+      -0.001,
+      0.009
+    ],
+    "20 per km, more even": [
+      0.004,
+      0.001,
+      0.007
+    ]
+  },
+  "camera height error 0%": {
+    "1 per km, uneven": [
+      0.007,
+      -0.004,
+      0.017
+    ],
+    "1 per km, more even": [
+      0.007,
+      -0.005,
+      0.021
+    ],
+    "5 per km, uneven": [
+      0.002,
+      -0.005,
+      0.009
+    ],
+    "5 per km, more even": [
+      0.002,
+      -0.003,
+      0.007
+    ],
+    "20 per km, uneven": [
+      0.0,
+      -0.004,
+      0.005
+    ],
+    "20 per km, more even": [
+      0.001,
+      -0.002,
+      0.004
+    ]
+  }
+}

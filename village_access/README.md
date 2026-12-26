@@ -26,7 +26,22 @@ These checks were chosen after seeing the result (`results/weak_points.json`, fo
 - **False alarms hurt most** among the detector's errors: without them the same top 5 is 74 to 86%. Finding every pothole gives only 68 to 78%.
 - **The map matters more than the camera.** On the 13,415 roads that the open map covers well, the two maps still share only 29 to 33% of the top 5. Which map is right is not known, see below.
 - **Counting is almost as good as measuring size:** 83 to 96% with perfect detection. If pothole size differs between roads, measuring is better (91 to 94% against 85 to 89%).
-- **Depth changes little here:** one fixed depth for every pothole keeps 93 to 98% of the top 5. This assumes depth does not differ between roads, so it is not proof that depth is useless.
+
+## Does measuring depth help?
+
+**No, not for choosing roads.** This uses the real errors of the held-out video depth test (62 potholes, 5 roads). Rules: PLAN.md, depth step.
+
+| Case | Same top 5 (six cases) | Need missed |
+|---|---|---|
+| Depth error only | 93 to 99% | 0 to 0.4% |
+| **All camera errors, with video depth** | **60 to 75%** | **7 to 20%** |
+| All camera errors, one fixed depth | 61 to 78% | 5 to 18% |
+| As the first, 60% of false alarms dropped as flat (hopeful) | 64 to 79% | 5 to 15% |
+
+- The video depth itself is accurate enough. Yet using it misses 1.3 to 1.6 points more need than one fixed depth, in all six cases.
+- Checked afterwards (`results/depth_why.json`): a wrong camera height counts once more when depth is multiplied in. With the height known exactly, the difference is no longer clear, but depth still does not help.
+- Leaving out the car park road, or letting potholes differ between roads, gives the same answer.
+- Depth may still matter for other uses, such as how to repair a pothole or how dangerous it is. This test does not cover them.
 
 ## Which road map is right?
 
@@ -52,7 +67,6 @@ Numbers: `results/map_check.json`.
 - The sizes come from German roads, with boxes drawn by people and the camera measured from the laser. Our own boxes would be worse.
 - Detector rates come from single photos. False alarms are spread evenly along roads.
 - People cut off comes from one map, and no map here is reliable for single villages, see below. A pothole counts for everyone the road cuts off, wherever it sits.
-- The depth part of the plan waits for the held-out video depth test.
 
 ## Run it
 
@@ -61,6 +75,8 @@ python village_access/build_roads.py --pmgsy pmgsy-geosadak/data    # optional, 
 python village_access/map_check.py --pmgsy pmgsy-geosadak/data --detected IND.parquet    # see its top lines
 python village_access/ranking_test.py    # about 2 minutes
 python village_access/weak_points.py     # about 1 minute
+python village_access/depth_test.py      # about 2 minutes
+python village_access/depth_why.py       # about 2 minutes
 python -m pytest tests/test_village_ranking.py
 ```
 

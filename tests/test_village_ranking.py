@@ -51,3 +51,18 @@ def test_simulated_rates_match_the_detector():
     assert np.allclose(d["laser"], d["count"])
     seen = holes * rt.RECALL / rt.PRECISION * (1 + rt.HEIGHT_ERROR ** 2)
     assert np.isclose(d["camera"].sum(), seen, rtol=0.05)
+
+
+def test_depth_step_uses_every_held_out_pothole():
+    import depth_test as dt
+    table, road = dt.load()
+    assert table.shape == (62, 4) and len(set(road)) == 5
+    assert np.isnan(table[:, dt.VIDEO_DEPTH]).sum() == 11
+
+
+def test_perfect_video_depth_gives_the_laser_damage():
+    import depth_test as dt
+    roads = pd.DataFrame({"km": np.full(500, 3.0)})
+    holes = np.column_stack([np.arange(1, 6), np.arange(1, 6), np.arange(2, 7), np.arange(2, 7)]).astype(float)
+    d = dt.simulate(roads, holes, np.zeros(5, int), 5, 2.0, False, np.random.default_rng(0))
+    assert np.allclose(d["laser"], d["depth error only"])
