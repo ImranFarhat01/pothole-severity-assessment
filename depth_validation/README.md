@@ -151,7 +151,30 @@ One photo cannot show depth. Several photos taken as the car moves can, because 
 4. Every spot of road is tried at many heights, and the height at which the photos agree is kept. Neighbouring spots are asked to agree too, so lone wrong matches lose.
 5. The dip is measured against the flat road around it.
 
-**Status: frozen on 26 December 2026, before any run on the five held-out roads.** From here on, `video_depth.py`, the settings in `video_depth_check.py`, the choice of photos and the pass rule stay as they are. If a crash has to be fixed, it is listed here.
+## Result on the five held-out roads
+
+Run once on 26 December 2026, with the method, settings and pass rule frozen beforehand in commit `119fa9a`. **It passed the rule.** 62 potholes, 1.5 to 7.7 cm deep:
+
+| | Video depth | Plain guess, same potholes |
+|---|---|---|
+| Potholes answered | 51 of 62 (82%) | |
+| Median error | **0.52 cm** (95% range over roads 0.43 to 0.64) | 1.00 cm |
+| Difference from the guess, 95% range | -0.77 to -0.07 cm | |
+| Within 1 cm | 82% | 51% |
+| Median error, 2.5 cm or deeper (37 of 42 answered) | 0.55 cm | 0.67 cm |
+| Rank correlation with the laser | 0.80 | none |
+
+**What it does not show**
+
+- **Big mistakes happen.** 7 of the 51 were off by more than 1.2 cm, not counting one shallow dip read as flat. The worst read 10.0 cm instead of 3.3 cm, in a hole that seems to hold water. The pictures show the usual cause: dark or plain road, where a spot matches equally well at a wrong height.
+- **It cannot tell a hole from a flat patch.** Of 20 boxes where the laser saw the road and found no real dip, 8 were given 1.5 cm or more. So it measures potholes that are already known, and should not be used to find them.
+- **The gain over the guess leans on one road.** For deeper potholes alone it is not certain (range -0.24 to +0.24 cm). A check made after the result says the same without the car park road: 0.54 against 0.75 cm, range -0.46 to +0.17 cm.
+- **Size is weaker than depth.** Width is off by 22% and length by 35% in the median, both mostly too small.
+- Speed made no clear difference: median error 0.51 cm below 12 km/h (17 potholes), 0.62 from 12 to 35 (24) and 0.36 above (10). These groups are small and on different roads.
+
+Every pothole, including those without an answer, is in `results/video_depth_held_out_potholes.csv`. These five roads are now used. Any later change to the method needs new roads for a fair test.
+
+## How it was adjusted
 
 The method was adjusted on two of the seven roads (`germany_day2_7` and `germany_13`). Their final trial answered 14 of 16 potholes with a median error of 0.23 cm (plain guess 1.04 cm), and 0 of 2 boxes without a real dip were called a pothole. Those numbers are too good to quote as accuracy, because the method was fitted to these roads.
 
