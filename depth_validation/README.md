@@ -151,7 +151,9 @@ One photo cannot show depth. Several photos taken as the car moves can, because 
 4. Every spot of road is tried at many heights, and the height at which the photos agree is kept. Neighbouring spots are asked to agree too, so lone wrong matches lose.
 5. The dip is measured against the flat road around it.
 
-**Status: in development. No accuracy can be quoted yet.** The method was adjusted on two of the seven CARD roads (`germany_day2_7` and `germany_13`), so its errors there are too good to report. The other five roads have not been touched.
+**Status: frozen on 26 December 2026, before any run on the five held-out roads.** From here on, `video_depth.py`, the settings in `video_depth_check.py`, the choice of photos and the pass rule stay as they are. If a crash has to be fixed, it is listed here.
+
+The method was adjusted on two of the seven roads (`germany_day2_7` and `germany_13`). Their final trial answered 14 of 16 potholes with a median error of 0.23 cm (plain guess 1.04 cm), and 0 of 2 boxes without a real dip were called a pothole. Those numbers are too good to quote as accuracy, because the method was fitted to these roads.
 
 What the first trial on those two roads (26 December 2026) changed: the bonnet is ignored, short steps are joined to reach photos further apart, step 3 and the agreement between neighbours were added, at least two other photos are required, and the box's outer 12% is left out when looking for the deepest part.
 
@@ -167,7 +169,7 @@ What the first trial on those two roads (26 December 2026) changed: the bonnet i
 ```
 
 - **Rule fixed in advance:** on the five held-out roads, the method must answer at least half of the potholes and beat the plain guess on them, with the whole 95% range of the difference below zero. Otherwise it is reported as not working.
-- Settings may change after the two-road trial, never after the held-out run.
+- The held-out result is reported whatever it is: the error next to the plain guess, the share of potholes without an answer, and the false alarms. Error by speed and the error in width and length are extra results, without a pass rule.
 - It also counts how often a dip of 1.5 cm or more is reported where the laser saw the road and found none.
 - A first version also used CARD's recorded car positions. They were less exact than the motion found in the photos, so that version was dropped.
 
