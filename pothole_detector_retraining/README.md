@@ -4,6 +4,8 @@ This trains a new detector on RDD2022 India and the Indian Roads Dataset, then s
 
 You need Windows with an NVIDIA GPU, Python 3.12 and about 15 GB of free disk space. Run everything in PowerShell from this folder. Keep the laptop plugged in and stop it from sleeping during training.
 
+The second round, with its own rules and new tests, is in [README_SECOND.md](README_SECOND.md).
+
 ## Steps
 
 **1. Install (once)**
