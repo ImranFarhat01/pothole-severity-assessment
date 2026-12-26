@@ -207,10 +207,15 @@ def cmd_time(a):
             print(f"That is too close to the limit. Add --batch {max(1, batch // 2)} to both time and train.")
 
 
+def used_up():
+    """The test of this round was run, so its models are final. second.py has its own test."""
+    return (RESULTS / "final_test.json").exists()
+
+
 def cmd_train(a):
     from ultralytics import YOLO
     need_data(a.model)
-    if (RESULTS / "final_test.json").exists():
+    if used_up():
         raise SystemExit("The test has already been used. Ask Claude before training again, "
                          "because tuning after seeing test results makes them unreliable.")
     cfg = settings(a)
