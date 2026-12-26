@@ -11,6 +11,7 @@ https://doi.org/10.5281/zenodo.24990106
 """
 import argparse
 import csv
+import http.client
 import json
 import shutil
 import time
@@ -62,27 +63,41 @@ def from_half(xyxy, x0, width, height):
 
 
 def fetch(row, folder, tries=8):
-    """Download one photo out of the big zip file, unless it is already there."""
+    """Download one photo out of the big zip file, unless it is already there.
+
+    Some connections cut every reply after about half a megabyte, so a photo that was cut
+    off continues from the last byte that arrived. Only tries that bring nothing new count.
+    """
     path = folder / f"{row['image']}.jpg"
     if path.exists() and zlib.crc32(path.read_bytes()) == int(row["crc"]):
         return
-    start, size = int(row["start"]), int(row["size"])
-    for attempt in range(tries):
+    start, size, data, failed = int(row["start"]), int(row["size"]), b"", 0
+    wrong = 0
+    while True:
+        before, problem = len(data), "the connection was cut"
         try:
-            ask = urllib.request.Request(URL.format(row["zip"]), headers={"Range": f"bytes={start}-{start + size - 1}"})
+            ask = urllib.request.Request(URL.format(row["zip"]),
+                                         headers={"Range": f"bytes={start + len(data)}-{start + size - 1}"})
             with urllib.request.urlopen(ask, timeout=60) as r:
                 if r.status != 206:
                     raise OSError("the server ignored the requested range")
-                data = r.read()
-            if zlib.crc32(data) != int(row["crc"]):
-                raise OSError("wrong checksum")
-            path.write_bytes(data)
-            return
-        except OSError as e:
-            if attempt == tries - 1:
-                raise SystemExit(f"\nThe download stopped at {row['image']}: {e}\n"
-                                 "Run the same line again later. It continues from here.")
-            time.sleep(min(2 ** attempt, 30))
+                while len(data) < size and (piece := r.read(32768)):
+                    data += piece
+        except (OSError, http.client.HTTPException) as e:
+            problem = e
+        if len(data) == size:
+            if zlib.crc32(data) == int(row["crc"]):
+                path.write_bytes(data)
+                return
+            data, problem, wrong = b"", "wrong checksum", wrong + 1
+        if len(data) > before:
+            failed = 0
+            continue
+        failed += 1
+        if failed == tries or wrong == 3:
+            raise SystemExit(f"\nThe download stopped at {row['image']}: {problem}\n"
+                             "Run the same line again later. It continues from here.")
+        time.sleep(min(2 ** (failed - 1), 30))
 
 
 def rows():
