@@ -24,22 +24,41 @@ Ranges and all cases: `results/ranking_test.json`. The camera missed less need t
 These checks were chosen after seeing the result (`results/weak_points.json`, four of the six cases).
 
 - **False alarms hurt most** among the detector's errors: without them the same top 5 is 74 to 86%. Finding every pothole gives only 68 to 78%.
-- **The map matters more than the camera.** On the 930 roads that the open map covers well, the two maps still share only 29 to 38% of the top 5. Which map is right is not known yet.
+- **The map matters more than the camera.** On the 13,415 roads that the open map covers well, the two maps still share only 29 to 33% of the top 5. Which map is right is not known, see below.
 - **Counting is almost as good as measuring size:** 83 to 96% with perfect detection. If pothole size differs between roads, measuring is better (91 to 94% against 85 to 89%).
 - **Depth changes little here:** one fixed depth for every pothole keeps 93 to 98% of the top 5. This assumes depth does not differ between roads, so it is not proof that depth is useless.
+
+## Which road map is right?
+
+Rules first, in [MAP_CHECK_PLAN.md](MAP_CHECK_PLAN.md). Both maps were compared with roads that Microsoft's computer found in satellite photos. That third map is not the truth: it misses roads too.
+
+**The automatic check cannot say which map is better, and none is reliable for single villages.**
+
+| Near 3,000 villages | Government map | Open map |
+|---|---|---|
+| Its roads that the photos also show | **89%** | 69% |
+| Roads in the photos that it has | 51% | **79%** |
+| Agreement on "only one way out" (kappa; 1 is perfect, 0 is chance) | 0.38 | 0.28 |
+
+- The government map is correct about the roads it has, but misses about half of the roads in the photos. So it calls too many villages "only one way out": the photos show another way for 51% of the villages where only this map says so.
+- The open map has more roads, but fewer of them are seen in the photos. It may partly copy Microsoft's roads, which we can't check.
+- **2,834 villages have over 1 km of only-way-out road on all three maps.** This is the safest list we have. Nobody has checked it by eye.
+
+Numbers: `results/map_check.json`.
 
 ## Limits
 
 - No real pothole positions on these roads were found. How many potholes they have, and how uneven that is, are assumptions, so six cases are shown.
 - The sizes come from German roads, with boxes drawn by people and the camera measured from the laser. Our own boxes would be worse.
 - Detector rates come from single photos. False alarms are spread evenly along roads.
-- People cut off comes from a map that has not been checked against satellite pictures. A pothole counts for everyone the road cuts off, wherever it sits.
+- People cut off comes from one map, and no map here is reliable for single villages, see below. A pothole counts for everyone the road cuts off, wherever it sits.
 - The depth part of the plan waits for the held-out video depth test.
 
 ## Run it
 
 ```
 python village_access/build_roads.py --pmgsy pmgsy-geosadak/data    # optional, rebuilds the road table, see its top lines
+python village_access/map_check.py --pmgsy pmgsy-geosadak/data --detected IND.parquet    # see its top lines
 python village_access/ranking_test.py    # about 2 minutes
 python village_access/weak_points.py     # about 1 minute
 python -m pytest tests/test_village_ranking.py
@@ -47,4 +66,4 @@ python -m pytest tests/test_village_ranking.py
 
 ## Data credit
 
-`results/candidate_roads.csv` is derived from the PMGSY Rural Connectivity Datasets (Ministry of Rural Development, 2022, Government Open Data License of India) and Overture Maps 2026-12-16 (© OpenStreetMap contributors, Overture Maps Foundation, ODbL). Pothole sizes: CARD, arXiv 2605.05014, CC BY 4.0.
+`results/candidate_roads.csv` is derived from the PMGSY Rural Connectivity Datasets (Ministry of Rural Development, 2022, Government Open Data License of India) and Overture Maps 2026-12-16 (© OpenStreetMap contributors, Overture Maps Foundation, ODbL). Third map: Microsoft Road Detections (ODbL), from the Source Cooperative copy. Pothole sizes: CARD, arXiv 2605.05014, CC BY 4.0.

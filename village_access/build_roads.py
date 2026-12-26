@@ -80,7 +80,10 @@ def download_open_map(release, target):
 
 
 def open_network(path):
-    """Edges between junctions of the open map: end points, lengths and node positions."""
+    """Edges between junctions of the open map: end nodes and node positions.
+
+    Also returns the true, curved road lines, and for each edge its line, where on it the edge starts
+    (0 to 1), and its length in metres."""
     import pyarrow.parquet as pq
 
     t = pq.read_table(path)
@@ -100,7 +103,9 @@ def open_network(path):
     xy = np.zeros((len(names), 2))
     xy[node] = shapely.get_coordinates(shapely.line_interpolate_point(lines[line], at * length[line]))
     keep = (line[1:] == line[:-1]) & (node[1:] != node[:-1])
-    return node[:-1][keep], node[1:][keep], xy
+    span = {"lines": lines, "line": line[:-1][keep], "start": at[:-1][keep],
+            "metres": ((at[1:] - at[:-1]) * length[line[1:]])[keep]}
+    return node[:-1][keep], node[1:][keep], xy, span
 
 
 def government_network(roads):
@@ -113,11 +118,15 @@ def government_network(roads):
     road = np.repeat(np.arange(len(lines)), count)
     along = np.concatenate([np.linspace(0, x, k) for x, k in zip(length, count)])
     xy = shapely.get_coordinates(shapely.line_interpolate_point(lines[road], along))
-    distance, near = cKDTree(xy).query(xy, k=12, distance_upper_bound=JOIN, workers=-1)
-    near = np.where(np.isfinite(distance), near, 0)
-    rank = np.where(np.isfinite(distance), road[near], 10 ** 9)
-    merged, stand_in = rank.min(1) < road, np.arange(len(xy))
-    stand_in[merged] = near[merged, rank.argmin(1)[merged]]
+    tree, stand_in = cKDTree(xy), np.arange(len(xy))
+    for start in range(0, len(xy), 1_000_000):  # in pieces, to save memory
+        here = slice(start, start + 1_000_000)
+        distance, near = tree.query(xy[here], k=12, distance_upper_bound=JOIN, workers=-1)
+        near = np.where(np.isfinite(distance), near, 0)
+        rank = np.where(np.isfinite(distance), road[near], 10 ** 9)
+        merged = np.flatnonzero(rank.min(1) < road[here])
+        stand_in[start + merged] = near[merged, rank.argmin(1)[merged]]
+    del tree
     while (stand_in[stand_in] != stand_in).any():
         stand_in = stand_in[stand_in]
     first = np.flatnonzero(road[1:] == road[:-1])
@@ -131,43 +140,69 @@ def government_network(roads):
     return a, b, xy, parts.index.to_numpy()[road[first[keep]]]
 
 
-def people_cut_off(a, b, xy, villages, people):
-    """People who lose the main looped network if one edge is lost. Zero for edges with a way around."""
-    n = len(xy)
-    part = np.array(ig.Graph(n=n, edges=np.column_stack([a, b])).connected_components().membership)
-    graph = ig.Graph(n=n, edges=np.column_stack([a, b]))
+def dead_ends(a, b, xy, villages):
+    """Tree of the parts of a network that hang on the main looped part by single roads (graph bridges)."""
+    n, pairs = len(xy), np.column_stack([a, b])
+    graph = ig.Graph(n=n, edges=pairs)
+    part = np.array(graph.connected_components().membership)
     main = np.bincount(part).argmax()
     nodes = np.flatnonzero(part == main)
     distance, i = cKDTree(xy[nodes]).query(villages)
-    near, node = distance <= SNAP, nodes[i]
     bridge = np.zeros(len(a), bool)
     bridge[graph.bridges()] = True
-    loops = np.array(ig.Graph(n=n, edges=np.column_stack([a, b])[~bridge]).connected_components().membership)
+    loops = np.array(ig.Graph(n=n, edges=pairs[~bridge]).connected_components().membership)
     edge = np.flatnonzero(bridge)
     edge = edge[part[a[edge]] == main]
     u, v, k = loops[a[edge]], loops[b[edge]], loops.max() + 1
     root = np.bincount(loops[nodes]).argmax()
     tree = coo_matrix((np.ones(2 * len(u)), (np.r_[u, v], np.r_[v, u])), shape=(k, k)).tocsr()
     order, parent = breadth_first_order(tree, root)
-    total = np.zeros(k)
-    np.add.at(total, loops[node[near]], people[near])
-    for x in order[:0:-1]:
-        total[parent[x]] += total[x]
+    outer = np.where(parent[u] == v, u, v)
+    return {"on_map": distance <= SNAP, "place": loops[nodes[i]], "edge": edge, "outer": outer,
+            "order": order, "parent": parent, "size": k}
+
+
+def people_cut_off(a, b, xy, villages, people):
+    """People who lose the main looped network if one edge is lost. Zero for edges with a way around."""
+    t = dead_ends(a, b, xy, villages)
+    total = np.zeros(t["size"])
+    np.add.at(total, t["place"][t["on_map"]], people[t["on_map"]])
+    for x in t["order"][:0:-1]:
+        total[t["parent"][x]] += total[x]
     cut = np.zeros(len(a))
-    cut[edge] = total[np.where(parent[u] == v, u, v)]
+    cut[t["edge"]] = total[t["outer"]]
     return cut
 
 
-def open_map_on_roads(roads, a, b, xy, cut):
+def km_of_only_road(a, b, xy, villages, metres=None):
+    """For each village: is it on the map, and how many km of only-way-out road lead to the looped network."""
+    t = dead_ends(a, b, xy, villages)
+    step, far = np.zeros(t["size"]), np.zeros(t["size"])
+    if metres is None:
+        metres = np.hypot(*(xy[a] - xy[b]).T)
+    step[t["outer"]] = metres[t["edge"]]
+    for x in t["order"][1:]:
+        far[x] = far[t["parent"][x]] + step[x]
+    return t["on_map"], far[t["place"]] / 1000
+
+
+def edge_at(span, line, share):
+    """Edge that covers a place on a line, or -1."""
+    e = np.searchsorted(span["line"] + span["start"], line + np.minimum(share, 0.999999), side="right") - 1
+    return np.where((e >= 0) & (span["line"][e] == line), e, -1)
+
+
+def open_map_on_roads(roads, span, cut):
     """Largest open-map value along each government road, and the share of it the open map covers."""
     count = np.maximum((roads.length.to_numpy() / 100).astype(int), 1) + 1
     road = np.repeat(np.arange(len(roads)), count)
     along = np.concatenate([np.linspace(0, 1, k) for k in count])
     points = shapely.line_interpolate_point(roads.geometry.values[road], along, normalized=True)
-    tree = shapely.STRtree(shapely.linestrings(np.stack([xy[a], xy[b]], 1)))
-    point, edge = tree.query_nearest(points, max_distance=MATCH, all_matches=False)
+    point, line = shapely.STRtree(span["lines"]).query_nearest(points, max_distance=MATCH, all_matches=False)
+    share = shapely.line_locate_point(span["lines"][line], points[point], normalized=True)
+    edge = edge_at(span, line, share)
     value, hit = np.zeros(len(road)), np.zeros(len(road))
-    value[point], hit[point] = cut[edge], 1
+    value[point], hit[point] = np.where(edge >= 0, cut[edge], 0), 1
     groups = pd.DataFrame({"value": value, "hit": hit}).groupby(road)
     return groups.value.max().to_numpy(), groups.hit.mean().to_numpy()
 
@@ -191,8 +226,8 @@ def main():
     saved = args.work / f"overture_{args.release}.parquet"
     if not saved.exists():
         download_open_map(args.release, saved)
-    a, b, xy = open_network(saved)
-    open_cut, cover = open_map_on_roads(roads, a, b, xy, people_cut_off(a, b, xy, at, people))
+    a, b, xy, span = open_network(saved)
+    open_cut, cover = open_map_on_roads(roads, span, people_cut_off(a, b, xy, at, people))
 
     table = pd.DataFrame({
         "road_id": roads.ER_ID, "block_id": roads.BLOCK_ID, "district_id": roads.DISTRICT_I,

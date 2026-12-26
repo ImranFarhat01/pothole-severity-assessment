@@ -46,3 +46,4 @@ Baselines: people only (no camera), damage only (no map), pothole count x people
 
 ## Changes
 - 2026-12-26, after the first run: the road table is now built by `build_roads.py`. When a road is listed twice with equal people, the longer line is kept (before, either one could be). This changed 18,123 roads to 18,130 and moved no main number by more than 0.005. Rules and decisions are unchanged.
+- 2026-12-26: open-map columns of the road table corrected, see MAP_CHECK_PLAN.md. "Wrong map only" stays at 27 to 30%. Rules and decisions are unchanged.
