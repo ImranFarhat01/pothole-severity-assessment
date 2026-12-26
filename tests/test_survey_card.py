@@ -32,3 +32,24 @@ def test_counts_potholes_and_download_size(tmp_path):
     assert row["download_mb"] == round((3 * 4_000_000 + 3 * 5 * 500_000 + 10_000_000) / 1e6)
     assert survey_card.suggested("new_road")
     assert not any(survey_card.suggested(r) for r in ("germany_13", "germany_night_1", "unused_germany_1"))
+
+
+def test_says_why_a_road_has_nothing(tmp_path):
+    def why(texts, name="cam_1_{}.txt"):
+        entries = [SimpleNamespace(path=f"r/labels/{name.format(t)}", size=len(text)) for t, text in texts.items()]
+        api = SimpleNamespace(list_repo_tree=lambda dataset, path_in_repo, repo_type:
+                              entries if path_in_repo == "r/labels" else [])
+
+        def fetch(dataset, path, repo_type, local_dir):
+            target = tmp_path / "label.txt"
+            target.write_text(texts[survey_card.frame_time(path)])
+            return target
+
+        return survey_card.survey_road(api, fetch, "CARD-Data/X", "r", tmp_path / "none")["why_not"]
+
+    assert why({}) == "no label files"
+    assert why({1: "0 0.5 0.8 0.1 0.1"}, "cam_2_{}.txt") == "no label files for cam_1"
+    assert why({1: ""}) == "all label files are empty"
+    assert why({1: "3 0.5 0.8 0.1 0.1"}) == "labels, but none of a pothole"
+    assert why({1: "0 0.5 0.3 0.1 0.1"}) == "potholes only far away"
+    assert why({1: "0 0.5 0.8 0.1 0.1"}).startswith("near potholes, but no matching laser file (0)")
