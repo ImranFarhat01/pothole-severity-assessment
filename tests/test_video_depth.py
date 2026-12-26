@@ -2,6 +2,7 @@
 
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import cv2
@@ -10,6 +11,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "depth_validation"))
+import pack_views
 import video_depth_check as check
 from card_data import CAMERA, REGION, Road
 from download_card_video import near_needed, thin_out
@@ -53,13 +55,22 @@ def write_road(data_dir, name, road, stops):
 def test_depth_from_photos_alone(tmp_path, depth_cm):
     made = SyntheticRoad(depth_cm / 100, 0.5, 0.6, seed=int(depth_cm))
     table = write_road(tmp_path, "made_up", made, [(4.5, 0.03, 0.0), (6.0, 0.036, 0.01), (7.3, 0.03, 0.005)])
-    rows = check.check_road(Road("made_up", tmp_path), table, tmp_path / "pictures")
+    with zipfile.ZipFile(tmp_path / "views.zip", "w") as archive:
+        rows = check.check_road(Road("made_up", tmp_path), table, tmp_path / "pictures",
+                                keep=lambda *view: pack_views.pack(archive, *view))
 
     first = rows[0]
     assert first["result_photos"] == "ok"
     assert first["depth_photos_cm"] == pytest.approx(depth_cm, abs=0.4)
     assert first["width_photos_m"] == pytest.approx(0.5, abs=0.12)
     assert list((tmp_path / "pictures").glob("*.jpg"))
+
+    # The packed pieces of photo must give exactly the same answers as the whole photos.
+    with zipfile.ZipFile(tmp_path / "views.zip") as archive:
+        packed = [pack_views.unpack(archive, n) for n in archive.namelist() if n.endswith(".json")]
+        assert len(packed) == len(rows)
+        row, view = next(p for p in packed if p[0]["result_photos"] == "ok")
+        assert measure_pothole(*view)[0].depth_m * 100 == pytest.approx(row["depth_photos_cm"], abs=1e-9)
 
 
 def test_flat_road_gives_no_dip_and_too_few_photos_give_no_answer():

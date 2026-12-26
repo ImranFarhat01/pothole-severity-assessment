@@ -134,8 +134,8 @@ def picture(image, box, dip, laser_cm, path):
     cv2.imwrite(str(path), both)
 
 
-def check_road(road, table, picture_dir=None):
-    """One row per measured view."""
+def check_road(road, table, picture_dir=None, keep=None):
+    """One row per measured view. `keep(row, reference, views, K, box, plane)` may store what was measured."""
     boxes = load_boxes(road, table)
     # Boxes without a dip in the laser scan have no pothole number, so each one stands alone.
     boxes["group"] = [f"p{int(n)}" if n >= 0 else f"none{i}" for i, n in zip(boxes.index, boxes["pothole"])]
@@ -166,6 +166,8 @@ def check_road(road, table, picture_dir=None):
             if picture_dir is not None:
                 picture(photos[index], item.box, dip, item.depth_laser_cm,
                         picture_dir / f"{road.name}_{item.group}_{item.frame}.jpg")
+        if keep is not None and plane is not None:
+            keep(row, photos[index], views, road.K, item.box, plane)
         rows.append(row)
     print(f"  done after {(time.time() - start) / 60:.1f} min", flush=True)
     return rows

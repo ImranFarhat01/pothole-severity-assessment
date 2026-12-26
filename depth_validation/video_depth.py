@@ -599,6 +599,19 @@ def measure_dip(below, agreement, grid):
     ), "ok"
 
 
+def pick_photos(grid, others, K):
+    """The other photos in which a change of depth shows best, at most MAX_PHOTOS."""
+    useful = []
+    for view in others:
+        centre = -view.rotation.T @ view.shift
+        moved = float(centre @ grid.plane.forward)
+        left = grid.distance - moved
+        if left > 1.5 and 1 / MAX_ZOOM <= left / grid.distance <= MAX_ZOOM:
+            useful.append((shift_per_cm(grid.distance, moved, grid.plane.height, K[1, 1]), view))
+    useful = [u for u in useful if u[0] >= MIN_SHIFT_PX_PER_CM]
+    return [u[1] for u in sorted(useful, key=lambda u: -u[0])[:MAX_PHOTOS]]
+
+
 def measure_pothole(reference, others, K, box, road):
     """
     Depth of the pothole in `box`, a pixel box (x0, y0, x1, y1) in the reference photo.
@@ -612,15 +625,7 @@ def measure_pothole(reference, others, K, box, road):
         return None, str(error)
     if not REFERENCE_M[0] <= grid.distance <= REFERENCE_M[1]:
         return None, "too near or too far"
-    useful = []
-    for view in others:
-        centre = -view.rotation.T @ view.shift
-        moved = float(centre @ road.forward)
-        left = grid.distance - moved
-        if left > 1.5 and 1 / MAX_ZOOM <= left / grid.distance <= MAX_ZOOM:
-            useful.append((shift_per_cm(grid.distance, moved, road.height, K[1, 1]), view))
-    useful = [u for u in useful if u[0] >= MIN_SHIFT_PX_PER_CM]
-    useful = [u[1] for u in sorted(useful, key=lambda u: -u[0])[:MAX_PHOTOS]]
+    useful = pick_photos(grid, others, K)
     if len(useful) < MIN_PHOTOS:
         return None, "too few photos from different enough distances"
 
