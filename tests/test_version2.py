@@ -78,3 +78,9 @@ def test_rsrd_photos_are_turned_to_a_level_camera():
     level = final.LEVEL_K @ point
     assert turned[:2] / turned[2] == pytest.approx(level[:2] / level[2])
     assert (seen[:2] / seen[2] > 0).all() and seen[1] / seen[2] < 1080
+
+
+def test_rsrd_boxes_move_with_the_photo_size():
+    # Measured by matching the two sizes of 21 April photos: x 2.0197, then 29.1 right and 24.5 up.
+    name = "20230408023351.400"
+    assert final.full_size(name, [(700.0, 150.0)])[0] == pytest.approx([700 * 2.0197 + 29.1, 150 * 2.0197 - 24.5], abs=0.3)

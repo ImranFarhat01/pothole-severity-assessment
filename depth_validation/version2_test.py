@@ -18,6 +18,10 @@ off, and a box without a real dip when version 1 reads 1.5 cm or more. Version 2
     3. version 1's answers that it refuses are wrong more often than those it keeps, with p < 0.05
        in a one-sided permutation test that shuffles the refusals within CARD and within RSRD.
 
+RSRD was run twice. The first run (version2_rsrd_views_invalid.csv) had the boxes 0.1 to 0.4 m
+beside the dips, because the half-size photos of RSRD are not simply half of the full-size ones.
+Only the box position and lens settings were corrected, to the dataset's own calibration.
+
 Both sets are always reported separately too, whatever the outcome. Log in first with
 `hf auth login` for CARD. This script never asks for or prints a token.
 """
@@ -163,10 +167,20 @@ def seconds(name):
 
 
 def rsrd_camera(name):
-    """Lens settings at full size. The values in rsrd_data.py are for the half-size photos."""
-    camera = rsrd_data._MARCH if name.startswith("202303") else rsrd_data._APRIL
-    return np.array([[2 * camera["focal"], 0, 2 * camera["cx"] + 0.5], [0, 2 * camera["focal"], 2 * camera["cy"] + 0.5],
-                     [0, 0, 1]])
+    """Lens settings of the full-size photos, from the dataset's development kit."""
+    focal, cx, cy = (2024.50977, 1033.38283, 498.57018) if name.startswith("202303") else (2022.6002, 1037.41747, 500.81963)
+    return np.array([[focal, 0, cx], [0, focal, cy], [0, 0, 1]])
+
+
+def full_size(name, points):
+    """
+    Pixels of a half-size photo as pixels of the full-size one.
+
+    The two were cut out differently, so doubling the numbers would be about 25 pixels off.
+    """
+    half = rsrd_data._MARCH if name.startswith("202303") else rsrd_data._APRIL
+    K = rsrd_camera(name)
+    return (np.asarray(points, dtype=float) - (half["cx"], half["cy"])) * K[0, 0] / half["focal"] + K[:2, 2]
 
 
 def rsrd_turn(name):
@@ -178,8 +192,8 @@ def rsrd_turn(name):
 
 def rsrd_box(name, box):
     """A box of the half-size photo as a box in the level photo."""
-    x0, y0, x1, y1 = (2 * v + 0.5 for v in box)
-    corners = np.array([[[x0, y0]], [[x1, y0]], [[x0, y1]], [[x1, y1]]], dtype=float)
+    x0, y0, x1, y1 = box
+    corners = full_size(name, [(x0, y0), (x1, y0), (x0, y1), (x1, y1)])[:, None]
     level = cv2.perspectiveTransform(corners, rsrd_turn(name))[:, 0]
     return (*level.min(axis=0), *level.max(axis=0))
 
@@ -205,13 +219,14 @@ def rsrd(data_dir):
     table["group"] = table["pothole"]
     table["box"] = [rsrd_box(r.frame, (r.x0, r.y0, r.x1, r.y1)) for r in table.itertuples()]
     chosen = choose_views(table, lambda b: RSRD_HEIGHT_M * LEVEL_K[1, 1] / max((b[1] + b[3]) / 2 - LEVEL_K[1, 2], 1.0))
+    place = table.groupby("pothole")["frame"].min().str[:12]     # One name for all views of a dip
     archive = open_archive()
     files = rsrd_files(archive)
     names, rows = sorted(files), []
     for item in chosen.sort_values("frame").itertuples():
         photos, drive, index = rsrd_drive(names, item.frame, data_dir, archive, files)
         views, plane = drive.around(index)
-        row = {"set": "RSRD", "road": item.frame[:12], "frame": item.frame, "group": f"p{item.pothole}",
+        row = {"set": "RSRD", "road": place[item.pothole], "frame": item.frame, "group": f"p{item.pothole}",
                "pothole": item.pothole, "kind": item.kind, "laser_result": "ok",
                "depth_laser_cm": item.depth_measured_cm}
         if plane is None:
@@ -225,7 +240,7 @@ def rsrd(data_dir):
         rows.append(row)
         print(f"  {len(rows)} of {len(chosen)} views", flush=True)
     for number, views in table[~table["pothole"].isin(chosen["pothole"])].groupby("pothole"):
-        rows.append({"set": "RSRD", "road": views["frame"].iloc[0][:12], "group": f"p{number}", "pothole": number,
+        rows.append({"set": "RSRD", "road": place[number], "group": f"p{number}", "pothole": number,
                      "kind": views["kind"].iloc[0], "laser_result": "ok",
                      "depth_laser_cm": views["depth_measured_cm"].median(),
                      "result_photos": "never at a usable distance"})
