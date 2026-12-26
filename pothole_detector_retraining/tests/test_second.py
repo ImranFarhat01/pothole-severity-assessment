@@ -1,4 +1,7 @@
+import http.client
+import io
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -48,3 +51,18 @@ def test_locked_list_is_sound():
 def test_first_round_stays_closed():
     import run
     assert "used_up()" in (ROOT / "run.py").read_text() and not set(S.MODELS) & set(run.MODELS)
+
+
+def test_a_cut_connection_is_tried_again(tmp_path, monkeypatch):
+    class Reply(io.BytesIO):
+        status = 206
+
+    class Cut(Reply):
+        def read(self, *_):
+            raise http.client.IncompleteRead(b"ph")
+
+    replies = [Cut(), Reply(b"photo")]
+    monkeypatch.setattr(S.urllib.request, "urlopen", lambda *a, **k: replies.pop(0))
+    monkeypatch.setattr(S.time, "sleep", lambda s: None)
+    S.fetch(dict(image="1", zip="train", start="0", size="5", crc=str(zlib.crc32(b"photo"))), tmp_path)
+    assert (tmp_path / "1.jpg").read_bytes() == b"photo" and not replies
