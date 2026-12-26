@@ -25,6 +25,7 @@ from road_geometry import DEFAULT_CAMERA, box_geometry, ground_to_image
 DEPTH_SOURCES = {
     "size_estimate": (False, False, "depth estimated from the size, not measured"),
     "tape": (True, False, "deepest point measured on site, shape drawn"),
+    "video": (True, True, "measured from several video frames"),
     "laser": (True, True, "measured by laser"),
 }
 
