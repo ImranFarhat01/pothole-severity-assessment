@@ -53,16 +53,49 @@ def test_first_round_stays_closed():
     assert "used_up()" in (ROOT / "run.py").read_text() and not set(S.MODELS) & set(run.MODELS)
 
 
-def test_a_cut_connection_is_tried_again(tmp_path, monkeypatch):
-    class Reply(io.BytesIO):
-        status = 206
+class Zenodo:
+    """Answers range requests for one photo, but cuts each reply after a number of bytes."""
 
-    class Cut(Reply):
-        def read(self, *_):
-            raise http.client.IncompleteRead(b"ph")
+    def __init__(self, monkeypatch, photo, cut):
+        self.photo, self.cut, self.asked = photo, cut, []
+        monkeypatch.setattr(S.urllib.request, "urlopen", self.open)
+        monkeypatch.setattr(S.time, "sleep", lambda s: None)
 
-    replies = [Cut(), Reply(b"photo")]
-    monkeypatch.setattr(S.urllib.request, "urlopen", lambda *a, **k: replies.pop(0))
-    monkeypatch.setattr(S.time, "sleep", lambda s: None)
-    S.fetch(dict(image="1", zip="train", start="0", size="5", crc=str(zlib.crc32(b"photo"))), tmp_path)
-    assert (tmp_path / "1.jpg").read_bytes() == b"photo" and not replies
+    def open(self, ask, timeout):
+        first, last = (int(v) for v in ask.get_header("Range")[6:].split("-"))
+        self.asked.append(first)
+        body, cut = io.BytesIO(self.photo[first - 100:last - 99]), self.cut
+
+        class Reply:
+            status = 206
+            __enter__ = lambda r: r
+            __exit__ = lambda r, *_: None
+
+            def read(r, n):
+                if body.tell() + n > cut and len(body.getvalue()) > cut:
+                    raise http.client.IncompleteRead(b"")
+                return body.read(n)
+        return Reply()
+
+
+def photo_row(photo):
+    return dict(image="1", zip="train", start="100", size=str(len(photo)), crc=str(zlib.crc32(photo)))
+
+
+def test_a_cut_photo_continues_where_it_stopped(tmp_path, monkeypatch):
+    photo = np.random.default_rng(0).bytes(1_200_000)
+    server = Zenodo(monkeypatch, photo, cut=500_000)
+    S.fetch(photo_row(photo), tmp_path)
+    assert (tmp_path / "1.jpg").read_bytes() == photo
+    assert len(server.asked) == 3 and server.asked == sorted(set(server.asked))
+
+
+def test_a_dead_connection_or_wrong_photo_stops_without_a_file(tmp_path, monkeypatch):
+    server = Zenodo(monkeypatch, b"x" * 90_000, cut=0)
+    with pytest.raises(SystemExit):
+        S.fetch(photo_row(server.photo), tmp_path)
+    assert len(server.asked) == 8
+    server.cut = 50_000  # so the wrong photo also arrives in parts
+    with pytest.raises(SystemExit, match="checksum"):
+        S.fetch({**photo_row(server.photo), "crc": "1"}, tmp_path)
+    assert not list(tmp_path.iterdir())
