@@ -105,6 +105,14 @@ def photo_times(road, needed):
     return thin_out(times, set(needed), road.trajectory)
 
 
+def speed_kmh(road, moment, half_us=250_000):
+    """The car's speed from CARD's positions, for the results table only. The method does not see it."""
+    ends = [road.trajectory.camera_to_world(moment + d) for d in (-half_us, half_us)]
+    if any(m is None for m in ends):
+        return np.nan
+    return float(np.linalg.norm(ends[1][:3, 3] - ends[0][:3, 3]) / (2 * half_us / 1e6) * 3.6)
+
+
 def picture(image, box, dip, laser_cm, path):
     """The pothole in the photo next to its measured depth map."""
     x0, y0, x1, y1 = box
@@ -150,7 +158,8 @@ def check_road(road, table, picture_dir=None):
         else:
             dip, reason = measure_pothole(photos[index], views, road.K, item.box, plane)
         row = {"road": road.name, "frame": item.frame, "group": item.group, "pothole": item.pothole,
-               "laser_result": item.result, "depth_laser_cm": item.depth_laser_cm, "result_photos": reason}
+               "laser_result": item.result, "depth_laser_cm": item.depth_laser_cm, "result_photos": reason,
+               "speed_kmh": speed_kmh(road, item.frame)}
         if dip is not None:
             row.update(depth_photos_cm=dip.depth_m * 100, width_photos_m=dip.width_m, length_photos_m=dip.length_m,
                        matched_photos=dip.matched_share, road_noise_photos_cm=dip.road_noise_m * 100)
@@ -204,12 +213,14 @@ def summarise(rows, truth, roads):
     Potholes that were never seen from a usable distance count as unanswered.
     """
     table = pd.DataFrame(rows)
-    if "depth_photos_cm" not in table:
-        table["depth_photos_cm"] = np.nan
-    depths = table[table["pothole"] >= 0].groupby(["road", "pothole"])["depth_photos_cm"].median().reset_index()
+    measured = ["depth_photos_cm", "width_photos_m", "length_photos_m", "speed_kmh"]
+    table = table.reindex(columns=[*table.columns, *(c for c in measured if c not in table)])
+    depths = table[table["pothole"] >= 0].groupby(["road", "pothole"])[measured].median().reset_index()
     potholes = truth[truth["road"].isin(roads)][
         ["road", "pothole", "depth_laser_cm", "depth_guess_cm", "width_laser_m", "length_laser_m"]]
     potholes = potholes.merge(depths, on=["road", "pothole"], how="left")
+    for name in ("depth_{}_cm", "width_{}_m", "length_{}_m"):
+        potholes[name.format("error")] = potholes[name.format("photos")] - potholes[name.format("laser")]
     # Only boxes where the laser saw the road and found no real hole. In the others it could not tell.
     shallow = table[(table["pothole"] < 0) & table["laser_result"].isin(["no dip", "dip under 1.5 cm"])]
     answered = shallow["depth_photos_cm"].dropna()

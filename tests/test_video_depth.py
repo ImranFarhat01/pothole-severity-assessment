@@ -118,5 +118,9 @@ def test_unseen_potholes_count_as_unanswered():
                           "depth_guess_cm": [2.0, 2.0], "width_laser_m": 0.5, "length_laser_m": 0.5})
     rows = [{"road": "r", "pothole": 0, "laser_result": "ok", "result_photos": "ok",
              "depth_photos_cm": 3.1}]
-    result = check.summarise(rows, truth, ["r"])[2]["all"]
+    rows[0]["width_photos_m"] = 0.6
+    _, potholes, summary = check.summarise(rows, truth, ["r"])
+    result = summary["all"]
+    assert len(potholes) == 2 and potholes["depth_photos_cm"].isna().tolist() == [False, True]
+    assert potholes["depth_error_cm"][0] == pytest.approx(0.1) and potholes["width_error_m"][0] == pytest.approx(0.1)
     assert (result["answered"], result["potholes"]) == (1, 2)
