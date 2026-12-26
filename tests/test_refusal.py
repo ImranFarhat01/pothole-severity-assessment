@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "depth_validation"))
+import refusal_spots as spots
 import refusal_test as final
 import video_depth
 from laser_measure import Plane
@@ -88,3 +89,13 @@ def test_rsrd_boxes_move_with_the_photo_size():
     # Measured by matching the two sizes of 21 April photos: x 2.0197, then 29.1 right and 24.5 up.
     name = "20230408023351.400"
     assert final.full_size(name, [(700.0, 150.0)])[0] == pytest.approx([700 * 2.0197 + 29.1, 150 * 2.0197 - 24.5], abs=0.3)
+
+
+def test_one_flat_spot_in_several_photos_counts_once():
+    # At 36 km/h the car drives 10 m a second: three photos of one spot, then one 20 m further on
+    boxes = pd.DataFrame([{"set": "CARD batch 1", "road": "a", "group": f"none{i}", "pothole": -1, "laser_result": "no dip",
+                           "frame": t * 1e6, "speed_kmh": 36.0, "depth_laser_cm": np.nan,
+                           "depth_photos_cm": 3.0, "depth_v3_cm": np.nan} for i, t in enumerate((1.0, 1.2, 1.4, 3.4))])
+    hole = boxes.iloc[[0]].assign(group="p0", pothole=0, laser_result="ok", depth_laser_cm=3.0)
+    table = final.per_pothole(spots.join_spots(pd.concat([boxes, hole], ignore_index=True), 6.5))
+    assert table["flat"].sum() == 2 and (~table["flat"]).sum() == 1

@@ -239,10 +239,38 @@ Version 3 (`measure_or_refuse` in `video_depth.py`) also gives version 1's depth
 
 It was chosen on the seven old CARD roads and RSRD together, so RSRD is no longer a test for it. On those roads it keeps all 15 RSRD answers. Over both sets, 82 of version 1's 102 answers are kept, and 8 of those are wrong (version 1: 19). "Wrong" means more than 1.2 cm off, or a box without a real dip read as 1.5 cm or more. These numbers are too good to quote as accuracy, because the limits were fitted to these roads.
 
-**Final test, not run yet.** `refusal_test.py` holds the 16 unused CARD roads, the limits and the pass rule in its first lines, fixed before any of those photos were measured. The test is small: a version 3 that is as good there as here would be confirmed only about every second time.
+**Final test, run once on 2026-12-26 (commit ca9355d): CONFIRMED.** `refusal_test.py` holds the 16 unused CARD roads, the limits and the pass rule in its first lines, fixed before any of those photos were measured. The survey had counted about 33 labelled places on these roads. The laser found a real dip of 1.5 cm or more at 20 of them, on 9 roads, and only those count as potholes.
+
+| | Version 1 | Version 3 |
+|---|---|---|
+| Potholes answered, of 20 | 16 | 12 |
+| Off by more than 1.2 cm | 4 | 2 |
+| Median error | 0.39 cm | 0.41 cm |
+| Plain guess on the same potholes | 1.53 cm | 1.58 cm |
+| Largest error | 5.6 cm | 1.7 cm |
+| Boxes without a real dip called 1.5 cm or more | 14 of 34 answered | 1 of 18 answered |
+
+**The same spot was counted several times.** A box without a real dip counts once per photo in this test, a weakness in the rule that was noticed only after the run. `refusal_spots.py` joins such boxes when they could be the same spot, and applies the same rule again. It was written after the result was known, so it is a check and not a second test.
+
+| | Version 1 wrong | Version 3 wrong | Refused answers wrong | Kept answers wrong | p |
+|---|---|---|---|---|---|
+| As the test was run | 18 of 50 | 3 of 30 | 15 of 20 | 3 of 30 | below 0.001 |
+| Spots joined within 6.5 m (the most that is possible for one spot in one pass) | 8 of 27 | 2 of 18 | 6 of 9 | 2 of 18 | 0.006 |
+| Spots joined within 20 m | 6 of 21 | 2 of 15 | 4 of 6 | 2 of 15 | 0.03 |
+| Real potholes only | 4 of 16 | 2 of 12 | 2 of 4 | 2 of 12 | 0.25 |
+
+What this does and does not show:
+
+- **"Not sure" does point at wrong answers**, also when no spot is counted twice. Most of that comes from false holes: after joining, 4 of version 1's 11 answered spots without a real dip were called a pothole, and 0 of version 3's 6. Six spots are too few to say that it never happens, so version 3 is still no pothole detector.
+- **A gain on real potholes alone is not shown.** Two of the four refused potholes were wrong and two were fine, which could be chance. The typical error is not smaller either; version 3 only answers less often.
+- **It is not certain that either version beats the plain guess here.** The 95% ranges of the difference are -1.37 to +0.21 cm (version 1) and -1.57 to +0.13 cm (version 3).
+- Every refusal that caught a wrong answer was in batch 1, on the same car as the older roads. Batch 3 had only one refusal, and that answer was fine.
+- Same limits as before: CARD's own boxes, a camera height taken from the laser, and no phone video.
+
+The older held-out result has the same repeated counting for its boxes without a real dip. Joined within 6.5 m, 8 of 20 becomes 4 of 10, the same share.
 
 ```powershell
-.\card_venv\Scripts\python.exe depth_validation\refusal_test.py card --plan
-.\card_venv\Scripts\python.exe depth_validation\refusal_test.py card       # about 1.6 GB
+.\card_venv\Scripts\python.exe depth_validation\refusal_test.py card       # about 1.1 GB
 .\card_venv\Scripts\python.exe depth_validation\refusal_test.py result
+.\card_venv\Scripts\python.exe depth_validation\refusal_spots.py
 ```

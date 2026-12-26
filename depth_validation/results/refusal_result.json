@@ -1,0 +1,186 @@
+{
+  "plain_guess_cm": 3.255,
+  "all": {
+    "potholes": 20,
+    "v1": {
+      "potholes": 20,
+      "answered": 16,
+      "median_error_cm": 0.39,
+      "median_bias_cm": -0.165,
+      "largest_error_cm": 5.616,
+      "within_1_cm": 0.75,
+      "guess_median_error_cm": 1.534,
+      "guess_within_1_cm": 0.312,
+      "rank_correlation": 0.679,
+      "all_potholes_guess_where_no_answer": {
+        "median_error_cm": 0.422,
+        "guess_median_error_cm": 1.523
+      },
+      "error_range_95": [
+        0.237,
+        0.985
+      ],
+      "error_minus_guess_range_95": [
+        -1.373,
+        0.209
+      ],
+      "share_wrong": 0.36,
+      "potholes_wrong": 4,
+      "boxes_without_a_real_dip": 48,
+      "of_them_answered": 34,
+      "of_them_called_1.5_cm_or_more": 14
+    },
+    "v3": {
+      "potholes": 20,
+      "answered": 12,
+      "median_error_cm": 0.409,
+      "median_bias_cm": -0.398,
+      "largest_error_cm": 1.65,
+      "within_1_cm": 0.833,
+      "guess_median_error_cm": 1.584,
+      "guess_within_1_cm": 0.333,
+      "rank_correlation": 0.846,
+      "all_potholes_guess_where_no_answer": {
+        "median_error_cm": 0.678,
+        "guess_median_error_cm": 1.523
+      },
+      "error_range_95": [
+        0.278,
+        0.909
+      ],
+      "error_minus_guess_range_95": [
+        -1.566,
+        0.133
+      ],
+      "share_wrong": 0.1,
+      "potholes_wrong": 2,
+      "boxes_without_a_real_dip": 48,
+      "of_them_answered": 18,
+      "of_them_called_1.5_cm_or_more": 1
+    },
+    "refusals": {
+      "kept": 30,
+      "kept_wrong": 3,
+      "refused": 20,
+      "refused_wrong": 15,
+      "p": 0.0
+    }
+  },
+  "CARD batch 1": {
+    "potholes": 12,
+    "v1": {
+      "potholes": 12,
+      "answered": 9,
+      "median_error_cm": 0.699,
+      "median_bias_cm": -0.364,
+      "largest_error_cm": 5.616,
+      "within_1_cm": 0.667,
+      "guess_median_error_cm": 1.511,
+      "guess_within_1_cm": 0.444,
+      "rank_correlation": 0.433,
+      "all_potholes_guess_where_no_answer": {
+        "median_error_cm": 0.8,
+        "guess_median_error_cm": 1.299
+      },
+      "error_range_95": [
+        0.272,
+        1.271
+      ],
+      "error_minus_guess_range_95": [
+        -1.246,
+        0.537
+      ],
+      "share_wrong": 0.395,
+      "potholes_wrong": 3,
+      "boxes_without_a_real_dip": 45,
+      "of_them_answered": 34,
+      "of_them_called_1.5_cm_or_more": 14
+    },
+    "v3": {
+      "potholes": 12,
+      "answered": 6,
+      "median_error_cm": 0.659,
+      "median_bias_cm": -0.659,
+      "largest_error_cm": 1.271,
+      "within_1_cm": 0.833,
+      "guess_median_error_cm": 1.188,
+      "guess_within_1_cm": 0.5,
+      "rank_correlation": 0.829,
+      "all_potholes_guess_where_no_answer": {
+        "median_error_cm": 0.905,
+        "guess_median_error_cm": 1.299
+      },
+      "error_range_95": [
+        0.379,
+        1.271
+      ],
+      "error_minus_guess_range_95": [
+        -1.192,
+        0.537
+      ],
+      "share_wrong": 0.083,
+      "potholes_wrong": 1,
+      "boxes_without_a_real_dip": 45,
+      "of_them_answered": 18,
+      "of_them_called_1.5_cm_or_more": 1
+    },
+    "refusals": {
+      "kept": 24,
+      "kept_wrong": 2,
+      "refused": 19,
+      "refused_wrong": 15,
+      "p": 0.0
+    }
+  },
+  "CARD batch 3": {
+    "potholes": 8,
+    "v1": {
+      "potholes": 8,
+      "answered": 7,
+      "median_error_cm": 0.237,
+      "median_bias_cm": -0.096,
+      "largest_error_cm": 1.65,
+      "within_1_cm": 0.857,
+      "guess_median_error_cm": 1.653,
+      "guess_within_1_cm": 0.143,
+      "rank_correlation": 0.857,
+      "all_potholes_guess_where_no_answer": {
+        "median_error_cm": 0.319,
+        "guess_median_error_cm": 2.032
+      },
+      "share_wrong": 0.143,
+      "potholes_wrong": 1,
+      "boxes_without_a_real_dip": 3,
+      "of_them_answered": 0,
+      "of_them_called_1.5_cm_or_more": 0
+    },
+    "v3": {
+      "potholes": 8,
+      "answered": 6,
+      "median_error_cm": 0.278,
+      "median_bias_cm": -0.031,
+      "largest_error_cm": 1.65,
+      "within_1_cm": 0.833,
+      "guess_median_error_cm": 2.032,
+      "guess_within_1_cm": 0.167,
+      "rank_correlation": 0.829,
+      "all_potholes_guess_where_no_answer": {
+        "median_error_cm": 0.422,
+        "guess_median_error_cm": 2.032
+      },
+      "share_wrong": 0.167,
+      "potholes_wrong": 1,
+      "boxes_without_a_real_dip": 3,
+      "of_them_answered": 0,
+      "of_them_called_1.5_cm_or_more": 0
+    },
+    "refusals": {
+      "kept": 6,
+      "kept_wrong": 1,
+      "refused": 1,
+      "refused_wrong": 0,
+      "p": 1.0
+    }
+  },
+  "verdict": "CONFIRMED"
+}
