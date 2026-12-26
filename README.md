@@ -6,7 +6,7 @@ CAVIS is a research prototype for road inspection. It finds potholes in road pho
 
 Developed as part of the EPICS project at VIT Bhopal.
 
-**Live demo:** https://pothole-severity-assessment.streamlit.app
+**Live demo:** https://cavis-pothole.streamlit.app
 
 ![The CAVIS dashboard, with the camera controls on the left and the photo upload in the middle](docs/images/app_dashboard.jpg)
 
