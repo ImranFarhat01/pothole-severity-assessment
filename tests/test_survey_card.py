@@ -53,3 +53,14 @@ def test_says_why_a_road_has_nothing(tmp_path):
     assert why({1: "3 0.5 0.8 0.1 0.1"}) == "labels, but none of a pothole"
     assert why({1: "0 0.5 0.3 0.1 0.1"}) == "potholes only far away"
     assert why({1: "0 0.5 0.8 0.1 0.1"}).startswith("near potholes, but no matching laser file (0)")
+
+
+def test_folder_name_ending_in_a_space_is_saved_without_it(tmp_path):
+    assert survey_card.local_path("a/road /labels/cam_1_5.txt") == "a/road/labels/cam_1_5.txt"
+    saved = tmp_path / "a/road/labels/cam_1_5.txt"
+    saved.parent.mkdir(parents=True)
+    saved.write_text("1 0.5 0.8 0.1 0.1")
+    entries = [SimpleNamespace(path="a/road /labels/cam_1_5.txt", size=17)]
+    api = SimpleNamespace(list_repo_tree=lambda dataset, path_in_repo, repo_type: entries)
+    row = survey_card.survey_road(api, None, "CARD-Data/X", "a/road ", tmp_path)     # Fetching again would fail
+    assert row["boxes_by_class"] == "1:1"

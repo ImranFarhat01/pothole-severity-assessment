@@ -40,6 +40,27 @@ def sizes(entries, suffix):
             if getattr(e, "size", None) is not None and e.path.endswith(suffix)}
 
 
+def local_path(path):
+    """The path without spaces or dots at the end of a folder name, which Windows can't store."""
+    return "/".join(part.rstrip(" .") for part in path.split("/"))
+
+
+def download(dataset, path, repo_type, local_dir):
+    """hf_hub_download, except for names that Windows can't store: those are read directly and saved under a safe name."""
+    from huggingface_hub import hf_hub_download, hf_hub_url
+    from huggingface_hub.utils import build_hf_headers, get_session, hf_raise_for_status
+    if local_path(path) == path:
+        return Path(hf_hub_download(dataset, path, repo_type=repo_type, local_dir=local_dir))
+    answer = get_session().get(hf_hub_url(dataset, path, repo_type=repo_type), headers=build_hf_headers(), timeout=30)
+    hf_raise_for_status(answer)
+    target = Path(local_dir) / local_path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_suffix(".part")
+    partial.write_bytes(answer.content)
+    partial.replace(target)
+    return target
+
+
 def survey_road(api, fetch, dataset, base, keep_in):
     """One result row for a road folder. `why_not` says at which step a road without a usable pothole dropped out."""
     def listing(folder):
@@ -55,20 +76,20 @@ def survey_road(api, fetch, dataset, base, keep_in):
     labels = [e.path for e in own_camera if e.size]
 
     def read(path):
-        target = Path(keep_in) / path
+        target = Path(keep_in) / local_path(path)
         for attempt in range(7):
             try:
                 if not target.exists():
                     target = Path(fetch(dataset, path, repo_type="dataset", local_dir=keep_in))
                 return target.read_text(encoding="utf-8")
             except OSError as error:        # Includes "too many requests", which clears within 5 minutes
-                if attempt == 6 or type(error).__name__ == "GatedRepoError":
+                if attempt == 6 or type(error) is FileNotFoundError or type(error).__name__ == "GatedRepoError":
                     raise
                 if attempt >= 2:
                     print(f"    waiting {3 * 2 ** attempt} s for Hugging Face ({type(error).__name__})", flush=True)
                 time.sleep(3 * 2 ** attempt)
 
-    missing = sum(1 for path in labels if not (Path(keep_in) / path).exists())
+    missing = sum(1 for path in labels if not (Path(keep_in) / local_path(path)).exists())
     if missing:
         print(f"    {Path(base).name}: {missing} label files to fetch, {len(labels) - missing} already here", flush=True)
     texts = {}
@@ -113,12 +134,12 @@ def main():
     parser.add_argument("--batch", type=int, choices=(1, 2, 3), default=2)
     parser.add_argument("--data-dir", type=Path, default=HERE.parent / "data")
     args = parser.parse_args()
-    from huggingface_hub import HfApi, hf_hub_download
+    from huggingface_hub import HfApi
     from huggingface_hub.errors import GatedRepoError, LocalTokenNotFoundError
     from huggingface_hub.utils import disable_progress_bars
     disable_progress_bars()
 
-    api, rows, dataset = HfApi(), [], DATASET.format(args.batch)
+    api, rows, failed, dataset = HfApi(), [], [], DATASET.format(args.batch)
     keep_in = args.data_dir / "card_labels" / f"batch{args.batch}"
     try:
         api.whoami()
@@ -129,7 +150,15 @@ def main():
         roads = [r for r in roads if Path(r).name not in ROADS]
         print(f"{dataset}: {len(roads)} roads to look at", flush=True)
         for number, base in enumerate(roads, start=1):
-            row = survey_road(api, hf_hub_download, dataset, base, keep_in)
+            try:
+                row = survey_road(api, download, dataset, base, keep_in)
+            except GatedRepoError:
+                raise
+            except OSError as error:
+                failed.append(Path(base).name)
+                print(f"  {number}/{len(roads)} {Path(base).name}: COULD NOT BE READ ({type(error).__name__}: {error})",
+                      flush=True)
+                continue
             print(f"  {number}/{len(roads)} {Path(base).name}: ", end="")
             rows.append(row)
             if row["why_not"]:
@@ -156,6 +185,8 @@ def main():
         print(f"  {r['road']}: about {r['rough_potholes']} potholes, {r['download_mb']} MB")
     print(f"  Together about {sum(r['rough_potholes'] for r in good[:10])} potholes, "
           f"{sum(r['download_mb'] for r in good[:10])} MB")
+    if failed:
+        print(f"  NOT COMPLETE, {len(failed)} roads could not be read: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
