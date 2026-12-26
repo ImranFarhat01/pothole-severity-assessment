@@ -1,6 +1,10 @@
 \section{Multi-Modal Feature Engineering and Rigorous Feature Selection}
 \label{sec:feature_engineering_and_selection}
 
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} The severity tiers used here as ``ground truth'' were made by the project's own formulas from the same features. The rankings and training scores therefore show which inputs the formulas use, not what predicts real pothole severity. The accelerometer features come from recordings of about 5 samples per second.}}
+\medskip
+
 \subsection{Theoretical Motivation for Cross-Modal Feature Synthesis}
 In an uncoupled multi-modal sensing regime---where optical camera streams and vehicular inertial measurement units (IMUs) operate without shared timestamps, spatial co-registration, or vehicle platform identity---direct supervised end-to-end regression is ill-posed. A deep neural network trained on pixel intensity matrices cannot directly predict the instantaneous vertical acceleration $a_z(t)$ of an unassociated vehicle driving thousands of kilometers away. To establish a rigorous, physically defensible interface between optical detections and mechanical road impact, we must extract and engineer domain-invariant representations that bridge the kinematic and structural domains.
 
@@ -14,7 +18,7 @@ The goal of our feature engineering and selection pipeline is threefold:
 \begin{designreflection}{Why Hand-Crafted Physical Features Beat Raw Latent Embeddings}
 When confronting decoupled multi-modal datasets, deep learning practitioners often attempt to train cross-attention transformers or contrastive latent spaces (like CLIP) to project images and accelerometer waveforms into a shared embedding space. In our initial design phase, I rigorously rejected this black-box approach. 
 
-The physics of a vehicle tire dropping into a road cavity is governed by classical Newtonian mechanics: Newton-Euler dynamics, sprung-mass suspension damping, and tire sidewall compliance. An uncoupled latent vector lacks geometric conservation laws; it cannot enforce that a $40\,\text{cm}$ wide cavity traversed at $30\,\text{km/h}$ must yield a body resonance near $2.5\,\text{Hz}$ with a logarithmic decrement $\zeta \approx 0.32$. If our system is to be deployed by civil engineers and transport authorities, every inference step must be transparent and auditable. By engineering explicit geometric properties (physical width, depression volume, edge slope) and explicit kinetic features (speed-normalized shock, kinetic energy transfer), we construct a deterministic, mathematically verifiable bridge that no deep latent hallucination can match.
+The physics of a vehicle tire dropping into a road cavity is governed by classical Newtonian mechanics: Newton-Euler dynamics, sprung-mass suspension damping, and tire sidewall compliance. An uncoupled latent vector lacks geometric conservation laws; it cannot enforce that a $40\,\text{cm}$ wide cavity traversed at $30\,\text{km/h}$ must yield a body resonance near $2.5\,\text{Hz}$ with a logarithmic decrement $\zeta \approx 0.32$. If our system is to be deployed by civil engineers and transport authorities, every inference step must be transparent and auditable. By engineering explicit geometric properties (physical width, depression volume, edge slope) and explicit kinetic features (speed-normalized shock, kinetic energy transfer), we keep every step open to inspection.
 \end{designreflection}
 
 \subsection{Formulation of Engineered Feature Spaces}
@@ -23,11 +27,11 @@ The physics of a vehicle tire dropping into a road cavity is governed by classic
 Given an image frame of dimensions $W_i \times H_i$ captured by a dashcam mounted at height $H_{\text{cam}} = 1.25\,\text{m}$ above the flat road plane with calibrated horizon ordinate $y_{\text{horizon}} = 0.45$ and normalized horizontal focal length $f_{\text{norm}} \approx 0.714$ ($\text{FOV}_h \approx 70^\circ$), each detected pothole bounding box $(c_x, c_y, w, h)$ with $c_y > y_{\text{horizon}}$ is mapped to metric ground space:
 
 \begin{equation}
-    Z = \frac{H_{\text{cam}}}{c_y - y_{\text{horizon}}}, \quad W_{\text{phys}} = \frac{w \cdot Z}{f_{\text{norm}}}, \quad L_{\text{phys}} = \frac{h \cdot Z}{f_{\text{norm}}}
+    Z = \frac{f_v H_{\text{cam}}}{y_b - y_{\text{horizon}}}, \quad W_{\text{phys}} = \frac{w \cdot Z}{f_{\text{norm}}}, \quad L_{\text{phys}} = \frac{f_v H_{\text{cam}}}{y_t - y_{\text{horizon}}} - Z, \quad f_v = f_{\text{norm}} \frac{W_i}{H_i}
     \label{eq:metric_unprojection_fe}
 \end{equation}
 
-From these physical planar dimensions, we synthesize four high-order geometric features:
+Here $y_t = c_y - h/2$ and $y_b = c_y + h/2$ are the top and bottom edges of the box. From these physical planar dimensions, we synthesize four high-order geometric features:
 \begin{enumerate}
     \item \textbf{Geometric Slenderness Ratio ($\gamma$)}:
     \begin{equation}
@@ -40,10 +44,10 @@ From these physical planar dimensions, we synthesize four high-order geometric f
         A = \frac{\pi}{4} \cdot W_{\text{phys}} \cdot L_{\text{phys}} \quad [\text{m}^2]
     \end{equation}
     
-    \item \textbf{Empirical Metric Depth Estimate ($d_{\text{est}}$)}:
-    Synthesized from optical depression shadow intensity and calibrated field surveys:
+    \item \textbf{Depth Prior ($d_{\text{est}}$)}:
+    A formula of the box width and slenderness. Its constants were chosen by hand. On 78 laser-measured potholes it was off by 1.19 cm, no better than a plain guess (1.06 cm):
     \begin{equation}
-        d_{\text{est}} = \text{clip}\left( 1.8 \cdot (W_{\text{phys}} \times 100)^{0.45} \cdot \gamma^{0.15}, \, 1.0\,\text{cm}, \, 15.0\,\text{cm} \right)
+        d_{\text{est}} = \text{clip}\left( 3.2 \cdot \sqrt{W_{\text{phys}}} \cdot \gamma^{0.2}, \, 1.2\,\text{cm}, \, 12.0\,\text{cm} \right), \quad W_{\text{phys}} \text{ in metres}
     \end{equation}
     
     \item \textbf{Parabolic Volumetric Severity Index ($V$)}:
@@ -110,7 +114,7 @@ In our EDA exploration, I noticed a confounding anomaly: multiple recorded trips
 
 I diagnosed the root cause: the vehicle was cruising at $85\,\text{km/h}$ ($23.6\,\text{m/s}$) on the highway, meaning even a $0.8\,\text{cm}$ seam transferred sharp vertical momentum to the axle. Conversely, a driver crawling over a crater at $12\,\text{km/h}$ ($3.3\,\text{m/s}$) produced a deceptively subdued peak shock. 
 
-To resolve this, I introduced the Speed-Normalized Shock metric $S_n = a_{\text{peak}} / v$. Under this formulation, the highway seam yielded $S_n = 0.22 / 23.6 = 0.0093\,g\cdot\text{s/m}$, whereas the urban crater yielded $S_n = 0.24 / 3.3 = 0.0727\,g\cdot\text{s/m}$---an eight-fold differentiation! This single engineered ratio cleanly decouples vehicle kinematics from true road distress.
+To resolve this, I introduced the Speed-Normalized Shock metric $S_n = a_{\text{peak}} / v$. Under this formulation, the highway seam yielded $S_n = 0.22 / 23.6 = 0.0093\,g\cdot\text{s/m}$, whereas the urban crater yielded $S_n = 0.24 / 3.3 = 0.0727\,g\cdot\text{s/m}$---an eight-fold differentiation! In later tests on the pothole trips, adding speed to the vibration rule did not improve detection.
 \end{designreflection}
 
 \subsection{Multicollinearity Diagnostics and VIF Pruning}
@@ -154,7 +158,7 @@ We execute an iterative, greedy pruning algorithm:
 \end{table}
 
 \subsection{Information-Theoretic and Gini Importance Ranking}
-Following VIF pruning, the remaining feature pool was ranked according to its discriminatory capacity against road severity ground-truth tiers (Minor, Moderate, Critical). We utilize two orthogonal scoring criteria:
+Following VIF pruning, the remaining feature pool was ranked according to its discriminatory capacity against the formula-made severity tiers (Minor, Moderate, Critical). We utilize two orthogonal scoring criteria:
 
 \subsubsection{Mutual Information (Information Gain)}
 The non-parametric Mutual Information (MI) between continuous feature $X$ and discrete 3-tier severity target $Y \in \{1, 2, 3\}$ is evaluated via $k$-nearest neighbors entropy estimation:
@@ -186,22 +190,22 @@ To achieve balanced feature selection combining information gain and tree ensemb
 \hline
 \textbf{Domain} & \textbf{Feature Identifier} & \textbf{Mutual Info (Nats)} & \textbf{RF Gini} & \textbf{Composite Score} & \textbf{Selection Status} \\ \hline
 \multirow{8}{*}{\textbf{Sensor Telemetry}} 
-& \texttt{accel\_peak} & 0.6375 & 0.4412 & 1.0000 & \textbf{Selected (Primary Peak)} \\
-& \texttt{variance} & 0.4785 & 0.1741 & 0.5684 & \textbf{Selected (Total Energy)} \\
-& \texttt{fft\_energy\_3\_12hz} & 0.4076 & 0.1082 & 0.4289 & \textbf{Selected (Body Resonance)} \\
-& \texttt{kinetic\_shock\_energy} & 0.2993 & 0.0814 & 0.3148 & \textbf{Selected (Kinematic Bridge)} \\
-& \texttt{angular\_instability} & 0.1704 & 0.0385 & 0.1419 & \textbf{Selected (Roll/Pitch Dynamics)} \\
-& \texttt{impulsiveness\_index} & 0.0685 & 0.0211 & 0.0710 & \textbf{Selected (Non-Gaussian Crest)} \\
-& \texttt{mean\_speed} & 0.0684 & 0.0195 & 0.0663 & \textbf{Selected (Velocity Normalizer)} \\
-& \texttt{wheel\_drop\_est\_cm} & 0.0693 & 0.0142 & 0.0586 & \textbf{Selected (Geometric Bridge)} \\ \hline
+& \texttt{accel\_peak} & 0.6375 & 0.3154 & 1.0000 & \textbf{Selected (Primary Peak)} \\
+& \texttt{variance} & 0.4785 & 0.1218 & 0.5684 & \textbf{Selected (Total Energy)} \\
+& \texttt{fft\_energy\_3\_12hz} & 0.4076 & 0.0689 & 0.4289 & \textbf{Selected (Body Resonance)} \\
+& \texttt{kinetic\_shock\_energy} & 0.2993 & 0.0505 & 0.3148 & \textbf{Selected (Kinematic Bridge)} \\
+& \texttt{angular\_instability} & 0.1704 & 0.0052 & 0.1419 & \textbf{Selected (Roll/Pitch Dynamics)} \\
+& \texttt{impulsiveness\_index} & 0.0685 & 0.0109 & 0.0710 & \textbf{Selected (Non-Gaussian Crest)} \\
+& \texttt{mean\_speed} & 0.0684 & 0.0080 & 0.0663 & \textbf{Selected (Velocity Normalizer)} \\
+& \texttt{wheel\_drop\_est\_cm} & 0.0693 & 0.0027 & 0.0586 & \textbf{Selected (Geometric Bridge)} \\ \hline
 \multirow{7}{*}{\textbf{Vision Geometry}} 
-& \texttt{phys\_width\_m} & 0.6124 & 0.4102 & 0.9605 & \textbf{Selected (Metric Aperture)} \\
-& \texttt{est\_depth\_cm} & 0.5891 & 0.4231 & 0.9537 & \textbf{Selected (Depression Extent)} \\
-& \texttt{volume\_cm3} & 0.3842 & 0.1895 & 0.5887 & \textbf{Selected (Displacement Vol)} \\
-& \texttt{impact\_risk_index} & 0.3120 & 0.1624 & 0.4854 & \textbf{Selected (Composite Severity)} \\
-& \texttt{edge\_slope\_deg} & 0.0452 & 0.0189 & 0.0455 & \textbf{Selected (Ingress Gradient)} \\
-& \texttt{slenderness} & 0.0812 & 0.0421 & 0.1338 & Monitored (Transverse Axis) \\
-& \texttt{dist\_z\_m} & 0.0514 & 0.0210 & 0.0736 & Auxiliary (Frustum Coordinate) \\ \hline
+& \texttt{phys\_width\_m} & 0.1020 & 0.3560 & 0.9605 & \textbf{Selected (Metric Aperture)} \\
+& \texttt{est\_depth\_cm} & 0.1107 & 0.3231 & 0.9537 & \textbf{Selected (Depression Extent)} \\
+& \texttt{volume\_cm3} & 0.0904 & 0.1286 & 0.5887 & \textbf{Selected (Displacement Vol)} \\
+& \texttt{impact\_risk\_index} & 0.0857 & 0.0700 & 0.4854 & \textbf{Selected (Composite Severity)} \\
+& \texttt{edge\_slope\_deg} & 0.0093 & 0.0026 & 0.0455 & \textbf{Selected (Ingress Gradient)} \\
+& \texttt{slenderness} & 0.0271 & 0.0082 & 0.1338 & Monitored (Transverse Axis) \\
+& \texttt{dist\_z\_m} & 0.0161 & 0.0008 & 0.0736 & Auxiliary (Frustum Coordinate) \\ \hline
 \end{tabular}
 \end{table}
 
@@ -243,4 +247,4 @@ The resulting feature selection manifest establishes a direct mathematical coupl
     \label{eq:cross_modal_coupling_vector}
 \end{equation}
 
-By projecting both modalities into this optimized feature basis, we avoid over-parameterization, prevent multicollinear degradation, and guarantee that the downstream Quarter-Car suspension simulation operates on robust, physically grounded inputs. In our operational pipeline, the 5 selected geometric features drive the dynamic excitation profile of the road surface, while the 8 selected sensor features establish the benchmark empirical shock envelope against which reconstructed 3D pothole profiles are cross-validated.
+By projecting both modalities into this optimized feature basis, we avoid over-parameterization, prevent multicollinear degradation, and keep the inputs of the quarter-car simulation few and readable. In our operational pipeline, the 5 selected geometric features drive the dynamic excitation profile of the road surface, while the 8 selected sensor features establish the benchmark empirical shock envelope against which reconstructed 3D pothole profiles are cross-validated.

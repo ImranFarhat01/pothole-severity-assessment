@@ -1,0 +1,85 @@
+# Which village road should be repaired first?
+
+Tests whether errors of a cheap car camera change the choice of road. **Potholes are simulated** on the real road network of Madhya Pradesh. Their size errors are real: 78 potholes measured by laser and camera (CARD). The rules were written first, in [PLAN.md](PLAN.md).
+
+Need of a road = damage on it x people for whom it is the only way out. The test picks 5 roads in each of 312 blocks, from 18,130 candidate roads, and compares the choice with a perfect measurement in the same model.
+
+## Result
+
+**By our own rule, the camera is not yet good enough to choose the roads.** It needed the same top 5 in at least 80% of picks in all six cases. It got 62% to 78%.
+
+| What goes wrong | Same top 5 (six cases) | Need missed |
+|---|---|---|
+| Size error only | 91 to 98% | 0 to 1% |
+| Size and camera height error | 87 to 91% | 1 to 2% |
+| **All camera errors, with missed potholes and false alarms** | **62 to 78%** | **5 to 17%** |
+| Other road map, perfect potholes | 27 to 30% | 59 to 60% |
+| No camera, people only | 39 to 54% | 23 to 42% |
+| No map, damage only | 59 to 64% | 16 to 19% |
+
+Ranges and all cases: `results/ranking_test.json`. The camera missed less need than using people only, in all six cases. That is partly built in, because damage is part of the score.
+
+## What drives it
+
+These checks were chosen after seeing the result (`results/weak_points.json`, four of the six cases).
+
+- **False alarms hurt most** among the detector's errors: without them the same top 5 is 74 to 86%. Finding every pothole gives only 68 to 78%.
+- **The map matters more than the camera.** On the 13,415 roads that the open map covers well, the two maps still share only 29 to 33% of the top 5. Which map is right is not known, see below.
+- **Counting is almost as good as measuring size:** 83 to 96% with perfect detection. If pothole size differs between roads, measuring is better (91 to 94% against 85 to 89%).
+
+## Does measuring depth help?
+
+**No, not for choosing roads.** This uses the real errors of the held-out video depth test (62 potholes, 5 roads). Rules: PLAN.md, depth step.
+
+| Case | Same top 5 (six cases) | Need missed |
+|---|---|---|
+| Depth error only | 93 to 99% | 0 to 0.4% |
+| **All camera errors, with video depth** | **60 to 75%** | **7 to 20%** |
+| All camera errors, one fixed depth | 61 to 78% | 5 to 18% |
+| As the first, 60% of false alarms dropped as flat (hopeful) | 64 to 79% | 5 to 15% |
+
+- The video depth itself is accurate enough. Yet using it misses 1.3 to 1.6 points more need than one fixed depth, in all six cases.
+- Checked afterwards (`results/depth_why.json`): a wrong camera height counts once more when depth is multiplied in. With the height known exactly, the difference is no longer clear, but depth still does not help.
+- Leaving out the car park road, or letting potholes differ between roads, gives the same answer.
+- Depth may still matter for other uses, such as how to repair a pothole or how dangerous it is. This test does not cover them.
+
+## Which road map is right?
+
+Rules first, in [MAP_CHECK_PLAN.md](MAP_CHECK_PLAN.md). Both maps were compared with roads that Microsoft's computer found in satellite photos. That third map is not the truth: it misses roads too.
+
+**The automatic check cannot say which map is better, and none is reliable for single villages.**
+
+| Near 3,000 villages | Government map | Open map |
+|---|---|---|
+| Its roads that the photos also show | **89%** | 69% |
+| Roads in the photos that it has | 51% | **79%** |
+| Agreement on "only one way out" (kappa; 1 is perfect, 0 is chance) | 0.38 | 0.28 |
+
+- The government map is correct about the roads it has, but misses about half of the roads in the photos. So it calls too many villages "only one way out": the photos show another way for 51% of the villages where only this map says so.
+- The open map has more roads, but fewer of them are seen in the photos. It may partly copy Microsoft's roads, which we can't check.
+- **2,834 villages have over 1 km of only-way-out road on all three maps.** This is the safest list we have. Nobody has checked it by eye.
+
+Numbers: `results/map_check.json`.
+
+## Limits
+
+- No real pothole positions on these roads were found. How many potholes they have, and how uneven that is, are assumptions, so six cases are shown.
+- The sizes come from German roads, with boxes drawn by people and the camera measured from the laser. Our own boxes would be worse.
+- Detector rates come from single photos. False alarms are spread evenly along roads.
+- People cut off comes from one map, and no map here is reliable for single villages, see below. A pothole counts for everyone the road cuts off, wherever it sits.
+
+## Run it
+
+```
+python village_access/build_roads.py --pmgsy pmgsy-geosadak/data    # optional, rebuilds the road table, see its top lines
+python village_access/map_check.py --pmgsy pmgsy-geosadak/data --detected IND.parquet    # see its top lines
+python village_access/ranking_test.py    # about 2 minutes
+python village_access/weak_points.py     # about 1 minute
+python village_access/depth_test.py      # about 2 minutes
+python village_access/depth_why.py       # about 2 minutes
+python -m pytest tests/test_village_ranking.py
+```
+
+## Data credit
+
+`results/candidate_roads.csv` is derived from the PMGSY Rural Connectivity Datasets (Ministry of Rural Development, 2022, Government Open Data License of India) and Overture Maps 2026-12-16 (© OpenStreetMap contributors, Overture Maps Foundation, ODbL). Third map: Microsoft Road Detections (ODbL), from the Source Cooperative copy. Pothole sizes: CARD, arXiv 2605.05014, CC BY 4.0.

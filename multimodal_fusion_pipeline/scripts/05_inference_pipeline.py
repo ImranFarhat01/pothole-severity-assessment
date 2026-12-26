@@ -23,6 +23,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 sys.path.append(os.path.dirname(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from road_geometry import H_CAM, Y_HORIZON, box_geometry, vertical_focal
 from importlib.util import spec_from_file_location, module_from_spec
 seg_script = os.path.join(os.path.dirname(__file__), "01_color_segmentation.py")
 spec = spec_from_file_location("color_seg", seg_script)
@@ -57,9 +59,11 @@ class MultiModalPotholeAnalyzer:
 
         # Branch 2: Image & Frustum Geometry
         im_h, im_w = crop_bgr.shape[:2]
-        f_norm = 0.714
-        phys_w_cm = float((im_w / 640.0) * z_ground_m / f_norm * 100.0)
-        phys_l_cm = float((im_h / 640.0) * z_ground_m / f_norm * 100.0)
+        crop_h = im_h / 640.0
+        y_bottom = Y_HORIZON + vertical_focal(1, 1) * H_CAM / z_ground_m
+        geometry = box_geometry(y_bottom - crop_h / 2.0, im_w / 640.0, crop_h, 1, 1)
+        phys_w_cm = geometry.width_m * 100.0
+        phys_l_cm = geometry.length_m * 100.0
 
         # Branch 3: Sensor Dynamics
         ptp_acc = float(np.ptp(acc_z_array))

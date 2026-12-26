@@ -1,0 +1,68 @@
+{
+  "roads": [
+    "germany_5_sw",
+    "germany_day2_11",
+    "germany_day2_1",
+    "germany_day2_3",
+    "germany_day2_10"
+  ],
+  "camera_height_m": 1.82,
+  "all": {
+    "potholes": 62,
+    "answered": 51,
+    "median_error_cm": 0.519,
+    "median_bias_cm": 0.045,
+    "largest_error_cm": 6.768,
+    "within_1_cm": 0.824,
+    "guess_median_error_cm": 0.997,
+    "guess_within_1_cm": 0.51,
+    "rank_correlation": 0.801,
+    "all_potholes_guess_where_no_answer": {
+      "median_error_cm": 0.542,
+      "guess_median_error_cm": 1.062
+    },
+    "error_range_95": [
+      0.43,
+      0.636
+    ],
+    "error_minus_guess_range_95": [
+      -0.768,
+      -0.068
+    ]
+  },
+  "at_least_2.5_cm": {
+    "potholes": 42,
+    "answered": 37,
+    "median_error_cm": 0.546,
+    "median_bias_cm": 0.045,
+    "largest_error_cm": 6.768,
+    "within_1_cm": 0.811,
+    "guess_median_error_cm": 0.67,
+    "guess_within_1_cm": 0.649,
+    "rank_correlation": 0.614,
+    "all_potholes_guess_where_no_answer": {
+      "median_error_cm": 0.49,
+      "guess_median_error_cm": 0.637
+    },
+    "error_range_95": [
+      0.43,
+      0.821
+    ],
+    "error_minus_guess_range_95": [
+      -0.242,
+      0.239
+    ]
+  },
+  "views": {
+    "too near or too far": 1,
+    "ok": 106,
+    "photos do not match well enough": 6,
+    "no dip seen": 7,
+    "road around it lines up in too few photos": 8
+  },
+  "boxes_without_a_real_dip": {
+    "answered": 20,
+    "called_1.5_cm_or_more": 8
+  },
+  "passed": true
+}

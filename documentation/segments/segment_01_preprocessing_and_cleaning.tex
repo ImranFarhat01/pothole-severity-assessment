@@ -5,10 +5,14 @@
 
 \section{Segment 1: Multi-Modal Data Preprocessing and Cleaning Architecture}
 
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} The pothole trips hold about 5 samples per second and were interpolated to 50~Hz, so they contain nothing above 2.5~Hz. The 1 to 20~Hz filter and the 3 to 12~Hz energy below cannot recover wheel motion from them. The scripts named here are not in this repository.}}
+\medskip
+
 \subsection{Architectural Problem Statement and Research Motivation}
 Automated road condition assessment on rural infrastructure poses a persistent challenge. Classical pavement evaluation utilizes specialized inertial profiling vans and laser profilers. While feasible for major highways, such capital-intensive equipment cannot scale across rural routes. In developing regions, initiatives like India's Pradhan Mantri Gram Sadak Yojana (PMGSY) have expanded physical road networks, yet local agencies lack scalable tools to monitor structural degradation and potholes.
 
-This project introduces a cost-effective alternative: combining consumer-grade dashcam RGB video with smartphone and vehicle inertial measurement units (IMUs). By integrating visual defect detection with suspension dynamics, the system predicts 3D pothole geometry (depth, width, volume) and cross-validates surface distress through vehicle vibration dynamics.
+This project introduces a cost-effective alternative: combining consumer-grade dashcam RGB video with smartphone and vehicle inertial measurement units (IMUs). By integrating visual defect detection with suspension dynamics, the design estimates pothole size and depth and compares them with vehicle vibration. The depth estimate later proved no better than a plain guess.
 
 \begin{designreflection}{The Cross-Modal Synchronization Dilemma: Why I Refused to Fake 1-to-1 Pairing}
 \textbf{How I thought about this problem:}
@@ -21,7 +25,7 @@ m_s \ddot{z}_s(t) + c_s (\dot{z}_s - \dot{z}_u) + k_s (z_s - z_u) = 0
 Vertical acceleration depends strictly on unsprung mass, suspension damping, vehicle speed, and the cavity profile struck at that precise millisecond. Pairing an image from New Delhi with an accelerometer shock from Brazil has zero physical correlation.
 
 \textbf{That's why I did this:}
-Instead of fabricating a pairing, I designed a \textbf{Physics-Informed Decoupled Validation Pipeline}. The vision model predicts metric 3D pothole geometry independently. This elevation profile is fed into a simulated \textit{Quarter-Car Model} at virtual speeds ($v \in [20, 60]\text{ km/h}$). The simulated acceleration $\hat{a}_z(t)$ is then validated against empirical pothole shock distributions from our cleaned sensor logs, ensuring physical authenticity.
+Instead of fabricating a pairing, I designed a \textbf{Physics-Informed Decoupled Validation Pipeline}. The vision model predicts metric 3D pothole geometry independently. This elevation profile is fed into a simulated \textit{Quarter-Car Model} at virtual speeds ($v \in [20, 60]\text{ km/h}$). The simulated acceleration $\hat{a}_z(t)$ is then validated against empirical pothole shock distributions from our cleaned sensor logs, as a consistency check, not a proof that the depth is right.
 \end{designreflection}
 
 ---
@@ -44,7 +48,7 @@ The system ingests ten distinct datasets across \texttt{dashcam\_data/}, \texttt
 \texttt{combined} & BharatPotHole & Roboflow YOLO format & $640\times640$ JPG, Class 0 pothole & 7,074 images, 7,076 TXTs \\
 \texttt{combined} & ROAD SURFACE Images & Categorized folders & Paved vs Unpaved conditions & 9,734 categorized JPGs \\
 \texttt{combined} & ROAD SURFACE Videos & Continuous MP4 streams & 1080p @ 30 FPS dashcam & 10 MP4s (5,040 frames) \\
-\texttt{sensor\_data} & Pothole Sensor Trips & 10 Hz GPS + 6-Axis IMU & Accelerometer ($g$), Gyro ($\text{rad/s}$) & 25 CSVs (96 potholes) \\
+\texttt{sensor\_data} & Pothole Sensor Trips & GPS + 6-Axis IMU, about 5 Hz & Accelerometer ($g$), Gyro ($\text{rad/s}$) & 25 CSVs (96 potholes) \\
 \texttt{sensor\_data} & IVP Multi-Sensor & 100 Hz 3-Mount IMU & Dash, Above/Below-Suspension & 72 CSVs (1.08M rows) \\
 \texttt{sensor\_data} & Two Wheeler Classifier & 50 Hz Smartphone IMU & $X, Y, Z$ Linear Accel ($\text{m/s}^2$) & 99 CSVs (254k rows) \\
 \texttt{sensor\_data} & sensor\_data\_v2 & Mobile Accelerometer & Tri-axial raw/filtered accel & 99 CSVs (42k rows) \\

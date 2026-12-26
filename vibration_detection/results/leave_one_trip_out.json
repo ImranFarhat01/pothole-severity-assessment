@@ -1,0 +1,320 @@
+{
+  "windows": 1561,
+  "pothole_windows": 165,
+  "trips": 5,
+  "always_negative_accuracy": 0.894,
+  "models": {
+    "rms_threshold": {
+      "roc_auc": 0.888,
+      "average_precision": 0.504,
+      "accuracy": 0.881,
+      "balanced_accuracy": 0.765,
+      "precision": 0.455,
+      "recall": 0.618,
+      "f1": 0.524,
+      "mcc": 0.465,
+      "confusion_tn_fp_fn_tp": [
+        1274,
+        122,
+        63,
+        102
+      ],
+      "per_trip": {
+        "trip1": {
+          "windows": 344,
+          "pothole_windows": 24,
+          "roc_auc": 0.814,
+          "average_precision": 0.386,
+          "accuracy": 0.875,
+          "balanced_accuracy": 0.74,
+          "precision": 0.298,
+          "recall": 0.583,
+          "f1": 0.394,
+          "mcc": 0.356
+        },
+        "trip2": {
+          "windows": 299,
+          "pothole_windows": 39,
+          "roc_auc": 0.86,
+          "average_precision": 0.476,
+          "accuracy": 0.853,
+          "balanced_accuracy": 0.687,
+          "precision": 0.439,
+          "recall": 0.462,
+          "f1": 0.45,
+          "mcc": 0.365
+        },
+        "trip3": {
+          "windows": 341,
+          "pothole_windows": 37,
+          "roc_auc": 0.946,
+          "average_precision": 0.641,
+          "accuracy": 0.927,
+          "balanced_accuracy": 0.864,
+          "precision": 0.63,
+          "recall": 0.784,
+          "f1": 0.699,
+          "mcc": 0.663
+        },
+        "trip4": {
+          "windows": 279,
+          "pothole_windows": 36,
+          "roc_auc": 0.896,
+          "average_precision": 0.593,
+          "accuracy": 0.882,
+          "balanced_accuracy": 0.814,
+          "precision": 0.531,
+          "recall": 0.722,
+          "f1": 0.612,
+          "mcc": 0.553
+        },
+        "trip5": {
+          "windows": 298,
+          "pothole_windows": 29,
+          "roc_auc": 0.898,
+          "average_precision": 0.504,
+          "accuracy": 0.866,
+          "balanced_accuracy": 0.71,
+          "precision": 0.366,
+          "recall": 0.517,
+          "f1": 0.429,
+          "mcc": 0.362
+        }
+      }
+    },
+    "speed_only": {
+      "roc_auc": 0.666,
+      "average_precision": 0.158,
+      "accuracy": 0.539,
+      "balanced_accuracy": 0.611,
+      "precision": 0.147,
+      "recall": 0.703,
+      "f1": 0.244,
+      "mcc": 0.137,
+      "confusion_tn_fp_fn_tp": [
+        725,
+        671,
+        49,
+        116
+      ],
+      "per_trip": {
+        "trip1": {
+          "windows": 344,
+          "pothole_windows": 24,
+          "roc_auc": 0.578,
+          "average_precision": 0.079,
+          "accuracy": 0.541,
+          "balanced_accuracy": 0.56,
+          "precision": 0.086,
+          "recall": 0.583,
+          "f1": 0.151,
+          "mcc": 0.062
+        },
+        "trip2": {
+          "windows": 299,
+          "pothole_windows": 39,
+          "roc_auc": 0.587,
+          "average_precision": 0.146,
+          "accuracy": 0.612,
+          "balanced_accuracy": 0.504,
+          "precision": 0.133,
+          "recall": 0.359,
+          "f1": 0.194,
+          "mcc": 0.006
+        },
+        "trip3": {
+          "windows": 341,
+          "pothole_windows": 37,
+          "roc_auc": 0.631,
+          "average_precision": 0.134,
+          "accuracy": 0.525,
+          "balanced_accuracy": 0.627,
+          "precision": 0.155,
+          "recall": 0.757,
+          "f1": 0.257,
+          "mcc": 0.158
+        },
+        "trip4": {
+          "windows": 279,
+          "pothole_windows": 36,
+          "roc_auc": 0.695,
+          "average_precision": 0.19,
+          "accuracy": 0.462,
+          "balanced_accuracy": 0.668,
+          "precision": 0.187,
+          "recall": 0.944,
+          "f1": 0.312,
+          "mcc": 0.236
+        },
+        "trip5": {
+          "windows": 298,
+          "pothole_windows": 29,
+          "roc_auc": 0.788,
+          "average_precision": 0.263,
+          "accuracy": 0.55,
+          "balanced_accuracy": 0.705,
+          "precision": 0.166,
+          "recall": 0.897,
+          "f1": 0.28,
+          "mcc": 0.243
+        }
+      }
+    },
+    "logistic_regression": {
+      "roc_auc": 0.882,
+      "average_precision": 0.508,
+      "accuracy": 0.864,
+      "balanced_accuracy": 0.777,
+      "precision": 0.412,
+      "recall": 0.667,
+      "f1": 0.509,
+      "mcc": 0.453,
+      "confusion_tn_fp_fn_tp": [
+        1239,
+        157,
+        55,
+        110
+      ],
+      "per_trip": {
+        "trip1": {
+          "windows": 344,
+          "pothole_windows": 24,
+          "roc_auc": 0.813,
+          "average_precision": 0.445,
+          "accuracy": 0.869,
+          "balanced_accuracy": 0.718,
+          "precision": 0.277,
+          "recall": 0.542,
+          "f1": 0.366,
+          "mcc": 0.323
+        },
+        "trip2": {
+          "windows": 299,
+          "pothole_windows": 39,
+          "roc_auc": 0.854,
+          "average_precision": 0.484,
+          "accuracy": 0.823,
+          "balanced_accuracy": 0.691,
+          "precision": 0.37,
+          "recall": 0.513,
+          "f1": 0.43,
+          "mcc": 0.334
+        },
+        "trip3": {
+          "windows": 341,
+          "pothole_windows": 37,
+          "roc_auc": 0.947,
+          "average_precision": 0.622,
+          "accuracy": 0.918,
+          "balanced_accuracy": 0.883,
+          "precision": 0.585,
+          "recall": 0.838,
+          "f1": 0.689,
+          "mcc": 0.657
+        },
+        "trip4": {
+          "windows": 279,
+          "pothole_windows": 36,
+          "roc_auc": 0.888,
+          "average_precision": 0.557,
+          "accuracy": 0.835,
+          "balanced_accuracy": 0.823,
+          "precision": 0.426,
+          "recall": 0.806,
+          "f1": 0.558,
+          "mcc": 0.504
+        },
+        "trip5": {
+          "windows": 298,
+          "pothole_windows": 29,
+          "roc_auc": 0.9,
+          "average_precision": 0.505,
+          "accuracy": 0.866,
+          "balanced_accuracy": 0.741,
+          "precision": 0.378,
+          "recall": 0.586,
+          "f1": 0.459,
+          "mcc": 0.399
+        }
+      }
+    },
+    "random_forest": {
+      "roc_auc": 0.851,
+      "average_precision": 0.445,
+      "accuracy": 0.842,
+      "balanced_accuracy": 0.749,
+      "precision": 0.36,
+      "recall": 0.63,
+      "f1": 0.458,
+      "mcc": 0.394,
+      "confusion_tn_fp_fn_tp": [
+        1211,
+        185,
+        61,
+        104
+      ],
+      "per_trip": {
+        "trip1": {
+          "windows": 344,
+          "pothole_windows": 24,
+          "roc_auc": 0.777,
+          "average_precision": 0.28,
+          "accuracy": 0.849,
+          "balanced_accuracy": 0.707,
+          "precision": 0.241,
+          "recall": 0.542,
+          "f1": 0.333,
+          "mcc": 0.29
+        },
+        "trip2": {
+          "windows": 299,
+          "pothole_windows": 39,
+          "roc_auc": 0.82,
+          "average_precision": 0.484,
+          "accuracy": 0.819,
+          "balanced_accuracy": 0.7,
+          "precision": 0.368,
+          "recall": 0.538,
+          "f1": 0.438,
+          "mcc": 0.343
+        },
+        "trip3": {
+          "windows": 341,
+          "pothole_windows": 37,
+          "roc_auc": 0.887,
+          "average_precision": 0.519,
+          "accuracy": 0.889,
+          "balanced_accuracy": 0.724,
+          "precision": 0.487,
+          "recall": 0.514,
+          "f1": 0.5,
+          "mcc": 0.438
+        },
+        "trip4": {
+          "windows": 279,
+          "pothole_windows": 36,
+          "roc_auc": 0.878,
+          "average_precision": 0.598,
+          "accuracy": 0.828,
+          "balanced_accuracy": 0.83,
+          "precision": 0.417,
+          "recall": 0.833,
+          "f1": 0.556,
+          "mcc": 0.506
+        },
+        "trip5": {
+          "windows": 298,
+          "pothole_windows": 29,
+          "roc_auc": 0.9,
+          "average_precision": 0.483,
+          "accuracy": 0.819,
+          "balanced_accuracy": 0.777,
+          "precision": 0.313,
+          "recall": 0.724,
+          "f1": 0.438,
+          "mcc": 0.393
+        }
+      }
+    }
+  }
+}

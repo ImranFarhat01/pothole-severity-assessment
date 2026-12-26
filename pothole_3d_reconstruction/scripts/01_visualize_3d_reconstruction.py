@@ -39,11 +39,8 @@ from matplotlib import cm
 from mpl_toolkits.mplot3d import Axes3D
 from scipy.ndimage import gaussian_filter
 
-# ── Camera Calibration Parameters (from EPICS DSN3099 Setup) ──
-H_CAM = 1.25          # Height of camera mounting in meters
-Y_HORIZON = 0.45      # Normalized horizon coordinate
-FOV_H_RAD = 1.2217    # 70 degrees horizontal field of view
-F_NORM = 0.5 / np.tan(FOV_H_RAD / 2.0)  # ~0.714 focal length normalized
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from road_geometry import H_CAM, box_geometry, depth_prior_cm
 
 
 class Pothole3DReconstructor:
@@ -163,24 +160,19 @@ class Pothole3DReconstructor:
         w = float(pothole_record["norm_w"])
         h = float(pothole_record["norm_h"])
 
-        # Determine metric ground distance Z
-        if cy <= Y_HORIZON + 0.02:
-            z_ground = 12.0
-        else:
-            z_ground = H_CAM / (cy - Y_HORIZON)
-        z_ground = np.clip(z_ground, 1.0, 15.0)
+        geometry = box_geometry(cy, w, h, im_w, im_h)
+        if geometry is None:
+            print(f"[Warning] Sample {sample_id} is above the horizon, skipped: {src_name}")
+            return None
+        z_ground = geometry.distance_m
+        phys_w_cm = geometry.width_m * 100.0
+        phys_l_cm = geometry.length_m * 100.0
 
-        # Physical width and length
-        phys_w_cm = (w * z_ground / F_NORM) * 100.0
-        phys_l_cm = (h * z_ground / F_NORM) * 100.0
-
-        # Target or Predicted Depth
-        if "ref_depth_cm" in pothole_record:
-            max_depth_cm = float(pothole_record["ref_depth_cm"])
-        elif "depth_cm" in pothole_record:
+        # A supplied depth wins; otherwise estimate it from the box size.
+        if "depth_cm" in pothole_record:
             max_depth_cm = float(pothole_record["depth_cm"])
         else:
-            max_depth_cm = 3.5
+            max_depth_cm = depth_prior_cm(geometry.width_m, geometry.length_m)
 
         # Pothole bounding coordinates in image space
         x1 = max(0, int((cx - w / 2.0) * im_w))
@@ -360,7 +352,7 @@ def run_batch_3d_reconstruction(num_samples=15):
 
     if not os.path.exists(data_csv):
         # Fallback to geometry feature dataset
-        data_csv = os.path.join(project_root, "data", "processed", "features", "vision_engineered_geometry.csv")
+        data_csv = os.path.join(project_root, "data", "processed", "features", "vision_geometry_corrected.csv")
 
     print("\n" + "=" * 70)
     print("STEP: MULTI-VIEW 3D POTHOLE RECONSTRUCTION & CAD POINT CLOUD GENERATOR")

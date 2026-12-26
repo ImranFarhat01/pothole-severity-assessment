@@ -1,6 +1,6 @@
 # Skeuobrutalism Pothole Audit & 3D Reconstruction Web Suite
 
-A tactical, high-contrast **Skeuobrutalist Streamlit Web Dashboard** directly wired to the backend multi-modal fusion, color segmentation, and 3D reconstruction pipelines.
+A tactical, high-contrast **Skeuobrutalist Streamlit Web Dashboard** for the detection, size, segmentation and 3D code in this repository.
 
 ---
 
@@ -12,28 +12,22 @@ A tactical, high-contrast **Skeuobrutalist Streamlit Web Dashboard** directly wi
 
 ---
 
-## 2. Integrated Dashboard Features
+## 2. Input
 
-### Tab 1: 3D Multimodal Analyzer
-- **Scene Selector / Live Feed**: Choose real dashcam test images or upload custom images.
-- **Dynamic Vehicle Sliders**: Real-time speed adjustment ($15-80\text{ km/h}$) and impact intensity ($g$).
-- **Tactile KPI Tiles**: Live metric depth ($d\text{ in cm}$), surface width ($W\text{ in cm}$), repair volume ($V\text{ in Litres}$), and peak shock ($a_z\text{ in }g$).
-- **Status Cards**: High-visibility civil maintenance alert boxes (Tier 1 Minor Routine, Tier 2 Moderate Priority, Tier 3 Critical Hazard).
-- **Interactive Plotly 3D WebGL Bathymetry**: Real-time rotating elevation mesh with depth contour colorbars.
-- **One-Click CAD Export**: Direct browser download for `.ply` 3D point clouds compatible with MeshLab and AutoCAD.
-- **Dynamic Waveform Plot**: Acceleration shock curve with impact marker and ground-truth boundary lines.
+A road photo, a road video (first 30 seconds, up to 50 MB) or a sample photo. For a video, the app lists every pothole once and you choose which one the tabs show. Potholes seen in only one frame are marked, because they may be false alarms.
 
-### Tab 2: Color Segmentation & Vision
-- **6-Panel Diagnostic Dashboard**: Synchronization of detection bounding boxes, CIE-LAB color masks, and depth maps.
-- **Morphological Metrics**: Cavity fill ratio, shadow contrast ratio, and contour circularity.
+## 3. Tabs
 
-### Tab 3: Performance Audit & Telemetry
-- **Holdout Test Metrics**: True un-overfitted generalization benchmarks (91.10% Severity Accuracy, 0.17 cm Depth MAE, 99.06% $\delta < 1.25$).
-- **Interactive 3×3 Confusion Matrix**: Displays actual vs. predicted classifications across 427 holdout test frames.
+1. **Full scene and summary**: the photo with its boxes, width, length, detector confidence and a 6-panel summary picture.
+2. **3D reconstruction**: a 3D view, cross-sections, volume and `.PLY` download for one pothole or all of them. The depth is estimated from the size, so the view is marked as an illustration. Type in a depth measured on site to use it instead.
+3. **Real potholes in 3D**: potholes on German roads whose shape was measured by laser (CARD dataset, CC BY 4.0).
+4. **Segmentation**: the dark area inside each box and its shape numbers.
+5. **Sensor**: the shock waveform, simulated unless you upload one.
+6. **Report**: everything above as JSON.
 
 ---
 
-## 3. How to Launch the Web App
+## 4. How to Launch the Web App
 
 From the workspace root:
 ```powershell

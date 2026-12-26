@@ -23,10 +23,8 @@ import pandas as pd
 import torch
 from PIL import Image
 
-# ── Camera calibration constants ──
-H_CAM = 1.25         # Camera height above pavement (m)
-Y_HORIZON = 0.45     # Calibrated horizon line in normalised image coords
-FOV_H_RAD = 1.2217   # ~70° horizontal FOV
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from road_geometry import box_geometry
 
 def load_midas_model(device):
     """Load MiDaS DPT-Hybrid via torch.hub."""
@@ -119,18 +117,7 @@ def geometric_metric_calibration(cy, norm_w, norm_h, midas_depth_diff,
     Convert MiDaS relative depth differential to metric estimates.
     Uses frustum unprojection from known camera height.
     """
-    # Ground-plane distance Z from camera
-    if cy <= Y_HORIZON + 0.02:
-        z_dist = 10.0  # far away fallback
-    else:
-        z_dist = H_CAM / (cy - Y_HORIZON)
-    z_dist = np.clip(z_dist, 1.0, 15.0)
-
-    # Physical width & length from bbox + Z
-    f_norm = 0.5 / np.tan(FOV_H_RAD / 2.0)
-    phys_width_m = norm_w * z_dist / f_norm
-    phys_length_m = norm_h * z_dist / f_norm
-
+    geometry = box_geometry(cy, norm_w, norm_h, img_w_px, img_h_px)
     # Metric depth from MiDaS differential:
     # MiDaS outputs inverse depth. The differential tells us how much deeper
     # the cavity is relative to the road surface.
@@ -139,17 +126,17 @@ def geometric_metric_calibration(cy, norm_w, norm_h, midas_depth_diff,
     # For now, store the raw features and let the model learn the mapping.
 
     return {
-        "z_dist_m": float(z_dist),
-        "phys_width_cm": float(phys_width_m * 100.0),
-        "phys_length_cm": float(phys_length_m * 100.0),
-        "bbox_area_m2": float(phys_width_m * phys_length_m),
+        "z_dist_m": geometry.distance_m,
+        "phys_width_cm": geometry.width_m * 100.0,
+        "phys_length_cm": geometry.length_m * 100.0,
+        "bbox_area_m2": geometry.width_m * geometry.length_m,
     }
 
 
 def main():
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     geom_csv = os.path.join(project_root, "data", "processed", "features",
-                            "vision_engineered_geometry.csv")
+                            "vision_geometry_corrected.csv")
     out_dir = os.path.join(project_root, "pothole_depth_pipeline_v2", "data")
     os.makedirs(out_dir, exist_ok=True)
 
@@ -201,17 +188,12 @@ def main():
         w = float(row["norm_w"])
         h = float(row["norm_h"])
 
-        # Skip potholes too close to horizon
-        if cy <= Y_HORIZON + 0.02:
+        # Skip boxes that reach too close to the horizon to be sized
+        if not row["geometry_reliable"]:
             skipped += 1
             continue
 
-        z_dist = H_CAM / (cy - Y_HORIZON)
-        if z_dist > 15.0 or z_dist < 1.0:
-            skipped += 1
-            continue
-
-        # Ground-truth from geometry CSV (formula-derived, used as reference)
+        # Reference values from the geometry CSV (formula-derived, not ground truth)
         gt_depth_cm = float(row["est_depth_cm"])
         gt_width_cm = float(row["phys_width_m"]) * 100.0
         gt_length_cm = float(row["phys_length_m"]) * 100.0
@@ -243,7 +225,7 @@ def main():
         # Geometric calibration
         geo = geometric_metric_calibration(
             cy, w, h, midas_feats["midas_depth_diff"],
-            midas_feats["midas_datum_mean"], 640, 640
+            midas_feats["midas_datum_mean"], img_w, img_h
         )
 
         # Optical cues from original image
@@ -297,7 +279,7 @@ def main():
             "texture_variance": texture_var,
             "edge_density": edge_density,
             "mean_intensity": mean_intensity,
-            # Reference ground truth (formula-derived, for calibration)
+            # Reference values (formula-derived, not ground truth)
             "ref_depth_cm": gt_depth_cm,
             "ref_width_cm": gt_width_cm,
             "ref_length_cm": gt_length_cm,

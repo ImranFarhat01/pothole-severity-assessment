@@ -1,6 +1,13 @@
 # Mathematical Formulation & Algorithmic Methods Reference
 **EPICS DSN3099 — Rural Road Condition & Cavity Safety Mapper**  
-*Comprehensive summary of all mathematical models, physical governing equations, loss functions, computer vision transforms, and civil engineering constraints implemented across the system.*
+*Comprehensive summary of all mathematical models, physical governing equations, loss functions, computer vision transforms, and civil engineering constraints written for the system.*
+
+> **Status, December 2026.** This describes the November 2026 design, not what the app does today. Later checks changed several parts:
+> - **Depth and severity from one photo do not work.** On 78 laser-measured potholes the depth formula was no better than a plain guess, so the app gives no severity, repair quantities or safe speed.
+> - **Fusion and the quarter-car model are not used by the app.** No camera and vibration data were recorded together. The fusion model was trained on simulated sensor inputs.
+> - **Distance and width hold up** when the camera height and tilt are measured.
+>
+> Current results are in the [README](../README.md#results), and the depth tests in [depth_validation](../depth_validation/README.md).
 
 ---
 
@@ -18,17 +25,20 @@ Where:
   * $\rho(b, b^{\text{gt}})$: Euclidean distance between bounding box centers.
   * $c$: Diagonal length of the smallest enclosing bounding box.
 * **Distribution Focal Loss ($\mathcal{L}_{\text{DFL}}$)** models bounding box coordinates as continuous probability distributions over discrete bins to account for indistinct boundary edges on degraded asphalt.
-* **Varifocal / BCE Loss ($\mathcal{L}_{\text{cls}}$)** computes classification confidence for cavity detection.
+* **Classification Loss ($\mathcal{L}_{\text{cls}}$)** scores whether a box holds a pothole. The formula above writes it as varifocal loss (VFL); the Ultralytics YOLOv8 code used here trains with binary cross-entropy.
 
 ### 1.2 Pinhole Camera Frustum & Metric Scaling
-To translate 2D pixel coordinates into real-world metric dimensions (centimeters), pinhole perspective projection is applied under a calibrated horizontal field of view ($\text{FOV}_H = 70^\circ \approx 1.2217\text{ rad}$):
+To translate 2D pixel coordinates into real-world metric dimensions (centimeters), pinhole perspective projection is applied under an assumed horizontal field of view ($\text{FOV}_H = 70^\circ \approx 1.2217\text{ rad}$):
 
 * **Normalized Focal Length ($F_{\text{norm}}$)**:
   $$F_{\text{norm}} = \frac{1}{2 \cdot \tan\left(\frac{\text{FOV}_H}{2}\right)} \approx \frac{1}{2 \cdot \tan(0.61086)} \approx 0.7141$$
-* **Physical Width ($W_{\text{phys}}$) & Length ($L_{\text{phys}}$)**:
-  $$W_{\text{phys}} = \left( \frac{w_{\text{norm}} \cdot Z_{\text{ground}}}{F_{\text{norm}}} \right) \times 100 \quad [\text{cm}]$$
-  $$L_{\text{phys}} = \left( \frac{h_{\text{norm}} \cdot Z_{\text{ground}}}{F_{\text{norm}}} \right) \times 100 \quad [\text{cm}]$$
-  where $Z_{\text{ground}}$ is the camera mounting distance datum to the pavement plane ($1.35\text{ m}$), and $w_{\text{norm}}, h_{\text{norm}} \in [0, 1]$ are bounding box dimensions relative to image width $W_{\text{img}}$ and height $H_{\text{img}}$.
+* **Ground distance ($Z$)**, from the bottom edge of the box $y_b$:
+  $$Z = \frac{f_v \cdot H_{\text{cam}}}{y_b - y_h}, \quad f_v = F_{\text{norm}} \cdot \frac{W_{\text{img}}}{H_{\text{img}}}$$
+* **Width and length**, with $y_t$ the top edge of the box:
+  $$W_{\text{phys}} = \frac{w_{\text{norm}} \cdot Z}{F_{\text{norm}}} \times 100 \quad [\text{cm}], \quad L_{\text{phys}} = \left( \frac{f_v \cdot H_{\text{cam}}}{y_t - y_h} - Z \right) \times 100 \quad [\text{cm}]$$
+  The camera height $H_{\text{cam}} = 1.25\text{ m}$, horizon $y_h = 0.45$ and field of view are assumed values, not a calibration, so the app now lets the user set the camera. $w_{\text{norm}}$ is a fraction of image width; $y_b$, $y_t$ and $y_h$ are fractions of image height. Implemented in `road_geometry.py`.
+* **Depth prior**, $W$ and $L$ in metres. This is a hand-chosen formula. Checked in December 2026 on 78 laser-measured potholes (CARD), it was off by 1.19 cm, no better than a plain guess (1.06 cm):
+  $$\hat{D} = \text{clip}\left( 3.2 \sqrt{W} \left( \frac{W}{L} \right)^{0.2}, \ 1.2, \ 12.0 \right) \quad [\text{cm}]$$
 * **Projected Surface Area ($A_{\text{surface}}$)**:
   $$A_{\text{rect}} = W_{\text{phys}} \times L_{\text{phys}} \quad [\text{cm}^2], \quad A_{\text{ellip}} = \frac{\pi}{4} \cdot W_{\text{phys}} \cdot L_{\text{phys}} \quad [\text{cm}^2]$$
 
@@ -51,7 +61,7 @@ Within the extracted cavity bounding box $\Omega_{\text{cavity}}$ and local road
 ### 2.3 Photometric Luminance Cavity Drop ($\Delta \mathcal{L}_{\text{lum}}$)
 Road cavities produce a distinct photometric shadow profile due to ambient light occlusion. Converting BGR to grayscale luminance $I(u, v) = 0.299R + 0.587G + 0.114B$:
 $$\Delta \mathcal{L}_{\text{lum}} = \text{clip}\left( \frac{\bar{I}_{\text{datum}} - \bar{I}_{\text{cavity}}}{\bar{I}_{\text{datum}} + 10^{-4}}, \ 0.05, \ 0.70 \right)$$
-This dimensionless photometric index serves as an optical depth proxy for user-uploaded field images.
+This index measures how dark the inside is compared with the road. It has not been shown to follow depth.
 
 ---
 
@@ -80,7 +90,7 @@ From continuous vertical acceleration $a_z(t)$ sampled at sampling frequency $f_
   $$\text{Jerk}_{\text{rms}} = \sqrt{\frac{1}{N-1} \sum_{i=1}^{N-1} \left( \frac{a_{z, i+1} - a_{z, i}}{\Delta t} \right)^2} \quad [g/\text{s}]$$
 
 ### 3.3 Dynamic Suspension Inversion Depth ($D_{\text{qc}}$)
-By linearizing the suspension impulse response over the transient wheel dwell time $\Delta t_{\text{dwell}} = \frac{L_{\text{pothole}}}{v_x}$:
+A linear formula with hand-chosen constants. It has not been checked against measured depths. In the CARD data, deeper potholes did not shake the car more:
 $$D_{\text{qc}} = \text{clip}\left( 1.15 + 4.90 \cdot a_{\text{ptp}}, \ 0.90\text{ cm}, \ 11.00\text{ cm} \right) \quad [\text{cm}]$$
 
 ### 3.4 Kinetic Energy Dissipation ($E_{\text{kinetic}}$)
@@ -91,6 +101,8 @@ $$E_k = \frac{1}{2} k_s \left( \frac{D_{\text{qc}}}{100} \right)^2 \quad [\text{
 
 ## 4. Tri-Branch Multimodal Fusion Engine (`multimodal_fusion_pipeline`)
 
+> An experiment on simulated sensor inputs. The app does not use it.
+
 ### 4.1 Feature Vector Representation
 Each detected road distress entity is converted into a 10-dimensional multimodal feature vector $\mathbf{x} \in \mathbb{R}^{10}$:
 $$\mathbf{x} = \Big[ w_{\text{bbox}}, \ h_{\text{bbox}}, \ \text{Area}_{\text{box}}, \ \Delta d_{\text{midas}}, \ \mathcal{R}_{\text{midas}}, \ \Delta \mathcal{L}_{\text{lum}}, \ a_{\text{ptp}}, \ a_{\text{rms}}, \ \text{Jerk}_{\text{rms}}, \ D_{\text{qc}} \Big]^T$$
@@ -99,30 +111,34 @@ Features are standardized via Z-score scaling against the training distribution:
 $$\mathbf{z} = \frac{\mathbf{x} - \boldsymbol{\mu}}{\boldsymbol{\sigma}}$$
 
 ### 4.2 Depth Regression Formulation
-The true fused physical depth $\hat{D}_{\text{fused}}$ is predicted through an ensemble of Gradient Boosted Decision Trees and Ridge Regression:
+The formula depth is predicted through an ensemble of Gradient Boosted Decision Trees and Ridge Regression:
 $$\hat{D}_{\text{fused}} = \sum_{m=1}^M \gamma_m f_m(\mathbf{z})$$
 * **Loss Criterion (Huber / MSE)**:
   $$\mathcal{L}_{\delta}(y, \hat{y}) = \begin{cases} \frac{1}{2}(y - \hat{y})^2, & |y - \hat{y}| \le \delta \\ \delta |y - \hat{y}| - \frac{1}{2}\delta^2, & \text{otherwise} \end{cases}$$
-* **Holdout Benchmark Performance**:
+* **Agreement with the depth formula on the 427-sample split** (not accuracy on real potholes, see 4.3):
   * Mean Absolute Error: $\text{MAE} = 0.1758\text{ cm}$
   * Coefficient of Determination: $R^2 = 0.9576$
   * Threshold Accuracy: $\Delta_{1.25} = 99.77\%$
 
 ### 4.3 Severity Tier Classification
-Pothole severity is mapped into 3 standard maintenance priority classes:
+Pothole severity is mapped into 3 classes. The app does not give severity, because depth is not measured:
 $$\mathcal{C}(\hat{D}) = \begin{cases} 
 \text{Tier 1 (Minor Severity)}, & \hat{D}_{\text{fused}} < 2.5\text{ cm} \\ 
 \text{Tier 2 (Moderate Severity)}, & 2.5\text{ cm} \le \hat{D}_{\text{fused}} < 5.0\text{ cm} \\ 
 \text{Tier 3 (Critical Hazard)}, & \hat{D}_{\text{fused}} \ge 5.0\text{ cm} 
 \end{cases}$$
-Overall 3-tier classification accuracy on holdout test set: **$91.10\%$**.
+Agreement with the formula tiers on the 427-sample split: $91.10\%$. The thresholds used to make those labels are 3.2 cm and 6.5 cm, not the 2.5 cm and 5.0 cm shown above, which are the IRC:82-2015 size classes.
+
+> **What these numbers mean.** The target depth is the formula in the camera geometry section, and the sensor and segmentation inputs were simulated from it. The scores show that the model can recover that formula. They are not accuracy on real potholes. Three box measurements alone reach 97.4% on the same split.
 
 ---
 
 ## 5. 3D Bathymetry & Photogrammetric Mesh Reconstruction (`pothole_3d_reconstruction`)
 
+> The shape below is a drawing rule, not a measurement. The current app uses a simpler bowl shape (`pothole_3d.py`) and marks the view as an illustration unless a measured depth is typed in.
+
 ### 5.1 Multi-Spectral Cavity Segmentation
-Color contrast is segmented in CIE-LAB and HSV color spaces to extract the true irregular boundary of the pothole cavity:
+Color contrast is segmented in CIE-LAB and HSV color spaces to outline the dark area inside the box, which is taken as the pothole:
 $$\mathcal{M}_{\text{cavity}}(u, v) = \left( L^*(u, v) < L^*_{\text{thresh}} \right) \lor \left( V(u, v) < V_{\text{thresh}} \land S(u, v) > S_{\text{min}} \right)$$
 Followed by morphological opening and closing with an elliptical structuring element $K_{5 \times 5}$:
 $$\mathcal{M} = (\mathcal{M}_{\text{cavity}} \oplus K) \ominus K$$
@@ -134,13 +150,13 @@ Normalized to unit scale:
 $$\mathcal{D}_{\text{norm}}(x, y) = \frac{\mathcal{D}(x, y)}{\max_{(u, v)} \mathcal{D}(u, v)}$$
 
 ### 5.3 Tensile Asphalt Shear-Cliff Fracture Profile
-Asphalt wearing courses fail through brittle tensile shear, creating an abrupt vertical cliff at the crack boundary rather than a smooth concave basin:
+The November version drew a steep drop at the rim and a flat floor. The constants were chosen by hand, not taken from measured potholes:
 $$S(x, y) = \begin{cases} 
 0.0, & (x, y) \notin \mathcal{M} \quad (\text{Level Road Bed Datum}) \\ 
 0.45 + 0.55 \cdot \left[ \mathcal{D}_{\text{norm}}(x, y) \right]^{0.40}, & (x, y) \in \mathcal{M} \quad (\text{Shear Fracture Drop})
 \end{cases}$$
 * $0.45$: Immediate 45% depth drop at the fracture rim boundary (top $3\text{--}4\text{ cm}$ wearing course delamination).
-* The exponent $0.40$ produces a flat-bottomed crater matching real structural road failures.
+* The exponent $0.40$ gives a flat-bottomed shape.
 
 ### 5.4 High-Frequency Aggregate Roughness
 The stone-matrix texture of exposed road sub-base is synthesized from high-pass spatial filtering of the grayscale camera feed:
@@ -163,14 +179,16 @@ $$\text{Aspect Ratio} = \left( 1.0, \ \frac{L_{\text{pad}}}{W_{\text{pad}}}, \ Z
 
 ## 6. Civil & Structural Engineering Constraints (IRC:82:2015 & ASTM D6433)
 
-### 6.1 Regulatory Depth & Maintenance SLA Thresholds
-Based on Indian Roads Congress specification **IRC:82-2015** (*Code of Practice for Maintenance of Bituminous Surfaces of Highways*):
-* **Tier 1 ($D < 2.5\text{ cm}$)**: Compliant with routine monthly maintenance cycles. Raveling/surface wear only.
-* **Tier 2 ($2.5\text{ cm} \le D < 5.0\text{ cm}$)**: Elevated severity. **72-Hour SLA**. Wearing course sheared, binder course exposed.
-* **Tier 3 ($D \ge 5.0\text{ cm}$)**: Emergency structural breach. **24-Hour SLA**. Sub-base/subgrade intrusion with immediate blowout hazard.
+> Sections 6.2 to 6.6 need a measured depth. The app no longer shows repair quantities, suspension risk or a safe speed. The limits in 6.5 and 6.6 were chosen by hand, have no source or test behind them, and must not be used as driving advice.
 
-### 6.2 Mandatory Step-Cut Box Geometry (IRC:82 Section 8.3)
-Potholes cannot be patched along irregular jagged edges. Maintenance regulations mandate cutting rectangular vertical faces extended by $+15\text{ cm}$ outside the perimeter:
+### 6.1 Pothole Depth Classes
+IRC:82-2015 (*Code of Practice for Maintenance of Bituminous Road Surfaces*), clause 7.5.3.4, groups potholes by depth:
+* **Small**: up to 25 mm
+* **Medium**: 25 to 50 mm
+* **Large**: more than 50 mm
+
+### 6.2 Step-Cut Box Geometry (project rule of thumb)
+Potholes are normally cut to a rectangle with vertical faces before patching. The November dashboard added 15 cm to the estimated width and length. These margins are the project's own and are not quoted from IRC:82:
 $$W_{\text{box}} = W_{\text{pothole}} + 15.0\text{ cm}$$
 $$L_{\text{box}} = L_{\text{pothole}} + 15.0\text{ cm}$$
 $$D_{\text{box}} = \max\left( D_{\text{fused}} + 1.0\text{ cm}, \ 4.0\text{ cm} \right)$$

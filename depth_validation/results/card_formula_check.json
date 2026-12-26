@@ -1,0 +1,187 @@
+{
+  "labelled_boxes": 279,
+  "box_results": {
+    "ok": 215,
+    "dip under 1.5 cm": 13,
+    "too few laser points": 19,
+    "no dip": 22,
+    "road around it is not flat": 10
+  },
+  "cameras": {
+    "germany_13": {
+      "height_m": 1.835,
+      "horizon": 0.457,
+      "focal_norm": 0.692
+    },
+    "germany_5_sw": {
+      "height_m": 1.816,
+      "horizon": 0.462,
+      "focal_norm": 0.692
+    },
+    "germany_day2_1": {
+      "height_m": 1.818,
+      "horizon": 0.459,
+      "focal_norm": 0.692
+    },
+    "germany_day2_10": {
+      "height_m": 1.825,
+      "horizon": 0.458,
+      "focal_norm": 0.692
+    },
+    "germany_day2_11": {
+      "height_m": 1.825,
+      "horizon": 0.457,
+      "focal_norm": 0.692
+    },
+    "germany_day2_3": {
+      "height_m": 1.859,
+      "horizon": 0.452,
+      "focal_norm": 0.692
+    },
+    "germany_day2_7": {
+      "height_m": 1.817,
+      "horizon": 0.458,
+      "focal_norm": 0.692
+    }
+  },
+  "distance": {
+    "assumed": {
+      "count": 268,
+      "median_error_percent": 31.5,
+      "median_bias_percent": -31.5
+    },
+    "measured": {
+      "count": 261,
+      "median_error_percent": 1.8,
+      "median_bias_percent": 1.2
+    }
+  },
+  "potholes": 78,
+  "potholes_scored": 78,
+  "roads_with_potholes": 7,
+  "minimum_depth_cm": 1.5,
+  "laser_depth_cm": {
+    "smallest": 1.53,
+    "median": 3.26,
+    "largest": 7.69
+  },
+  "width": {
+    "assumed": {
+      "count": 78,
+      "median_error_percent": 30.5,
+      "median_bias_percent": -28.5
+    },
+    "measured": {
+      "count": 78,
+      "median_error_percent": 13.9,
+      "median_bias_percent": 8.1
+    }
+  },
+  "box_length": {
+    "assumed": {
+      "count": 78,
+      "median_error_percent": 35.6,
+      "median_bias_percent": -35.6
+    },
+    "measured": {
+      "count": 78,
+      "median_error_percent": 3.3,
+      "median_bias_percent": 0.3
+    }
+  },
+  "length": {
+    "assumed": {
+      "count": 78,
+      "median_error_percent": 22.0,
+      "median_bias_percent": 5.2
+    },
+    "measured": {
+      "count": 78,
+      "median_error_percent": 62.1,
+      "median_bias_percent": 62.1
+    }
+  },
+  "depth": {
+    "assumed": {
+      "median_error_cm": 1.607,
+      "range_95": [
+        1.028,
+        2.174
+      ],
+      "median_bias_cm": -1.607,
+      "within_1_cm": 0.308,
+      "same_irc_depth_class": 0.346,
+      "rank_correlation": 0.222
+    },
+    "measured": {
+      "median_error_cm": 1.193,
+      "range_95": [
+        0.733,
+        1.832
+      ],
+      "median_bias_cm": -1.193,
+      "within_1_cm": 0.41,
+      "same_irc_depth_class": 0.385,
+      "rank_correlation": 0.221
+    },
+    "laser_size": {
+      "median_error_cm": 1.187,
+      "range_95": [
+        0.745,
+        1.594
+      ],
+      "median_bias_cm": -1.187,
+      "within_1_cm": 0.462,
+      "same_irc_depth_class": 0.41,
+      "rank_correlation": 0.382
+    },
+    "guess": {
+      "median_error_cm": 1.062,
+      "range_95": [
+        0.748,
+        1.274
+      ],
+      "median_bias_cm": -0.043,
+      "within_1_cm": 0.487,
+      "same_irc_depth_class": 0.538,
+      "rank_correlation": null
+    }
+  },
+  "photos": {
+    "germany_13": {
+      "used": 28,
+      "no_position": 0,
+      "car_not_moved": 0
+    },
+    "germany_5_sw": {
+      "used": 23,
+      "no_position": 0,
+      "car_not_moved": 0
+    },
+    "germany_day2_1": {
+      "used": 25,
+      "no_position": 0,
+      "car_not_moved": 0
+    },
+    "germany_day2_10": {
+      "used": 39,
+      "no_position": 0,
+      "car_not_moved": 0
+    },
+    "germany_day2_11": {
+      "used": 40,
+      "no_position": 0,
+      "car_not_moved": 0
+    },
+    "germany_day2_3": {
+      "used": 20,
+      "no_position": 0,
+      "car_not_moved": 0
+    },
+    "germany_day2_7": {
+      "used": 40,
+      "no_position": 4,
+      "car_not_moved": 28
+    }
+  }
+}

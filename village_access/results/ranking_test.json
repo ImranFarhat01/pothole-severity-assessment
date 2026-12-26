@@ -1,0 +1,577 @@
+{
+  "note": "Potholes are simulated. Ranges are 95% over blocks, CARD roads and pothole draws.",
+  "roads": 18130,
+  "blocks": 312,
+  "repeats": 200,
+  "seed": 20261226,
+  "good_enough_to_choose": {
+    "all": false,
+    "cases": {
+      "1 per km, uneven": false,
+      "1 per km, more even": false,
+      "5 per km, uneven": false,
+      "5 per km, more even": false,
+      "20 per km, uneven": false,
+      "20 per km, more even": false
+    }
+  },
+  "camera_adds_something": {
+    "all": true,
+    "cases": {
+      "1 per km, uneven": true,
+      "1 per km, more even": true,
+      "5 per km, uneven": true,
+      "5 per km, more even": true,
+      "20 per km, uneven": true,
+      "20 per km, more even": true
+    }
+  },
+  "results": {
+    "1 per km, uneven": {
+      "same_top5": {
+        "size error": [
+          0.923,
+          0.906,
+          0.941
+        ],
+        "size and height error": [
+          0.884,
+          0.862,
+          0.904
+        ],
+        "camera (primary)": [
+          0.622,
+          0.593,
+          0.651
+        ],
+        "camera, fewer misses": [
+          0.665,
+          0.638,
+          0.692
+        ],
+        "wrong map only": [
+          0.3,
+          0.267,
+          0.331
+        ],
+        "people only": [
+          0.389,
+          0.354,
+          0.417
+        ],
+        "damage only": [
+          0.643,
+          0.617,
+          0.671
+        ],
+        "count x people": [
+          0.862,
+          0.831,
+          0.892
+        ]
+      },
+      "need_missed": {
+        "size error": [
+          0.006,
+          0.004,
+          0.008
+        ],
+        "size and height error": [
+          0.013,
+          0.01,
+          0.016
+        ],
+        "camera (primary)": [
+          0.17,
+          0.15,
+          0.203
+        ],
+        "camera, fewer misses": [
+          0.135,
+          0.118,
+          0.159
+        ],
+        "wrong map only": [
+          0.592,
+          0.558,
+          0.623
+        ],
+        "people only": [
+          0.42,
+          0.385,
+          0.457
+        ],
+        "damage only": [
+          0.157,
+          0.133,
+          0.183
+        ],
+        "count x people": [
+          0.02,
+          0.013,
+          0.028
+        ]
+      },
+      "camera_minus_people_only": [
+        -0.249,
+        -0.29,
+        -0.216
+      ]
+    },
+    "1 per km, more even": {
+      "same_top5": {
+        "size error": [
+          0.908,
+          0.885,
+          0.925
+        ],
+        "size and height error": [
+          0.866,
+          0.845,
+          0.886
+        ],
+        "camera (primary)": [
+          0.653,
+          0.628,
+          0.68
+        ],
+        "camera, fewer misses": [
+          0.709,
+          0.685,
+          0.737
+        ],
+        "wrong map only": [
+          0.274,
+          0.249,
+          0.303
+        ],
+        "people only": [
+          0.5,
+          0.472,
+          0.53
+        ],
+        "damage only": [
+          0.588,
+          0.562,
+          0.616
+        ],
+        "count x people": [
+          0.834,
+          0.802,
+          0.868
+        ]
+      },
+      "need_missed": {
+        "size error": [
+          0.008,
+          0.006,
+          0.01
+        ],
+        "size and height error": [
+          0.017,
+          0.013,
+          0.021
+        ],
+        "camera (primary)": [
+          0.138,
+          0.121,
+          0.157
+        ],
+        "camera, fewer misses": [
+          0.097,
+          0.083,
+          0.116
+        ],
+        "wrong map only": [
+          0.591,
+          0.557,
+          0.625
+        ],
+        "people only": [
+          0.284,
+          0.257,
+          0.317
+        ],
+        "damage only": [
+          0.192,
+          0.17,
+          0.217
+        ],
+        "count x people": [
+          0.029,
+          0.018,
+          0.041
+        ]
+      },
+      "camera_minus_people_only": [
+        -0.146,
+        -0.174,
+        -0.122
+      ]
+    },
+    "5 per km, uneven": {
+      "same_top5": {
+        "size error": [
+          0.962,
+          0.949,
+          0.973
+        ],
+        "size and height error": [
+          0.901,
+          0.883,
+          0.917
+        ],
+        "camera (primary)": [
+          0.686,
+          0.66,
+          0.718
+        ],
+        "camera, fewer misses": [
+          0.701,
+          0.677,
+          0.728
+        ],
+        "wrong map only": [
+          0.291,
+          0.262,
+          0.319
+        ],
+        "people only": [
+          0.404,
+          0.378,
+          0.429
+        ],
+        "damage only": [
+          0.637,
+          0.611,
+          0.659
+        ],
+        "count x people": [
+          0.932,
+          0.911,
+          0.949
+        ]
+      },
+      "need_missed": {
+        "size error": [
+          0.001,
+          0.001,
+          0.002
+        ],
+        "size and height error": [
+          0.009,
+          0.007,
+          0.012
+        ],
+        "camera (primary)": [
+          0.114,
+          0.098,
+          0.131
+        ],
+        "camera, fewer misses": [
+          0.105,
+          0.09,
+          0.119
+        ],
+        "wrong map only": [
+          0.598,
+          0.563,
+          0.63
+        ],
+        "people only": [
+          0.398,
+          0.361,
+          0.436
+        ],
+        "damage only": [
+          0.157,
+          0.134,
+          0.182
+        ],
+        "count x people": [
+          0.004,
+          0.002,
+          0.007
+        ]
+      },
+      "camera_minus_people_only": [
+        -0.284,
+        -0.316,
+        -0.249
+      ]
+    },
+    "5 per km, more even": {
+      "same_top5": {
+        "size error": [
+          0.952,
+          0.94,
+          0.965
+        ],
+        "size and height error": [
+          0.886,
+          0.869,
+          0.901
+        ],
+        "camera (primary)": [
+          0.746,
+          0.717,
+          0.771
+        ],
+        "camera, fewer misses": [
+          0.767,
+          0.744,
+          0.787
+        ],
+        "wrong map only": [
+          0.27,
+          0.244,
+          0.292
+        ],
+        "people only": [
+          0.532,
+          0.506,
+          0.555
+        ],
+        "damage only": [
+          0.589,
+          0.565,
+          0.618
+        ],
+        "count x people": [
+          0.915,
+          0.891,
+          0.939
+        ]
+      },
+      "need_missed": {
+        "size error": [
+          0.002,
+          0.001,
+          0.003
+        ],
+        "size and height error": [
+          0.012,
+          0.009,
+          0.015
+        ],
+        "camera (primary)": [
+          0.069,
+          0.06,
+          0.08
+        ],
+        "camera, fewer misses": [
+          0.058,
+          0.049,
+          0.068
+        ],
+        "wrong map only": [
+          0.592,
+          0.563,
+          0.619
+        ],
+        "people only": [
+          0.241,
+          0.22,
+          0.265
+        ],
+        "damage only": [
+          0.189,
+          0.165,
+          0.211
+        ],
+        "count x people": [
+          0.007,
+          0.004,
+          0.01
+        ]
+      },
+      "camera_minus_people_only": [
+        -0.172,
+        -0.196,
+        -0.153
+      ]
+    },
+    "20 per km, uneven": {
+      "same_top5": {
+        "size error": [
+          0.98,
+          0.969,
+          0.988
+        ],
+        "size and height error": [
+          0.906,
+          0.89,
+          0.923
+        ],
+        "camera (primary)": [
+          0.708,
+          0.683,
+          0.732
+        ],
+        "camera, fewer misses": [
+          0.712,
+          0.688,
+          0.737
+        ],
+        "wrong map only": [
+          0.288,
+          0.26,
+          0.317
+        ],
+        "people only": [
+          0.405,
+          0.377,
+          0.434
+        ],
+        "damage only": [
+          0.638,
+          0.613,
+          0.666
+        ],
+        "count x people": [
+          0.964,
+          0.95,
+          0.976
+        ]
+      },
+      "need_missed": {
+        "size error": [
+          0.0,
+          0.0,
+          0.001
+        ],
+        "size and height error": [
+          0.008,
+          0.006,
+          0.011
+        ],
+        "camera (primary)": [
+          0.1,
+          0.087,
+          0.117
+        ],
+        "camera, fewer misses": [
+          0.098,
+          0.083,
+          0.115
+        ],
+        "wrong map only": [
+          0.601,
+          0.562,
+          0.637
+        ],
+        "people only": [
+          0.393,
+          0.361,
+          0.428
+        ],
+        "damage only": [
+          0.156,
+          0.134,
+          0.178
+        ],
+        "count x people": [
+          0.001,
+          0.001,
+          0.002
+        ]
+      },
+      "camera_minus_people_only": [
+        -0.293,
+        -0.323,
+        -0.264
+      ]
+    },
+    "20 per km, more even": {
+      "same_top5": {
+        "size error": [
+          0.975,
+          0.963,
+          0.987
+        ],
+        "size and height error": [
+          0.89,
+          0.874,
+          0.908
+        ],
+        "camera (primary)": [
+          0.777,
+          0.752,
+          0.8
+        ],
+        "camera, fewer misses": [
+          0.783,
+          0.758,
+          0.803
+        ],
+        "wrong map only": [
+          0.268,
+          0.239,
+          0.293
+        ],
+        "people only": [
+          0.541,
+          0.51,
+          0.567
+        ],
+        "damage only": [
+          0.587,
+          0.555,
+          0.615
+        ],
+        "count x people": [
+          0.954,
+          0.935,
+          0.967
+        ]
+      },
+      "need_missed": {
+        "size error": [
+          0.0,
+          0.0,
+          0.001
+        ],
+        "size and height error": [
+          0.011,
+          0.008,
+          0.013
+        ],
+        "camera (primary)": [
+          0.052,
+          0.044,
+          0.06
+        ],
+        "camera, fewer misses": [
+          0.049,
+          0.042,
+          0.057
+        ],
+        "wrong map only": [
+          0.592,
+          0.561,
+          0.624
+        ],
+        "people only": [
+          0.231,
+          0.208,
+          0.253
+        ],
+        "damage only": [
+          0.188,
+          0.164,
+          0.21
+        ],
+        "count x people": [
+          0.002,
+          0.001,
+          0.003
+        ]
+      },
+      "camera_minus_people_only": [
+        -0.179,
+        -0.199,
+        -0.155
+      ]
+    }
+  }
+}

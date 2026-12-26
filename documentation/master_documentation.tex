@@ -5,6 +5,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[margin=0.85in]{geometry}
 \usepackage{amsmath,amssymb,amsfonts}
+\usepackage{mathtools}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{multirow}
@@ -81,20 +82,20 @@ Sensor Pipeline Transparency \& Road Health Intelligence}
 \vspace{1cm}
 \begin{tcolorbox}[colback=gray!5, colframe=gray!60, width=0.88\textwidth, arc=2mm]
 \centering
-\textbf{System Capabilities at a Glance}\\[6pt]
+\textbf{System Design at a Glance (Version 2.5.0, November 2026)}\\[6pt]
 \small
 \begin{tabular}{ll}
 Pothole Detection Mode & Dual-Mode (Dark Depression + Water-Filled) \\
 3D Reconstruction & Monocular RANSAC Ground-Plane Depth \\
-Physics Validation & 2-DOF Quarter-Car ODE (Dormand-Prince RK45) \\
-ML Champion & Random Forest (96.6\% Accuracy, 0.967 Weighted F1) \\
+Physics Simulation & 2-DOF Quarter-Car ODE (Dormand-Prince RK45) \\
+ML Experiment & Random Forest, scored only against formula-made labels \\
 Sensor Pipeline Transparency & 5-Stage Live-Value Disclosure \\
 Corridor Health Score & Tier-Weighted CHS (0--100) \\
 Repair Cost Estimate & PWD Rate Model (Rs.8,000/m$^3$ + 1.4$\times$ Labour) \\
 Repair Urgency Logic & 4-Level (Immediate / 30-Day / 90-Day / Monitor) \\
-Predictive Forecasting & AASHTO MEPDG Super-Linear (up to 180 Days) \\
+Predictive Forecasting & Hand-Chosen Growth Formula, Untested (up to 180 Days) \\
 Geospatial Output & Leaflet.js GIS Map + RQS + CGSI \\
-Video Processing & IoU/Kalman Multi-Target Tracking @ 24.8 FPS \\
+Video Processing & IoU/Kalman Multi-Target Tracking \\
 Dashboard Design & Neo-Brutalist Streamlit (Space Grotesk + JetBrains Mono) \\
 \end{tabular}
 \end{tcolorbox}
@@ -109,12 +110,16 @@ Dashboard Design & Neo-Brutalist Streamlit (Space Grotesk + JetBrains Mono) \\
 
 % --- Abstract ---
 \begin{abstract}
+\medskip
+\noindent\fbox{\parbox{0.96\textwidth}{\textbf{Status, December 2026.} This document describes the Version 2.5.0 design of November 2026. Its \texttt{src/} code is not in this repository, and the current app no longer gives severity, repair cost, urgency or safe speed. On 78 laser-measured potholes the depth formula was off by 1.19 cm, no better than a plain guess (1.06 cm). Current results are in the repository README.}}
+\medskip
+
 \noindent
 This master technical specification documents the complete architecture, signal processing algorithms, computer vision pipelines, 3D geometric reconstruction models, vehicle dynamic validation frameworks, and user-facing analytics dashboards developed for the EPICS DSN3099 project: \textit{Rural Road Condition, Connectivity Gap \& Safety Mapper}.
 
-By unifying decoupled low-cost monocular RGB dashcam feeds with smartphone/vehicle accelerometer streams, the system achieves sub-centimeter pothole depth characterization validated through physical quarter-car dynamic simulation. The Version 2.5.0 release introduces five major advances beyond prior documentation: \textbf{(1)} a fully transparent Sensor Reading Pipeline section in the Streamlit dashboard displaying live computed values at each of five stages; \textbf{(2)} a Corridor Health Score (CHS) weighting detected potholes by severity tier; \textbf{(3)} an instantaneous bituminous repair cost estimate using Indian PWD standard rates; \textbf{(4)} a four-level Repair Urgency classifier (Immediate / Within 30 Days / Within 90 Days / Monitor); and \textbf{(5)} a simplified upload-only interface focused on field deployment usability.
+By unifying decoupled low-cost monocular RGB dashcam feeds with smartphone/vehicle accelerometer streams, the system estimates pothole size and depth and compares them with a quarter-car simulation. Checked later against laser-measured potholes, the depth estimates were no better than a plain guess. The Version 2.5.0 release introduces five major advances beyond prior documentation: \textbf{(1)} a fully transparent Sensor Reading Pipeline section in the Streamlit dashboard displaying live computed values at each of five stages; \textbf{(2)} a Corridor Health Score (CHS) weighting detected potholes by severity tier; \textbf{(3)} an instantaneous bituminous repair cost estimate using an assumed rate; \textbf{(4)} a four-level Repair Urgency classifier (Immediate / Within 30 Days / Within 90 Days / Monitor); and \textbf{(5)} a simplified upload-only interface focused on field deployment usability.
 
-The system processes raw dashcam images and produces verified 3D cavity geometry, physics-validated shock predictions, economic repair estimates, corridor health indices, and actionable GIS connectivity maps---all running on commodity consumer hardware with zero specialized survey equipment.
+The system processes raw dashcam images and produces estimated 3D cavity geometry, simulated shock predictions, economic repair estimates, corridor health indices, and demonstration GIS maps built from simulated positions.
 \end{abstract}
 
 \tableofcontents

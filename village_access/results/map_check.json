@@ -1,0 +1,78 @@
+{
+  "detected_roads": 1096772,
+  "detected_km": 393331,
+  "villages_on_both_maps": 37579,
+  "also_on_detected_map": 33098,
+  "roads_share_and_points": {
+    "government": {
+      "map roads that were detected": [
+        0.888,
+        239503
+      ],
+      "same, detected roads moved 200 m": [
+        0.111,
+        239503
+      ],
+      "detected roads that are on the map": [
+        0.511,
+        409239
+      ]
+    },
+    "open": {
+      "map roads that were detected": [
+        0.688,
+        532342
+      ],
+      "same, detected roads moved 200 m": [
+        0.135,
+        532342
+      ],
+      "detected roads that are on the map": [
+        0.793,
+        409239
+      ]
+    }
+  },
+  "only_way_share": {
+    "government": 0.369,
+    "open": 0.144,
+    "detected": 0.344
+  },
+  "kappa_with_detected": {
+    "government": [
+      0.384,
+      0.359,
+      0.403
+    ],
+    "open": [
+      0.283,
+      0.26,
+      0.307
+    ]
+  },
+  "kappa_difference_government_minus_open": [
+    0.101,
+    0.071,
+    0.128
+  ],
+  "kappa_between_the_two_maps": 0.257,
+  "detected_shows_another_way_out": {
+    "both only way": {
+      "villages": 3482,
+      "share": 0.186
+    },
+    "government only": {
+      "villages": 8718,
+      "share": 0.509
+    },
+    "open only": {
+      "villages": 1276,
+      "share": 0.511
+    },
+    "neither": {
+      "villages": 19622,
+      "share": 0.814
+    }
+  },
+  "only_way_on_all_three_maps": 2834
+}
