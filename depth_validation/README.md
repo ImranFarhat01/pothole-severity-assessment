@@ -221,3 +221,18 @@ Wrong matches are mostly narrow spikes that fail one of these. Real holes of abo
 ```
 
 The test is small. If version 2 were as good on new roads as on the old ones, a set of 65 cases would pass the third part of the rule about four times in five.
+
+### Result on RSRD (run once with correct boxes, 26 December 2026)
+
+31 dips, 2.1 to 5.8 cm deep and mostly 15 to 35 cm across. No boxes without a real dip are in this set.
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Answered | 15 of 31 | 4 of 31 |
+| Off by more than 1.2 cm | 2 of 15 | 1 of 4 |
+| Median error | 0.57 cm | 0.82 cm |
+| Plain guess on the same dips | 0.63 cm | 0.17 cm |
+
+- **Version 2 did not hold up here.** It refused 11 of version 1's 15 answers, and 10 of those 11 were fine. Its limit on the size of the deep part, chosen on the larger German potholes, rejects small holes whether the depth is right or not.
+- **Version 1 worked with another car, camera and country**, with a typical error close to that on the held-out German roads. It read too shallow (by 0.57 cm in the middle case), and it is not shown to beat the plain guess (95% range of the difference -0.49 to +0.42), because these dips are all of similar depth.
+- The CARD half of the final test has not been run, so the rule has no final verdict. Version 2 should not be used in the app, and the 16 unused CARD roads are better kept for a version that holds up on both kinds of road.
