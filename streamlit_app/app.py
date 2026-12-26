@@ -9,10 +9,11 @@ Features:
   - Distance, width and length from the camera settings
   - 3D reconstruction with cross-sections and volume. From one photo its depth is an
     estimate and is labelled as an illustration; a depth measured on site can be typed in
+  - Depth of a pothole measured from the frames of a video, or "not sure"
   - Real potholes in 3D, measured by laser
   - Point cloud (.PLY), summary picture (.PNG) and report (.JSON) exports
 
-Severity is not shown, because it needs a measured depth.
+Severity is not shown: a photo gives no depth, and depth from a video is not sure enough.
 =============================================================================
 """
 
@@ -48,6 +49,9 @@ REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 BACKEND_FILES = (PROJECT_ROOT / "road_geometry.py",
                  PROJECT_ROOT / "pothole_3d.py",
                  PROJECT_ROOT / "video_potholes.py",
+                 PROJECT_ROOT / "depth_validation" / "laser_measure.py",
+                 PROJECT_ROOT / "depth_validation" / "video_depth.py",
+                 PROJECT_ROOT / "measure_video.py",
                  PROJECT_ROOT / "unified_pothole_pipeline" / "scripts" / "unified_pipeline.py")
 for folder in (str(path.parent) for path in BACKEND_FILES):
     if folder not in sys.path:
@@ -62,6 +66,7 @@ if getattr(sys.modules.get("unified_pipeline"), "loaded_version", None) != backe
 import unified_pipeline
 unified_pipeline.loaded_version = backend_version
 from unified_pipeline import UnifiedPotholePipeline
+from measure_video import measure_depth
 from pothole_3d import from_photo, load_measured
 from road_geometry import FOV_H_RAD, H_CAM, Camera
 from video_potholes import VideoError, find_potholes
@@ -100,6 +105,8 @@ if "potholes_data" not in st.session_state:
     st.session_state.potholes_data = []
 if "selected_pothole_idx" not in st.session_state:
     st.session_state.selected_pothole_idx = 0
+if "video_depths" not in st.session_state:
+    st.session_state.video_depths = {}       # file_key of a pothole in a video: its VideoDepth
 if "sensor_acc_z" not in st.session_state:
     st.session_state.sensor_acc_z = None
 
@@ -204,6 +211,7 @@ with st.container(border=True, key="card_input"):
     target_img_path = None
     file_key = ""
     known_boxes = None       # Set for a video, whose potholes are already found
+    video_pothole = None     # The chosen pothole of a video, with all frames it was seen in
     
     if input_type == "📤 UPLOAD YOUR OWN ROAD PHOTO":
         col_up_img, col_up_imu = st.columns([1.3, 1.0])
@@ -250,7 +258,7 @@ with st.container(border=True, key="card_input"):
             type=["mp4", "mov", "avi"], max_upload_size=MAX_VIDEO_MB,
             help="Film the road ahead from a fixed camera while driving. The camera settings in the sidebar must match it."
         )
-        st.caption(f"The first {MAX_VIDEO_SECONDS} seconds are checked. Each pothole is counted once, and its clearest frame is used for the size and the 3D view.")
+        st.caption(f"The first {MAX_VIDEO_SECONDS} seconds are checked. Each pothole is counted once, and its clearest frame is used for the size. Tab 2 can then measure its depth from several frames.")
         if user_video is not None:
             video_key = f"{user_video.file_id}_{yolo_conf_slider}_{camera}_{backend_version}"
             if st.session_state.get("video_key") != video_key:
@@ -286,7 +294,8 @@ with st.container(border=True, key="card_input"):
                 chosen = st.selectbox(
                     "POTHOLE TO SHOW IN THE TABS BELOW", order,
                     format_func=lambda i: f"Pothole #{i + 1} at {video_found[i].best.time_s:.1f} s" + ("" if video_found[i].certain else " (seen once)"))
-                best = video_found[chosen].best
+                video_pothole = video_found[chosen]
+                best = video_pothole.best
                 frame_path = UPLOADS_DIR / f"video_{user_video.file_id}_pothole_{chosen + 1}.jpg"
                 frame_path.write_bytes(video_found[chosen].photo)
                 target_img_path, known_boxes = str(frame_path), [(best.box, best.confidence)]
@@ -360,6 +369,7 @@ if not target_img_path:       # A video with nothing to show must not keep the l
 
 potholes = st.session_state.potholes_data
 num_potholes = len(potholes)
+video_depth = st.session_state.video_depths.get(file_key) if video_pothole else None
 
 # ── MASTER TAB NAVIGATION ──
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
@@ -395,7 +405,7 @@ with tab1:
             st.warning("The detector found no pothole in this image. The result below is only the largest dark area, which may be a shadow or a patch.")
         if not camera_is_real:
             st.warning("The camera settings have not been confirmed, so distance, width and length are only guesses. Set the camera height, tilt and lens in the sidebar.")
-        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Length usually reads too long, because a little spare space in the box covers a lot of road. Depth cannot be measured from one photo, so the 3D view in tab 2 is an illustration, and severity is not given. Water can hide a deep hole. Measure the depth on site.")
+        st.info(f"Width and length are worked out from the box, a camera {camera_height:.2f} m high with a tilt of {camera_tilt} degrees down, and a flat road. Length usually reads too long, because a little spare space in the box covers a lot of road. Depth cannot be measured from one photo. {'Tab 2 can measure it from several frames of your video.' if video_pothole else 'So the 3D view in tab 2 is an illustration.'} Severity is not given. Water can hide a deep hole. Measure the depth on site.")
         
         # Horizontal Multi-Pothole Selector
         if num_potholes > 1:
@@ -481,16 +491,22 @@ with tab1:
             """, unsafe_allow_html=True)
             
         action_text = "CHECK THE PHOTO FIRST, THIS MAY NOT BE A POTHOLE" if weak_detection else "INSPECT AND MEASURE ON SITE"
+        if video_depth and video_depth.depth_cm:
+            depth_title = f"ABOUT {video_depth.depth_cm:.1f} CM DEEP, MEASURED FROM THE VIDEO"
+            why_no_severity = "are not shown, because a depth from a video can be off by a centimetre or more"
+        else:
+            depth_title = "DEPTH AND SEVERITY NOT MEASURED"
+            why_no_severity = "are not shown, because they need a measured depth"
         st.markdown(f"""
         <div class="tier-alert-callout tier-alert-2">
             <div style="font-size: 2.2rem; line-height: 1;">⚠️</div>
             <div>
                 <div style="font-size: 1.25rem; font-weight: 900; text-transform: uppercase; color: #050505;">
-                    POTHOLE #{cur_pothole['pothole_id']} // DEPTH AND SEVERITY NOT MEASURED
+                    POTHOLE #{cur_pothole['pothole_id']} // {depth_title}
                 </div>
                 <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; font-weight: 800; color: #0d0d0d; margin-top: 4px;">
                     • SUGGESTED ACTION : <b>{action_text}</b><br>
-                    • Severity, repair quantities and safe driving speeds are not shown, because they need a measured depth.
+                    • Severity, repair quantities and safe driving speeds {why_no_severity}.
                 </div>
             </div>
         </div>
@@ -572,7 +588,8 @@ def surface_figure(surface, style, colorscale="Turbo", height=500):
             xaxis=dict(title="Width (cm)", **axis),
             yaxis=dict(title="Along the road (cm)", **axis),
             zaxis=dict(title="Height (cm)", **axis),
-            camera=dict(eye=dict(x=1.0, y=-1.25, z=0.85))
+            # A measured road is bumpy, so look more from above or its near edge hides the hole
+            camera=dict(eye=dict(x=0.7, y=-0.9, z=1.5) if surface.depth_source == "video" else dict(x=1.0, y=-1.25, z=0.85))
         ),
         margin=dict(l=0, r=0, b=0, t=10), paper_bgcolor="rgba(0,0,0,0)", height=height
     )
@@ -600,6 +617,40 @@ def show_sections(surface, key):
                                      surface.depth_cm), width="stretch", key=f"{key}_across")
     right.plotly_chart(section_figure(surface.y_cm, along, "Along the road", "#00a854", "rgba(0, 168, 84, 0.15)",
                                       surface.depth_cm), width="stretch", key=f"{key}_along")
+
+
+def offer_video_depth():
+    """Lets the user measure the chosen pothole's depth from the video, and says how far to trust it."""
+    with st.container(border=True, key="card_video_depth"):
+        st.markdown("#### 📏 DEPTH FROM YOUR VIDEO")
+        if not camera_is_real:
+            st.warning("Set the camera height, tilt and lens in the sidebar, then tick that they match your camera. "
+                       "A height that is 10% wrong gives a depth that is 10% wrong, so the app does not measure with guessed settings.")
+            return
+        if video_depth is None:
+            st.caption("Compares several frames taken while the car drives towards the pothole. It can take a minute or two.")
+            if st.button("📏 MEASURE THE DEPTH FROM THE VIDEO"):
+                with st.spinner("Following the camera and comparing the frames..."):
+                    with tempfile.NamedTemporaryFile(suffix=Path(user_video.name).suffix) as copy:
+                        copy.write(user_video.getbuffer())
+                        copy.flush()
+                        st.session_state.video_depths[file_key] = measure_depth(
+                            copy.name, video_pothole, camera, cv2.imread(target_img_path).shape)
+                st.rerun()
+            return
+        if video_depth.depth_cm is None:
+            st.warning(f"Not sure. No depth is given, because {video_depth.reason}. A steady, sharp video that drives straight towards the pothole works best.")
+            return
+        views = f"{len(video_depth.answers_cm)} of {video_depth.views} view(s) gave an answer"
+        if video_depth.depth_cm == 0:
+            st.warning(f"No dip was seen here ({views}). It may be a stain or a patch, but this does not prove that the road is flat. Check it on site.")
+            return
+        st.success(f"About {video_depth.depth_cm:.1f} cm deep at the deepest point ({views}).")
+        if video_depth.views_disagree:
+            st.warning(f"The views disagree, from {min(video_depth.answers_cm):.1f} to {max(video_depth.answers_cm):.1f} cm, so do not rely on this number.")
+        st.info("How far to trust it: on 20 real potholes measured by laser, on roads the method had not seen, it answered 12. "
+                "The typical error was 0.4 cm, and 2 of the 12 were more than 1.2 cm off. It is not certain that it beats guessing the usual depth. "
+                "That test used a good car camera with known settings and potholes marked by people. Phone and dashcam videos have not been tested.")
 
 
 with tab2:
@@ -637,8 +688,13 @@ with tab2:
                 min_value=0.0, max_value=50.0, value=0.0, step=0.5, key=f"tape_{file_key}_{focus['pothole_id']}",
                 help="Lay a straight stick across the hole and measure down from it. The 3D view, cross-sections and volume then use your number."
             )
-            surface = photo_surface(focus, measured_cm)
-            if surface.depth_is_measured:
+            if video_pothole:
+                offer_video_depth()
+            from_video = measured_cm == 0 and video_depth is not None and video_depth.surface is not None
+            surface = video_depth.surface if from_video else photo_surface(focus, measured_cm)
+            if from_video:
+                st.info("The depth and the shape below were measured from the video. The surface is smoothed, small bumps can still be measuring noise, and the measured outline is often smaller than the hole.")
+            elif surface.depth_is_measured:
                 st.info("The deepest point is the depth you measured. The outline comes from the photo, and the shape inside it is drawn, not measured.")
             else:
                 st.warning(f"Illustration, not a measurement. One photo cannot show depth, so this uses {surface.depth_cm:.1f} cm, estimated from the size of the hole. "
@@ -652,7 +708,7 @@ with tab2:
                 st.markdown(f"""
                 <div class="panel-header">
                     <span class="panel-title">🧊 3D RECONSTRUCTION — POTHOLE #{focus['pothole_id']}</span>
-                    <span class="tactical-badge badge-orange">{"DEPTH MEASURED ON SITE" if surface.depth_is_measured else "ILLUSTRATION, DEPTH NOT MEASURED"}</span>
+                    <span class="tactical-badge badge-orange">{"MEASURED FROM VIDEO" if from_video else "DEPTH MEASURED ON SITE" if surface.depth_is_measured else "ILLUSTRATION, DEPTH NOT MEASURED"}</span>
                 </div>
                 """, unsafe_allow_html=True)
                 style = st.radio("3D STYLE", [PHOTO_STYLE, DEPTH_STYLE, POINTS_STYLE], horizontal=True)
@@ -661,14 +717,17 @@ with tab2:
                     st.plotly_chart(surface_figure(surface, style, color_palette), width="stretch", key="focus_3d")
                     st.caption(f"Drag to turn it. Heights are stretched {vertical_stretch(surface):.1f} times so the shape can be seen.")
                 with col_facts:
-                    if_right = "" if surface.depth_is_measured else ", if that depth is right"
+                    if_right = ", not tested" if from_video else "" if surface.depth_is_measured else ", if that depth is right"
+                    depth_from = "measured from the video" if from_video else "measured by you" if surface.depth_is_measured else "estimated from the size"
+                    outline = "where the measured surface drops below the road" if from_video else "the dark area inside the box"
+                    shape = "measured from the video" if from_video else "a typical bowl, based on 19 potholes scanned by laser"
                     st.markdown(f"""
-                    - **Deepest point**: `{surface.depth_cm:.1f} cm`, {"measured by you" if surface.depth_is_measured else "estimated from the size"}
-                    - **Width**: `{focus['dimensions']['width_cm']:.0f} cm`
-                    - **Length**: `{f"{focus['dimensions']['length_cm']:.0f} cm" if surface.length_known else "unknown"}`
+                    - **Deepest point**: `{surface.depth_cm:.1f} cm`, {depth_from}
+                    - **Width of the box**: `{focus['dimensions']['width_cm']:.0f} cm`
+                    - **Length of the box**: `{f"{focus['dimensions']['length_cm']:.0f} cm" if focus.get("geometry_reliable", True) else "unknown"}`
                     - **Volume**: `{surface.volume_litres:.1f} litres`{if_right}
-                    - **Outline**: the dark area inside the box
-                    - **Shape inside**: a typical bowl, based on 19 potholes scanned by laser
+                    - **Outline**: {outline}
+                    - **Shape inside**: {shape}
                     """)
                     st.download_button("💾 DOWNLOAD 3D POINT CLOUD (.PLY)", surface.ply(),
                                        file_name=f"pothole_{focus['pothole_id']}.ply", mime="application/octet-stream", width="stretch")
