@@ -134,19 +134,19 @@ def picture(image, box, dip, laser_cm, path):
     cv2.imwrite(str(path), both)
 
 
-def check_road(road, table, picture_dir=None):
-    """One row per measured view."""
+def check_road(road, table, picture_dir=None, keep=None, camera_height=CAMERA_HEIGHT_M):
+    """One row per measured view. `keep(row, reference, views, K, box, plane)` may store what was measured."""
     boxes = load_boxes(road, table)
     # Boxes without a dip in the laser scan have no pothole number, so each one stands alone.
     boxes["group"] = [f"p{int(n)}" if n >= 0 else f"none{i}" for i, n in zip(boxes.index, boxes["pothole"])]
     if boxes.empty:
         return []
-    boxes = choose_views(boxes, lambda b: CAMERA_HEIGHT_M * road.fy / max((b[1] + b[3]) / 2 - road.cy, 1.0))
+    boxes = choose_views(boxes, lambda b: camera_height * road.fy / max((b[1] + b[3]) / 2 - road.cy, 1.0))
     times = photo_times(road, boxes["frame"])
     print(f"{road.name}: finding the camera motion between {len(times)} photos", flush=True)
     start = time.time()
     photos = PhotoFiles(road, times)
-    drive = Drive(photos, road.K, CAMERA_HEIGHT_M, [b - a <= MAX_PAUSE_US for a, b in zip(times, times[1:])])
+    drive = Drive(photos, road.K, camera_height, [b - a <= MAX_PAUSE_US for a, b in zip(times, times[1:])])
     print(f"  {(time.time() - start) / 60:.1f} min. {len(boxes)} views to measure", flush=True)
 
     rows = []
@@ -166,6 +166,8 @@ def check_road(road, table, picture_dir=None):
             if picture_dir is not None:
                 picture(photos[index], item.box, dip, item.depth_laser_cm,
                         picture_dir / f"{road.name}_{item.group}_{item.frame}.jpg")
+        if keep is not None and plane is not None:
+            keep(row, photos[index], views, road.K, item.box, plane)
         rows.append(row)
     print(f"  done after {(time.time() - start) / 60:.1f} min", flush=True)
     return rows

@@ -34,6 +34,9 @@ data/pothole_depth_dataset/
 data/combined/
 data/processed/
 data/card/
+data/card_labels/
+data/card_survey_batch*.csv
+data/video_views.zip
 data/rsrd/
 stereo_pothole_datasets/
 data/pothole_detector_dataset/labels/
