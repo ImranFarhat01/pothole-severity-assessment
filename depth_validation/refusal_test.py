@@ -1,29 +1,27 @@
 """
-The one final test of version 2 ("not sure" instead of a wrong depth) on roads it has never seen.
+The one final test of version 3 ("not sure" instead of a wrong depth) on roads it has never seen.
 
-    python depth_validation/version2_test.py card --plan    size of the CARD download, about 1.6 GB
-    python depth_validation/version2_test.py card           download it, measure and save
-    python depth_validation/version2_test.py rsrd           the RSRD photos, no account needed
-    python depth_validation/version2_test.py result         both together, against the rule
+    python depth_validation/refusal_test.py card --plan    size of the CARD download, about 1.6 GB
+    python depth_validation/refusal_test.py card           download it, measure and save
+    python depth_validation/refusal_test.py result         the answer, against the rule
+    python depth_validation/refusal_test.py rsrd           RSRD again. No test: version 3 was chosen on it
 
-CARD: 16 roads never used here, listed by survey_card.py. RSRD: the dips measured by laser in
-rsrd_check.py. Another car, camera and country, but no boxes without a real dip.
+The test uses the 16 CARD roads that survey_card.py found and that were never used here.
 
-Decided before any of these photos were measured (version 2 is version 1's depth plus a refusal,
-so only the refusals are on trial). A pothole counts as wrong when version 1 is more than 1.2 cm
-off, and a box without a real dip when version 1 reads 1.5 cm or more. Version 2 passes if
+Decided before any of these photos were measured. Version 3 is version 1's depth plus a refusal,
+so only the refusals are on trial. A pothole counts as wrong when the answer is more than 1.2 cm
+off, and a box without a real dip when the answer is 1.5 cm or more.
 
-    1. it answers at least half of the potholes that version 1 answers,
-    2. a smaller share of its own answers is wrong than of version 1's, and
-    3. version 1's answers that it refuses are wrong more often than those it keeps, with p < 0.05
-       in a one-sided permutation test that shuffles the refusals within CARD and within RSRD.
+    CONFIRMED      version 3 answers at least half of the potholes that version 1 answers, a smaller
+                   share of its answers is wrong, and version 1's answers that it refuses are wrong
+                   more often than those it keeps, with p < 0.05 in a one-sided permutation test.
+    NOT CONFIRMED  as above, but the last gap could be chance (p of 0.05 or more).
+    FAILED         anything else.
 
-RSRD was run twice. The first run (version2_rsrd_views_invalid.csv) had the boxes 0.1 to 0.4 m
-beside the dips, because the half-size photos of RSRD are not simply half of the full-size ones.
-Only the box position and lens settings were corrected, to the dataset's own calibration.
-
-Both sets are always reported separately too, whatever the outcome. Log in first with
-`hf auth login` for CARD. This script never asks for or prints a token.
+With so few potholes, a version 3 that is as good here as on the roads it was chosen on would be
+CONFIRMED only about every second time. The result is reported whatever it is, and version 1's
+error on these roads with it. Log in first with `hf auth login`. This script never asks for or
+prints a token.
 """
 
 import argparse
@@ -66,11 +64,11 @@ LEVEL_K = np.array([[2003.0, 0, 1200], [0, 2003.0, 50], [0, 0, 1]])
 LEVEL_SIZE = 2400, 1420
 
 
-def with_version_2(row, *view):
-    """Adds version 2's answer to a row of version 1."""
-    dip, row["result_v2"] = measure_or_refuse(*view)
+def with_version_3(row, *view):
+    """Adds version 3's answer to a row of version 1."""
+    dip, row["result_v3"] = measure_or_refuse(*view)
     if dip is not None:
-        row["depth_v2_cm"] = dip.depth_m * 100
+        row["depth_v3_cm"] = dip.depth_m * 100
 
 
 # ---------------------------------------------------------------- CARD
@@ -122,7 +120,7 @@ def card(data_dir, plan):
         if table["real"].any():
             table.loc[table["real"], "pothole"] = number_potholes(table[table["real"]])
         for road in roads:
-            for row in check_road(road, table, keep=with_version_2, camera_height=height):
+            for row in check_road(road, table, keep=with_version_3, camera_height=height):
                 rows.append({"set": f"CARD batch {batch}", **row})
         # Potholes that were never seen from a usable distance count as unanswered.
         seen = {(r["road"], r["pothole"]) for r in rows}
@@ -236,7 +234,7 @@ def rsrd(data_dir):
             dip, row["result_photos"] = measure_pothole(*view)
             if dip is not None:
                 row["depth_photos_cm"] = dip.depth_m * 100
-            with_version_2(row, *view)
+            with_version_3(row, *view)
         rows.append(row)
         print(f"  {len(rows)} of {len(chosen)} views", flush=True)
     for number, views in table[~table["pothole"].isin(chosen["pothole"])].groupby("pothole"):
@@ -250,7 +248,7 @@ def rsrd(data_dir):
 # ---------------------------------------------------------------- result
 
 def save(rows, name):
-    path = RESULTS / f"version2_{name}_views.csv"
+    path = RESULTS / f"refusal_{name}_views.csv"
     pd.DataFrame(rows).to_csv(path, index=False)
     print(f"\nSaved {len(rows)} views: {path}")
 
@@ -259,12 +257,12 @@ def per_pothole(views):
     """One row per pothole, and per box where the laser saw the road but no real dip."""
     flat = (views["pothole"] < 0) & views["laser_result"].isin(["no dip", "dip under 1.5 cm"])
     views = views[(views["pothole"] >= 0) | flat].copy()
-    views = views.reindex(columns=[*views.columns, *(c for c in ("depth_photos_cm", "depth_v2_cm") if c not in views)])
+    views = views.reindex(columns=[*views.columns, *(c for c in ("depth_photos_cm", "depth_v3_cm") if c not in views)])
     views["flat"] = views["pothole"] < 0
     table = views.groupby(["set", "road", "group"]).agg(
         flat=("flat", "first"), depth_laser_cm=("depth_laser_cm", "median"),
-        v1_cm=("depth_photos_cm", "median"), v2_cm=("depth_v2_cm", "median")).reset_index()
-    for version in ("v1", "v2"):
+        v1_cm=("depth_photos_cm", "median"), v3_cm=("depth_v3_cm", "median")).reset_index()
+    for version in ("v1", "v3"):
         depth = table[f"{version}_cm"]
         wrong = np.where(table["flat"], depth >= MIN_REAL_DEPTH_CM, (depth - table["depth_laser_cm"]).abs() > WRONG_CM)
         table[f"{version}_wrong"] = pd.Series(wrong, index=table.index).where(depth.notna()).astype("boolean")
@@ -273,11 +271,11 @@ def per_pothole(views):
 
 def refusals_help(table, draws=20000):
     """
-    Shares of version 1's answers that were wrong, among those version 2 keeps and refuses, and the
+    Shares of version 1's answers that were wrong, among those version 3 keeps and refuses, and the
     chance of a gap this large if the refusals were random within each data source.
     """
     done = table[table["v1_cm"].notna()]
-    kept, wrong = done["v2_cm"].notna().to_numpy(), done["v1_wrong"].to_numpy(dtype=bool)
+    kept, wrong = done["v3_cm"].notna().to_numpy(), done["v1_wrong"].to_numpy(dtype=bool)
     source = done["set"].str.split().str[0].to_numpy()
     result = {"kept": int(kept.sum()), "kept_wrong": int(wrong[kept].sum()),
               "refused": int((~kept).sum()), "refused_wrong": int(wrong[~kept].sum())}
@@ -293,7 +291,7 @@ def refusals_help(table, draws=20000):
 def summarise(table, guess_cm):
     potholes, flat = table[~table["flat"]], table[table["flat"]]
     result = {"potholes": len(potholes)}
-    for version in ("v1", "v2"):
+    for version in ("v1", "v3"):
         depths = potholes[["road", "depth_laser_cm"]].assign(depth_photos_cm=potholes[f"{version}_cm"], depth_guess_cm=guess_cm)
         answers = flat[f"{version}_cm"].dropna()
         wrong = table[f"{version}_wrong"].dropna()
@@ -305,32 +303,34 @@ def summarise(table, guess_cm):
     return result
 
 
-def passed(result):
+def verdict(result):
     """The rule in the text at the top of this file."""
-    return bool(result["v2"]["answered"] >= result["v1"]["answered"] / 2
-                and result["v2"]["share_wrong"] < result["v1"]["share_wrong"] and result["refusals"]["p"] < 0.05)
+    first, third = result["v1"], result["v3"]
+    if not (first["answered"] and third["answered"] >= first["answered"] / 2
+            and third["share_wrong"] < first["share_wrong"]):
+        return "FAILED"
+    return "CONFIRMED" if result["refusals"]["p"] < 0.05 else "NOT CONFIRMED"
 
 
 def result():
-    paths = [RESULTS / f"version2_{n}_views.csv" for n in ("card", "rsrd")]
-    missing = [p.name for p in paths if not p.exists()]
-    if missing:
-        sys.exit(f"Not measured yet: {', '.join(missing)}")
-    table = pd.concat([per_pothole(pd.read_csv(p)) for p in paths], ignore_index=True)
+    path = RESULTS / "refusal_card_views.csv"
+    if not path.exists():
+        sys.exit("The CARD roads are not measured yet.")
+    table = per_pothole(pd.read_csv(path))
     # The plain guess is fixed in advance: the median laser depth of the 78 potholes on the seven old roads.
     guess = float(pd.read_csv(RESULTS / "card_potholes.csv")["depth_laser_cm"].median())
     summary = {"plain_guess_cm": round(guess, 3), "all": summarise(table, guess)}
-    for name, part in table.groupby(table["set"].str.split().str[0]):
+    for name, part in table.groupby("set"):
         summary[name] = summarise(part, guess)
-    summary["passed"] = passed(summary["all"])
-    table.to_csv(RESULTS / "version2_potholes.csv", index=False)
-    (RESULTS / "version2_result.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary["verdict"] = verdict(summary["all"])
+    table.to_csv(RESULTS / "refusal_potholes.csv", index=False)
+    (RESULTS / "refusal_result.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    print("\nRule set in advance:", "PASSED" if summary["passed"] else "NOT PASSED")
+    print("\nRule set in advance:", summary["verdict"])
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Final test of version 2.")
+    parser = argparse.ArgumentParser(description="Final test of version 3.")
     parser.add_argument("step", choices=("card", "rsrd", "result"))
     parser.add_argument("--plan", action="store_true", help="CARD only: show the size first")
     parser.add_argument("--data-dir", type=Path)

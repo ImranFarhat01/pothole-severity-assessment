@@ -1,4 +1,4 @@
-"""Checks version 2's refusals and the rule of its final test on made-up cases."""
+"""Checks version 3's refusals and the rule of its final test on made-up cases."""
 
 import sys
 from pathlib import Path
@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "depth_validation"))
-import version2_test as final
+import refusal_test as final
 import video_depth
 from laser_measure import Plane
 from synthetic_road import HEIGHT, K, SyntheticRoad
@@ -33,12 +33,12 @@ def test_a_clear_hole_keeps_its_depth_and_doubt_gives_no_answer(monkeypatch):
 
     monkeypatch.setattr(video_depth, "MAX_PATCH_SPREAD_M", -1.0)
     assert measure_or_refuse(*view) == (None, "not sure: the depth changes with the patch size")
-    monkeypatch.setattr(video_depth, "MIN_DEEP_M2", 10.0)
+    monkeypatch.setattr(video_depth, "MIN_DEEP_PART", 1.1)
     assert measure_or_refuse(*view) == (None, "not sure: the deep part is too small")
 
 
 def views(refuse_wrong):
-    """30 potholes, 10 of them 3 cm off. Version 2 refuses 10: the wrong ones, or an even mix."""
+    """30 potholes, 10 of them 3 cm off. Version 3 refuses 10: the wrong ones, or an even mix."""
     rows = []
     for i in range(30):
         wrong = i < 10
@@ -46,26 +46,30 @@ def views(refuse_wrong):
         refused = wrong if refuse_wrong else i % 3 == 0
         rows.append({"set": "RSRD" if i % 2 else "CARD batch 1", "road": f"r{i % 5}", "group": f"p{i}", "pothole": i,
                      "laser_result": "ok", "depth_laser_cm": 4.0, "depth_photos_cm": depth,
-                     "depth_v2_cm": np.nan if refused else depth})
+                     "depth_v3_cm": np.nan if refused else depth})
     return pd.DataFrame(rows)
 
 
 def test_rule_passes_only_when_the_refused_answers_are_the_wrong_ones():
     good = final.summarise(final.per_pothole(views(True)), 3.5)
-    assert good["refusals"]["refused_wrong"] == 10 and good["v2"]["potholes_wrong"] == 0
-    assert final.passed(good)
-    assert not final.passed(final.summarise(final.per_pothole(views(False)), 3.5))
+    assert good["refusals"]["refused_wrong"] == 10 and good["v3"]["potholes_wrong"] == 0
+    assert final.verdict(good) == "CONFIRMED"
+    assert final.verdict(final.summarise(final.per_pothole(views(False)), 3.5)) != "CONFIRMED"
+
+    unsure = {"v1": {"answered": 10, "share_wrong": 0.3}, "v3": {"answered": 8, "share_wrong": 0.2}, "refusals": {"p": 0.2}}
+    assert final.verdict(unsure) == "NOT CONFIRMED"
+    assert final.verdict({**unsure, "v3": {"answered": 4, "share_wrong": 0.0}}) == "FAILED"
 
 
 def test_false_dips_count_and_unclear_laser_boxes_do_not():
     table = pd.DataFrame([
         {"laser_result": "no dip", "depth_photos_cm": 2.0},
-        {"laser_result": "dip under 1.5 cm", "depth_photos_cm": 1.0, "depth_v2_cm": 1.0},
+        {"laser_result": "dip under 1.5 cm", "depth_photos_cm": 1.0, "depth_v3_cm": 1.0},
         {"laser_result": "too few laser points", "depth_photos_cm": 5.0},
     ]).assign(set="CARD batch 1", road="r", group=["none1", "none2", "none3"], pothole=-1, depth_laser_cm=np.nan)
     result = final.per_pothole(table)
     assert result["v1_wrong"].tolist() == [True, False]
-    assert result["v2_wrong"].isna().tolist() == [True, False]
+    assert result["v3_wrong"].isna().tolist() == [True, False]
 
 
 def test_rsrd_photos_are_turned_to_a_level_camera():

@@ -202,7 +202,9 @@ What the first trial on those two roads (26 December 2026) changed: the bonnet i
 
 ## Version 2: "not sure" instead of a wrong depth
 
-Version 1 was sometimes far off without any sign of it. Version 2 (`measure_or_refuse` in `video_depth.py`) gives the same depth or no answer. It refuses when
+Version 2 is kept here as a record. It was replaced by version 3 below; its code is in commit 3b52eaa.
+
+Version 1 was sometimes far off without any sign of it. Version 2 gives the same depth or no answer. It refuses when
 
 - the depth changes by more than 1.8 cm when the photos are compared in smaller or larger patches, or
 - the deep part of the hole covers less than 250 square centimetres.
@@ -211,16 +213,7 @@ Wrong matches are mostly narrow spikes that fail one of these. Real holes of abo
 
 **How it was chosen.** About a dozen warning signs were compared on all seven old roads, such as leaving out one photo, how well the photos match and how steep the hole is. When the limits were picked on six roads and tried on the seventh, for each road in turn, the kept answers were off by more than 1.2 cm for 3 of 50 potholes (version 1: 9 of 65), and 3 of 14 answered boxes without a real dip were called a pothole (version 1: 8 of 22). The two signs themselves were picked with all seven roads in view, so these numbers are too good to quote as accuracy. The price is that many correct answers are refused too.
 
-**Final test, fixed before any of its photos were measured.** `version2_test.py` holds the roads, the limits and the pass rule in its first lines. It uses 16 CARD roads never used here, and the dips that the laser measured in RSRD (another car, camera and country). RSRD's camera looks 19 degrees down, so its photos are first turned to a level view, which is exact and needs no depth. That step was set up on RSRD photos away from the scored dips. A first RSRD run was invalid: the boxes lay beside the dips, because the two photo sizes in RSRD are cut out differently. The position was corrected to the calibration of the dataset and the set was run again, without any change to the method, its limits or the rule. Of the 31 RSRD dips, 23 appear at a distance that the method accepts.
-
-```powershell
-.\card_venv\Scripts\python.exe depth_validation\version2_test.py card --plan
-.\card_venv\Scripts\python.exe depth_validation\version2_test.py card       # about 1.6 GB
-.\card_venv\Scripts\python.exe depth_validation\version2_test.py rsrd       # about 0.6 GB
-.\card_venv\Scripts\python.exe depth_validation\version2_test.py result
-```
-
-The test is small. If version 2 were as good on new roads as on the old ones, a set of 65 cases would pass the third part of the rule about four times in five.
+**Test on RSRD.** The rule was fixed before any of its photos were measured. RSRD's camera looks 19 degrees down, so its photos are first turned to a level view, which is exact and needs no depth. That step was set up on RSRD photos away from the scored dips. A first run was invalid: the boxes lay beside the dips, because the two photo sizes in RSRD are cut out differently. The position was corrected to the calibration of the dataset and the set was run again, without any change to the method, its limits or the rule. The invalid run is kept in `results/version2_rsrd_views_invalid.csv`.
 
 ### Result on RSRD (run once with correct boxes, 26 December 2026)
 
@@ -235,4 +228,21 @@ The test is small. If version 2 were as good on new roads as on the old ones, a 
 
 - **Version 2 did not hold up here.** It refused 11 of version 1's 15 answers, and 10 of those 11 were fine. Its limit on the size of the deep part, chosen on the larger German potholes, rejects small holes whether the depth is right or not.
 - **Version 1 worked with another car, camera and country**, with a typical error close to that on the held-out German roads. It read too shallow (by 0.57 cm in the middle case), and it is not shown to beat the plain guess (95% range of the difference -0.49 to +0.42), because these dips are all of similar depth.
-- The CARD half of the final test has not been run, so the rule has no final verdict. Version 2 should not be used in the app, and the 16 unused CARD roads are better kept for a version that holds up on both kinds of road.
+- The planned second half of the test, on 16 new CARD roads, was not run. Version 2 was dropped and those roads were kept for version 3.
+
+## Version 3: a limit that is fair to small holes
+
+Version 3 (`measure_or_refuse` in `video_depth.py`) also gives version 1's depth or no answer. It refuses when
+
+- the depth changes by more than 1.8 cm when the photos are compared in smaller or larger patches, or
+- the deep part fills less than 5% of the pothole box (version 2 asked for a fixed 250 square centimetres).
+
+It was chosen on the seven old CARD roads and RSRD together, so RSRD is no longer a test for it. On those roads it keeps all 15 RSRD answers. Over both sets, 82 of version 1's 102 answers are kept, and 8 of those are wrong (version 1: 19). "Wrong" means more than 1.2 cm off, or a box without a real dip read as 1.5 cm or more. These numbers are too good to quote as accuracy, because the limits were fitted to these roads.
+
+**Final test, not run yet.** `refusal_test.py` holds the 16 unused CARD roads, the limits and the pass rule in its first lines, fixed before any of those photos were measured. The test is small: a version 3 that is as good there as here would be confirmed only about every second time.
+
+```powershell
+.\card_venv\Scripts\python.exe depth_validation\refusal_test.py card --plan
+.\card_venv\Scripts\python.exe depth_validation\refusal_test.py card       # about 1.6 GB
+.\card_venv\Scripts\python.exe depth_validation\refusal_test.py result
+```

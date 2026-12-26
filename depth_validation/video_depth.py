@@ -45,10 +45,10 @@ MAX_PHOTOS = 6              # Other photos compared with the measured one
 MIN_ROAD_POINTS = 60
 MIN_AROUND = 500            # Road grid spots needed around the hole
 MIN_ALIGNMENT = 0.3         # Share of road tiles around the hole that move as one plane
-# Version 2 only, chosen on the seven old CARD roads
+# Version 3 only, chosen on the seven old CARD roads and RSRD
 OTHER_WINDOWS_M = ((0.07, 0.09), (0.17, 0.21))
 MAX_PATCH_SPREAD_M = 0.018  # Largest difference in depth between the patch sizes
-MIN_DEEP_M2 = 0.025         # Smallest area of the deep part, about 16 x 16 cm
+MIN_DEEP_PART = 0.05        # Smallest deep part, as a share of the pothole box
 DEEP_SHARE = 0.7            # Deep part: deeper than this share of the depth
 STILL_PX = 1.5              # Things that move less than this between photos belong to the car
 
@@ -650,10 +650,10 @@ def measure_pothole(reference, others, K, box, road):
 
 def measure_or_refuse(reference, others, K, box, road):
     """
-    Version 2: the same depth as measure_pothole, but "not sure" when it looks unreliable.
+    Version 3: the same depth as measure_pothole, but "not sure" when it looks unreliable.
 
     A real hole keeps its depth when the photos are compared in smaller or larger patches, and
-    its deep part covers some road. A wrong match is usually a narrow spike that changes a lot.
+    its deep part fills some of the box. A wrong match is usually a narrow spike that changes a lot.
     Takes and returns the same as measure_pothole.
     """
     grid, lined_up, reason = line_up(reference, others, K, box, road)
@@ -663,7 +663,7 @@ def measure_or_refuse(reference, others, K, box, road):
     if dip is None or dip.depth_m == 0:
         return dip, reason
     deep = grid.inside & (np.nan_to_num(dip.below, nan=-1) > DEEP_SHARE * dip.depth_m)
-    if deep.sum() * GRID_M ** 2 < MIN_DEEP_M2:
+    if deep.sum() < MIN_DEEP_PART * grid.inside.sum():
         return None, "not sure: the deep part is too small"
     depths = [dip.depth_m]
     for patch in OTHER_WINDOWS_M:
