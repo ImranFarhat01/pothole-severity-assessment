@@ -20,7 +20,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from card_data import CAMERA, DATA_DIR, REGION, ROADS, Road, frame_time
+from card_data import CAMERA, DATA_DIR, ROADS, Road, frame_time
 
 MIN_GAP_M = 0.7
 REACH_M = 4.0
@@ -56,6 +56,19 @@ def near_needed(times, needed, trajectory):
     return chosen
 
 
+def fetch_between(downloader, road, needed, plan=False):
+    """Fetch the photos of one road around the `needed` ones. Returns how many were missing and their size."""
+    folder = f"{downloader.region}/{road.name}/img/{CAMERA}"
+    files = {frame_time(p): (p, s) for p, s in downloader.list_files(folder).items() if p.endswith(".jpg")}
+    times = thin_out(near_needed(sorted(files), needed, road.trajectory), needed, road.trajectory)
+    missing = [t for t in times if not (downloader.data_dir / files[t][0]).exists()]
+    size = sum(files[t][1] for t in missing)
+    print(f"{road.name}: {len(times)} photos wanted, {len(missing)} still to fetch, {size / 1e6:.0f} MB", flush=True)
+    if missing and not plan:
+        downloader.fetch([files[t][0] for t in missing])
+    return len(missing), size
+
+
 def main():
     import pandas as pd
     from download_card import GB, Downloader, access_problem
@@ -76,15 +89,8 @@ def main():
         for name in TRIAL_ROADS if args.trial else ROADS:
             road = Road(name, args.data_dir)
             needed = set(boxes.loc[boxes["road"] == name, "frame"])
-            files = {frame_time(p): (p, s) for p, s in downloader.list_files(f"{REGION}/{name}/img/{CAMERA}").items()
-                     if p.endswith(".jpg")}
-            times = thin_out(near_needed(sorted(files), needed, road.trajectory), needed, road.trajectory)
-            missing = [t for t in times if not (args.data_dir / files[t][0]).exists()]
-            road_size = sum(files[t][1] for t in missing)
-            print(f"{name}: {len(times)} photos wanted, {len(missing)} still to fetch, {road_size / 1e6:.0f} MB", flush=True)
-            if missing and not args.plan:
-                downloader.fetch([files[t][0] for t in missing])
-            count, size = count + len(missing), size + road_size
+            missing, road_size = fetch_between(downloader, road, needed, args.plan)
+            count, size = count + missing, size + road_size
     except Exception as error:
         message = access_problem(error)
         if message is None:

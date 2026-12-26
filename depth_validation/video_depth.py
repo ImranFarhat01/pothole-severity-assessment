@@ -45,6 +45,11 @@ MAX_PHOTOS = 6              # Other photos compared with the measured one
 MIN_ROAD_POINTS = 60
 MIN_AROUND = 500            # Road grid spots needed around the hole
 MIN_ALIGNMENT = 0.3         # Share of road tiles around the hole that move as one plane
+# Version 2 only, chosen on the seven old CARD roads
+OTHER_WINDOWS_M = ((0.07, 0.09), (0.17, 0.21))
+MAX_PATCH_SPREAD_M = 0.018  # Largest difference in depth between the patch sizes
+MIN_DEEP_M2 = 0.025         # Smallest area of the deep part, about 16 x 16 cm
+DEEP_SHARE = 0.7            # Deep part: deeper than this share of the depth
 STILL_PX = 1.5              # Things that move less than this between photos belong to the car
 
 
@@ -505,14 +510,14 @@ def _smooth_choice(scores):
     return -total
 
 
-def sweep(reference, others, K, grid, limits, step=STEP_M):
+def sweep(reference, others, K, grid, limits, step=STEP_M, patch=WINDOW_M):
     """
     Depth below the grid's plane at every spot, and how well the photos agree there.
 
     Every height is tried, and the best one is refined with a parabola.
     """
     heights = np.arange(limits[0], limits[1] + step / 2, step)
-    window = tuple(int(round(w / GRID_M)) for w in WINDOW_M)
+    window = tuple(int(round(w / GRID_M)) for w in patch)
     base = View(reference, np.eye(3), np.zeros(3))
     scores = np.full((len(heights), *grid.inside.shape), -1.0, dtype=np.float32)
     for i, height in enumerate(heights):
@@ -612,6 +617,24 @@ def pick_photos(grid, others, K):
     return [u[1] for u in sorted(useful, key=lambda u: -u[0])[:MAX_PHOTOS]]
 
 
+def line_up(reference, others, K, box, road):
+    """(grid, photos lined up with the road around the pothole, "") or (None, None, reason)."""
+    try:
+        grid = RoadGrid(box, K, road)
+    except ValueError as error:
+        return None, None, str(error)
+    if not REFERENCE_M[0] <= grid.distance <= REFERENCE_M[1]:
+        return None, None, "too near or too far"
+    useful = pick_photos(grid, others, K)
+    if len(useful) < MIN_PHOTOS:
+        return None, None, "too few photos from different enough distances"
+
+    lined_up = [r[0] for r in (align_road(reference, view, K, grid) for view in useful) if r]
+    if len(lined_up) < MIN_PHOTOS:
+        return None, None, "road around it lines up in too few photos"
+    return grid, lined_up, ""
+
+
 def measure_pothole(reference, others, K, box, road):
     """
     Depth of the pothole in `box`, a pixel box (x0, y0, x1, y1) in the reference photo.
@@ -619,17 +642,34 @@ def measure_pothole(reference, others, K, box, road):
     others: list of View. road: Plane of the road in the reference camera frame.
     Returns (Dip or None, reason). A Dip of depth 0 means that the road was seen and is flat.
     """
-    try:
-        grid = RoadGrid(box, K, road)
-    except ValueError as error:
-        return None, str(error)
-    if not REFERENCE_M[0] <= grid.distance <= REFERENCE_M[1]:
-        return None, "too near or too far"
-    useful = pick_photos(grid, others, K)
-    if len(useful) < MIN_PHOTOS:
-        return None, "too few photos from different enough distances"
-
-    lined_up = [r[0] for r in (align_road(reference, view, K, grid) for view in useful) if r]
-    if len(lined_up) < MIN_PHOTOS:
-        return None, "road around it lines up in too few photos"
+    grid, lined_up, reason = line_up(reference, others, K, box, road)
+    if grid is None:
+        return None, reason
     return measure_dip(*sweep(reference, lined_up, K, grid, SWEEP_M), grid)
+
+
+def measure_or_refuse(reference, others, K, box, road):
+    """
+    Version 2: the same depth as measure_pothole, but "not sure" when it looks unreliable.
+
+    A real hole keeps its depth when the photos are compared in smaller or larger patches, and
+    its deep part covers some road. A wrong match is usually a narrow spike that changes a lot.
+    Takes and returns the same as measure_pothole.
+    """
+    grid, lined_up, reason = line_up(reference, others, K, box, road)
+    if grid is None:
+        return None, reason
+    dip, reason = measure_dip(*sweep(reference, lined_up, K, grid, SWEEP_M), grid)
+    if dip is None or dip.depth_m == 0:
+        return dip, reason
+    deep = grid.inside & (np.nan_to_num(dip.below, nan=-1) > DEEP_SHARE * dip.depth_m)
+    if deep.sum() * GRID_M ** 2 < MIN_DEEP_M2:
+        return None, "not sure: the deep part is too small"
+    depths = [dip.depth_m]
+    for patch in OTHER_WINDOWS_M:
+        again, _ = measure_dip(*sweep(reference, lined_up, K, grid, SWEEP_M, patch=patch), grid)
+        if again is not None:       # A patch size that matches too little says nothing either way
+            depths.append(again.depth_m)
+    if max(depths) - min(depths) > MAX_PATCH_SPREAD_M:
+        return None, "not sure: the depth changes with the patch size"
+    return dip, reason

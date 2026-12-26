@@ -199,3 +199,25 @@ What the first trial on those two roads (26 December 2026) changed: the bonnet i
 **Limits.** The camera height is 1.82 m for every road, the middle value of CARD's laser scans, standing in for a tape measure. An error in it changes the depth by the same percentage. The pothole boxes are CARD's own, not our detector's. CARD's camera is large, sharp and exposes the whole photo at once. Phone video is compressed and records line by line, so a good result here would not prove that phone video works.
 
 **Credit.** The idea of testing heights on the road plane follows [dashcam-pothole3d](https://github.com/ArunarkSingh/dashcam-pothole3d), which reports a median error of 0.42 cm on 40 CARD potholes. This is a separate implementation, and depth from video is not a new idea of this project. Step 4 uses semi-global matching (Hirschmüller, 2008).
+
+## Version 2: "not sure" instead of a wrong depth
+
+Version 1 was sometimes far off without any sign of it. Version 2 (`measure_or_refuse` in `video_depth.py`) gives the same depth or no answer. It refuses when
+
+- the depth changes by more than 1.8 cm when the photos are compared in smaller or larger patches, or
+- the deep part of the hole covers less than 250 square centimetres.
+
+Wrong matches are mostly narrow spikes that fail one of these. Real holes of about 16 cm or less across are refused as well.
+
+**How it was chosen.** About a dozen warning signs were compared on all seven old roads, such as leaving out one photo, how well the photos match and how steep the hole is. When the limits were picked on six roads and tried on the seventh, for each road in turn, the kept answers were off by more than 1.2 cm for 3 of 50 potholes (version 1: 9 of 65), and 3 of 14 answered boxes without a real dip were called a pothole (version 1: 8 of 22). The two signs themselves were picked with all seven roads in view, so these numbers are too good to quote as accuracy. The price is that many correct answers are refused too.
+
+**Final test, fixed before any of its photos were measured.** `version2_test.py` holds the roads, the limits and the pass rule in its first lines. It uses 16 CARD roads never used here, and the dips that the laser measured in RSRD (another car, camera and country). RSRD's camera looks 19 degrees down, so its photos are first turned to a level view, which is exact and needs no depth. That step was set up on RSRD photos away from the scored dips. Of the 31 RSRD dips, 23 appear at a distance that the method accepts.
+
+```powershell
+.\card_venv\Scripts\python.exe depth_validation\version2_test.py card --plan
+.\card_venv\Scripts\python.exe depth_validation\version2_test.py card       # about 1.6 GB
+.\card_venv\Scripts\python.exe depth_validation\version2_test.py rsrd       # about 0.6 GB
+.\card_venv\Scripts\python.exe depth_validation\version2_test.py result
+```
+
+The test is small. If version 2 were as good on new roads as on the old ones, a set of 65 cases would pass the third part of the rule about four times in five.

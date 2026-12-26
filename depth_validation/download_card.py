@@ -47,23 +47,23 @@ def choose_frames(candidates, sizes, budget_bytes, max_frames):
 
 
 class Downloader:
-    def __init__(self, data_dir, workers=4):
+    def __init__(self, data_dir, workers=4, repo=REPO_ID, region=REGION):
         from huggingface_hub import HfApi, hf_hub_download
         self.api = HfApi()
         self.fetch_one = hf_hub_download
         self.data_dir = Path(data_dir)
-        self.workers = workers
+        self.workers, self.repo, self.region = workers, repo, region
 
     def list_files(self, folder):
         """{path: size in bytes} of the files directly inside a dataset folder."""
-        entries = self.api.list_repo_tree(REPO_ID, path_in_repo=folder, repo_type="dataset")
+        entries = self.api.list_repo_tree(self.repo, path_in_repo=folder, repo_type="dataset")
         return {e.path: e.size for e in entries if getattr(e, "size", None) is not None}
 
     def fetch(self, paths):
         def one(path):
             for attempt in range(4):
                 try:
-                    return self.fetch_one(REPO_ID, path, repo_type="dataset", local_dir=self.data_dir)
+                    return self.fetch_one(self.repo, path, repo_type="dataset", local_dir=self.data_dir)
                 except Exception as error:
                     if attempt == 3 or access_problem(error):
                         raise
@@ -74,7 +74,7 @@ class Downloader:
                     print(f"    {done} of {len(paths)} files", flush=True)
 
     def road(self, name, budget_bytes, max_frames, plan_only):
-        base = f"{REGION}/{name}"
+        base = f"{self.region}/{name}"
         print(f"\n{name}")
         settings = {p: s for p, s in self.list_files(f"{base}/export").items()
                     if "trajectory" in Path(p).name and p.endswith(".json")}

@@ -72,12 +72,28 @@ def pack(archive, row, reference, others, K, box, plane):
     archive.writestr(f"{name}.json", json.dumps(record, default=lambda v: v.item()))
 
 
-def unpack(archive, name):
-    """(row, arguments for measure_pothole) of one stored view, or (row, None) without photos."""
-    record = json.loads(archive.read(name))
+def stored_views(archive):
+    """
+    Every stored view as (row, arguments for measure_pothole), or (row, None) without photos.
+
+    Two boxes in one photo can show the same pothole and then share their file names, so the
+    files are read in the order they were written: each view's photos, then its description.
+    """
+    photos = []
+    for entry in archive.infolist():
+        if entry.filename.endswith(".png"):
+            photos.append(archive.read(entry))
+        elif entry.filename.endswith(".json"):
+            yield unpack(json.loads(archive.read(entry)), photos)
+            photos = []
+
+
+def unpack(record, photos):
+    if len(photos) != len(record["photos"]):
+        raise ValueError(f"{record['row']}: {len(photos)} photos, expected {len(record['photos'])}")
     views = []
-    for photo in record["photos"]:
-        piece = cv2.imdecode(np.frombuffer(archive.read(photo["file"]), np.uint8), cv2.IMREAD_GRAYSCALE)
+    for photo, data in zip(record["photos"], photos):
+        piece = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE)
         image = np.zeros(record["photo_shape"], np.uint8)
         x, y = photo["corner"]
         image[y:y + piece.shape[0], x:x + piece.shape[1]] = piece

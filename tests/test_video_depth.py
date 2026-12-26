@@ -67,7 +67,7 @@ def test_depth_from_photos_alone(tmp_path, depth_cm):
 
     # The packed pieces of photo must give exactly the same answers as the whole photos.
     with zipfile.ZipFile(tmp_path / "views.zip") as archive:
-        packed = [pack_views.unpack(archive, n) for n in archive.namelist() if n.endswith(".json")]
+        packed = list(pack_views.stored_views(archive))
         assert len(packed) == len(rows)
         row, view = next(p for p in packed if p[0]["result_photos"] == "ok")
         assert measure_pothole(*view)[0].depth_m * 100 == pytest.approx(row["depth_photos_cm"], abs=1e-9)
