@@ -66,6 +66,7 @@ Numbers: `results/map_check.json`.
 - No real pothole positions on these roads were found. How many potholes they have, and how uneven that is, are assumptions, so six cases are shown.
 - The sizes come from German roads, with boxes drawn by people and the camera measured from the laser. Our own boxes would be worse.
 - Detector rates come from single photos. False alarms are spread evenly along roads.
+- **False alarms are tied to how many potholes there are**, because precision is held constant: about 0.44 per km at 1 pothole per km, and 8.8 at 20. A real detector would also raise false alarms on good roads, so 62 to 78% may be too kind where potholes are few, and too harsh where they are many. The true rate per km has not been measured. The test should be run again when it has.
 - People cut off comes from one map, and no map here is reliable for single villages, see below. A pothole counts for everyone the road cuts off, wherever it sits.
 
 ## Run it
