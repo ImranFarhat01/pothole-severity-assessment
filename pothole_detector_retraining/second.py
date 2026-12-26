@@ -11,6 +11,7 @@ https://doi.org/10.5281/zenodo.24990106
 """
 import argparse
 import csv
+import http.client
 import json
 import shutil
 import time
@@ -78,7 +79,7 @@ def fetch(row, folder, tries=8):
                 raise OSError("wrong checksum")
             path.write_bytes(data)
             return
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             if attempt == tries - 1:
                 raise SystemExit(f"\nThe download stopped at {row['image']}: {e}\n"
                                  "Run the same line again later. It continues from here.")
