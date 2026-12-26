@@ -59,6 +59,7 @@ class SyntheticRoad:
                          (z / self.CELL).astype(np.float32), cv2.INTER_LINEAR, borderValue=120)
         on_road = down & (np.abs(x) < 5) & (z < 25.5)
         image[on_road] = road[on_road]
+        image[-120:, 500:1700] = 25                        # The car's own bonnet, the same in every photo
         noisy = image + self.rng.normal(0, 3, image.shape)
         jpeg = cv2.imencode(".jpg", np.clip(noisy, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92])[1]
         return cv2.imdecode(jpeg, cv2.IMREAD_GRAYSCALE), rotation, centre

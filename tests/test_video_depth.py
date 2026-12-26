@@ -12,6 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "depth_validation"))
 import video_depth_check as check
 from card_data import CAMERA, REGION, Road
+from download_card_video import near_needed, thin_out
 from synthetic_road import HEIGHT, K, SIZE, SyntheticRoad
 from video_depth import View, measure_pothole
 from laser_measure import Plane
@@ -51,31 +52,48 @@ def write_road(data_dir, name, road, stops):
 @pytest.mark.parametrize("depth_cm", [2.5, 6.0])
 def test_depth_from_photos_alone(tmp_path, depth_cm):
     made = SyntheticRoad(depth_cm / 100, 0.5, 0.6, seed=int(depth_cm))
-    table = write_road(tmp_path, "made_up", made, [(4.5, 0.03, 0.0), (6.4, 0.036, 0.01)])
+    table = write_road(tmp_path, "made_up", made, [(4.5, 0.03, 0.0), (6.0, 0.036, 0.01), (7.3, 0.03, 0.005)])
     rows = check.check_road(Road("made_up", tmp_path), table, tmp_path / "pictures")
 
     first = rows[0]
     assert first["result_photos"] == "ok"
     assert first["depth_photos_cm"] == pytest.approx(depth_cm, abs=0.4)
-    assert first["depth_positions_cm"] == pytest.approx(depth_cm, abs=0.4)
     assert first["width_photos_m"] == pytest.approx(0.5, abs=0.12)
     assert list((tmp_path / "pictures").glob("*.jpg"))
 
 
-def test_flat_road_gives_no_dip_and_one_photo_gives_no_answer():
+def test_flat_road_gives_no_dip_and_too_few_photos_give_no_answer():
     made = SyntheticRoad(0.0, 0.5, 0.6, seed=3)
     image, r0, c0 = made.photo(4.5)
-    other, r1, c1 = made.photo(6.5)
+    others = []
+    for driven in (5.8, 6.9):
+        other, r1, c1 = made.photo(driven)
+        # A few centimetres of error in the camera position, as real camera motion has.
+        others.append(View(other, r1 @ r0.T, r1 @ (c0 - c1) + [0.02, 0, 0.05]))
     road = Plane(r0 @ np.array([0, -1.0, 0]), HEIGHT)
     box = made.box(r0, c0)
-    view = View(other, r1 @ r0.T, r1 @ (c0 - c1))
-    dip, reason = measure_pothole(image, [view], K, box, road)
+    dip, reason = measure_pothole(image, others, K, box, road)
     assert reason == "no dip seen" and dip.depth_m == 0
 
-    dip, reason = measure_pothole(image, [], K, box, road)
-    assert dip is None and "second photo" in reason
+    assert measure_pothole(image, others[:1], K, box, road)[0] is None
     same_place = View(image, np.eye(3), np.zeros(3))
-    assert measure_pothole(image, [same_place], K, box, road)[0] is None
+    dip, reason = measure_pothole(image, [same_place] * 3, K, box, road)
+    assert dip is None and "different enough" in reason
+
+
+def test_photos_of_a_waiting_car_are_thinned_but_scored_ones_stay():
+    class Straight:
+        def camera_to_world(self, time):
+            matrix = np.eye(4)
+            matrix[0, 3] = min(time, 50) / 10 if time < 100 else (time - 50) / 10
+            return matrix
+
+    times = list(range(0, 121))
+    kept = thin_out(times, {33, 80}, Straight())
+    assert 33 in kept and 80 in kept and len(kept) < 25
+    places = [Straight().camera_to_world(t)[0, 3] for t in kept if t != 80]
+    assert min(np.diff(places)) >= 0.69
+    assert near_needed(times, {0}, Straight())[-1] == 40
 
 
 def scores(answers, guess=3.0):
@@ -83,9 +101,8 @@ def scores(answers, guess=3.0):
                            "width_laser_m": 0.5, "length_laser_m": 0.5}
                           for r in range(4) for i, d in enumerate((2.0, 4.0, 5.0))])
     rows = [{"road": t.road, "pothole": t.pothole, "laser_result": "ok",
-             **{f"result_{v}": "ok" for v in check.VERSIONS},
-             **{f"depth_{v}_cm": answers(t.depth_laser_cm) for v in check.VERSIONS}} for t in truth.itertuples()]
-    return check.summarise(rows, truth, [f"r{r}" for r in range(4)])[2]["photos"]["all"]
+             "result_photos": "ok", "depth_photos_cm": answers(t.depth_laser_cm)} for t in truth.itertuples()]
+    return check.summarise(rows, truth, [f"r{r}" for r in range(4)])[2]["all"]
 
 
 def test_rule_needs_better_than_the_guess_and_enough_answers():
@@ -99,7 +116,7 @@ def test_rule_needs_better_than_the_guess_and_enough_answers():
 def test_unseen_potholes_count_as_unanswered():
     truth = pd.DataFrame({"road": ["r", "r"], "pothole": [0, 1], "depth_laser_cm": [3.0, 4.0],
                           "depth_guess_cm": [2.0, 2.0], "width_laser_m": 0.5, "length_laser_m": 0.5})
-    rows = [{"road": "r", "pothole": 0, "laser_result": "ok", "result_photos": "ok", "result_positions": "ok",
-             "depth_photos_cm": 3.1, "depth_positions_cm": 3.0}]
-    result = check.summarise(rows, truth, ["r"])[2]["photos"]["all"]
+    rows = [{"road": "r", "pothole": 0, "laser_result": "ok", "result_photos": "ok",
+             "depth_photos_cm": 3.1}]
+    result = check.summarise(rows, truth, ["r"])[2]["all"]
     assert (result["answered"], result["potholes"]) == (1, 2)

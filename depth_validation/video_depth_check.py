@@ -8,13 +8,9 @@ It uses the CARD files that download_card.py already fetched and the laser depth
 saved in results/card_boxes.csv and card_potholes.csv. The laser is only used to
 score the answers and to know which boxes show the same pothole.
 
-Two versions are scored:
+The method sees the photos, the lens settings, the pothole box and one camera height.
 
-    photos        camera motion worked out from the photos alone
-    positions     camera motion from CARD's recorded positions, which come from its
-                  laser and motion sensor, so this is the best case and not a fair test
-
-Decided before any CARD result: "photos" passes if, on the held-out roads, it answers
+Decided before any CARD result: the method passes if, on the held-out roads, it answers
 at least half of the potholes and beats the plain guess on them, with the whole 95%
 range of the difference below zero.
 """
@@ -33,19 +29,18 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-from card_data import DATA_DIR, ROADS, Road
+from card_data import CAMERA, DATA_DIR, ROADS, Road, frame_time
+from download_card_video import thin_out
 from evaluate_formulas import number_potholes
-from laser_measure import fit_plane
-from video_depth import (MIN_ROAD_POINTS, REFERENCE_M, View, camera_motion, find_features, match_photos,
-                         measure_pothole, road_and_scale, triangulate)
+from video_depth import REFERENCE_M, Drive, measure_pothole
 
 TUNING_ROADS = ("germany_day2_7", "germany_13")
 CAMERA_HEIGHT_M = 1.82       # One number for the car, as a tape measure would give
-NEIGHBOURS = 4               # Photos tried on each side of the measured one
+PHOTOS_IN_MEMORY = 30
+MAX_PAUSE_US = 3_000_000     # Photos further apart in time are not joined
 VIEWS_PER_POTHOLE = 5
 AIM_M = 6.5                  # Views nearest to this distance are measured first
 DEEP_CM = 2.5
-VERSIONS = ("photos", "positions")
 
 
 def choose_views(boxes, row_at):
@@ -79,70 +74,35 @@ def load_boxes(road, table):
     return rows[rows["box"].notna()]
 
 
-class Photos:
-    """Undistorted grey photos and their features, keeping only the last few in memory."""
+class PhotoFiles:
+    """Grey photos without lens distortion, read when needed. Only the last few stay in memory."""
 
-    def __init__(self, road):
-        self.road, self.kept = road, {}
+    def __init__(self, road, times):
+        self.road, self.times, self.kept = road, times, {}
 
-    def get(self, frame):
-        if frame.time not in self.kept:
-            image = cv2.imread(str(frame.image_path), cv2.IMREAD_GRAYSCALE)
+    def __len__(self):
+        return len(self.times)
+
+    def __getitem__(self, index):
+        if index not in self.kept:
+            path = self.road.root / "img" / CAMERA / f"{CAMERA}_{self.times[index]}.jpg"
+            image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
             if image is None:
-                raise FileNotFoundError(f"Photo missing: {frame.image_path}")
-            image = cv2.undistort(image, self.road.K, self.road.distortion)
-            self.kept[frame.time] = image, find_features(image, self.road.K, CAMERA_HEIGHT_M)
-            while len(self.kept) > 2 * NEIGHBOURS + 2:
+                raise FileNotFoundError(f"Photo missing: {path}")
+            self.kept[index] = cv2.undistort(image, self.road.K, self.road.distortion)
+            while len(self.kept) > PHOTOS_IN_MEMORY:
                 self.kept.pop(next(iter(self.kept)))
-        return self.kept[frame.time]
+        return self.kept[index]
 
 
-def recorded_motion(road, first, second):
-    """Rotation and shift in metres between two photos from CARD's positions."""
-    a, b = (road.trajectory.camera_to_world(f.time) for f in (first, second))
-    if a is None or b is None:
-        return None
-    move = np.linalg.inv(b) @ a
-    return move[:3, :3], move[:3, 3]
+def photo_times(road, needed):
+    """
+    The photos to use: all with a scored box, and others at least 0.7 m of driving apart.
 
-
-def recorded_road(a_px, b_px, K, motion):
-    """Road plane from matched points when the motion is already in metres."""
-    found = road_and_scale(a_px, b_px, K, *motion, 1.0)
-    if found is None:
-        return None
-    points = triangulate(a_px, b_px, K, *motion)
-    near = np.isfinite(points).all(axis=1) & (points[:, 2] > 2) & (points[:, 2] < 15) & \
-        (points[:, 1] > 0.12 * points[:, 2]) & (np.abs(points[:, 0]) < 2.5)
-    return fit_plane(points[near], tolerance=0.03)[0] if near.sum() >= MIN_ROAD_POINTS else None
-
-
-def surroundings(road, photos, index):
-    """Other photos with their motion, and the road plane, for both versions."""
-    frame = road.frames[index]
-    image, features = photos.get(frame)
-    views = {v: [] for v in VERSIONS}
-    planes = {v: [] for v in VERSIONS}
-    nearby = range(max(index - NEIGHBOURS, 0), min(index + NEIGHBOURS + 1, len(road.frames)))
-    for other in (road.frames[i] for i in nearby if i != index):
-        other_image, other_features = photos.get(other)
-        a, b = match_photos(features, other_features)
-        motion = camera_motion(a, b, road.K)
-        if motion is None:
-            continue
-        rotation, shift, good = motion
-        found = road_and_scale(a[good], b[good], road.K, rotation, shift, CAMERA_HEIGHT_M)
-        if found is not None and found[1] < 8:
-            planes["photos"].append((int(good.sum()), found[0]))
-            views["photos"].append(View(other_image, rotation, shift * found[1]))
-        known = recorded_motion(road, frame, other)
-        if known is not None:
-            plane = recorded_road(a[good], b[good], road.K, known)
-            views["positions"].append(View(other_image, *known))
-            if plane is not None:
-                planes["positions"].append((int(good.sum()), plane))
-    best = {v: max(planes[v], key=lambda p: p[0])[1] if planes[v] else None for v in VERSIONS}
-    return image, views, best
+    CARD's positions are used here only to thin out the photos of a slow or waiting car.
+    """
+    times = sorted(frame_time(p) for p in (road.root / "img" / CAMERA).glob(f"{CAMERA}_*.jpg"))
+    return thin_out(times, set(needed), road.trajectory)
 
 
 def picture(image, box, dip, laser_cm, path):
@@ -174,49 +134,50 @@ def check_road(road, table, picture_dir=None):
     if boxes.empty:
         return []
     boxes = choose_views(boxes, lambda b: CAMERA_HEIGHT_M * road.fy / max((b[1] + b[3]) / 2 - road.cy, 1.0))
-    print(f"{road.name}: {len(boxes)} views to measure", flush=True)
-    photos, rows, start = Photos(road), [], time.time()
-    index_of = {f.time: i for i, f in enumerate(road.frames)}
-    for number, (moment, group) in enumerate(boxes.sort_values("frame").groupby("frame"), start=1):
-        image, views, planes = surroundings(road, photos, index_of[moment])
-        for _, item in group.iterrows():
-            row = {"road": road.name, "frame": moment, "group": item["group"], "pothole": item["pothole"],
-                   "laser_result": item["result"], "depth_laser_cm": item["depth_laser_cm"]}
-            for version in VERSIONS:
-                if planes[version] is None:
-                    dip, reason = None, "camera motion or road not found"
-                else:
-                    dip, reason = measure_pothole(image, views[version], road.K, item["box"], planes[version])
-                row[f"result_{version}"] = reason
-                if dip is not None:
-                    row.update({f"depth_{version}_cm": dip.depth_m * 100, f"width_{version}_m": dip.width_m,
-                                f"length_{version}_m": dip.length_m, f"matched_{version}": dip.matched_share,
-                                f"road_noise_{version}_cm": dip.road_noise_m * 100})
-                    if version == "photos" and picture_dir is not None:
-                        picture(image, item["box"], dip, item["depth_laser_cm"],
-                                picture_dir / f"{road.name}_{item['group']}_{moment}.jpg")
-            rows.append(row)
-        if number % 5 == 0:
-            print(f"  {number} of {boxes['frame'].nunique()} photos, {(time.time() - start) / 60:.1f} min", flush=True)
+    times = photo_times(road, boxes["frame"])
+    print(f"{road.name}: finding the camera motion between {len(times)} photos", flush=True)
+    start = time.time()
+    photos = PhotoFiles(road, times)
+    drive = Drive(photos, road.K, CAMERA_HEIGHT_M, [b - a <= MAX_PAUSE_US for a, b in zip(times, times[1:])])
+    print(f"  {(time.time() - start) / 60:.1f} min. {len(boxes)} views to measure", flush=True)
+
+    rows = []
+    for item in boxes.sort_values("frame").itertuples():
+        index = times.index(item.frame)
+        views, plane = drive.around(index)
+        if plane is None:
+            dip, reason = None, "camera motion or road not found"
+        else:
+            dip, reason = measure_pothole(photos[index], views, road.K, item.box, plane)
+        row = {"road": road.name, "frame": item.frame, "group": item.group, "pothole": item.pothole,
+               "laser_result": item.result, "depth_laser_cm": item.depth_laser_cm, "result_photos": reason}
+        if dip is not None:
+            row.update(depth_photos_cm=dip.depth_m * 100, width_photos_m=dip.width_m, length_photos_m=dip.length_m,
+                       matched_photos=dip.matched_share, road_noise_photos_cm=dip.road_noise_m * 100)
+            if picture_dir is not None:
+                picture(photos[index], item.box, dip, item.depth_laser_cm,
+                        picture_dir / f"{road.name}_{item.group}_{item.frame}.jpg")
+        rows.append(row)
+    print(f"  done after {(time.time() - start) / 60:.1f} min", flush=True)
     return rows
 
 
-def score(potholes, version):
+def score(potholes):
     """Error on the potholes that got an answer, next to the plain guess on the same ones."""
-    done = potholes.dropna(subset=[f"depth_{version}_cm"])
+    done = potholes.dropna(subset=["depth_photos_cm"])
     result = {"potholes": int(len(potholes)), "answered": int(len(done))}
     if done.empty:
         return result
     truth = done["depth_laser_cm"]
-    error, guess = (done[f"depth_{version}_cm"] - truth), (done["depth_guess_cm"] - truth)
+    error, guess = done["depth_photos_cm"] - truth, done["depth_guess_cm"] - truth
     result.update(
         median_error_cm=round(float(error.abs().median()), 3), median_bias_cm=round(float(error.median()), 3),
-        within_1_cm=round(float((error.abs() <= 1).mean()), 3),
+        largest_error_cm=round(float(error.abs().max()), 3), within_1_cm=round(float((error.abs() <= 1).mean()), 3),
         guess_median_error_cm=round(float(guess.abs().median()), 3),
         guess_within_1_cm=round(float((guess.abs() <= 1).mean()), 3))
-    if len(done) > 2 and done[f"depth_{version}_cm"].nunique() > 1:
-        result["rank_correlation"] = round(float(done[f"depth_{version}_cm"].corr(truth, method="spearman")), 3)
-    filled = potholes[f"depth_{version}_cm"].fillna(potholes["depth_guess_cm"]) - potholes["depth_laser_cm"]
+    if len(done) > 2 and done["depth_photos_cm"].nunique() > 1:
+        result["rank_correlation"] = round(float(done["depth_photos_cm"].corr(truth, method="spearman")), 3)
+    filled = potholes["depth_photos_cm"].fillna(potholes["depth_guess_cm"]) - potholes["depth_laser_cm"]
     result["all_potholes_guess_where_no_answer"] = {
         "median_error_cm": round(float(filled.abs().median()), 3),
         "guess_median_error_cm": round(float((potholes["depth_guess_cm"] - potholes["depth_laser_cm"]).abs().median()), 3)}
@@ -238,29 +199,26 @@ def score(potholes, version):
 
 def summarise(rows, truth, roads):
     """
-    Pothole table and scores. `truth` is card_potholes.csv.
+    View table, pothole table and scores. `truth` is card_potholes.csv.
 
     Potholes that were never seen from a usable distance count as unanswered.
     """
     table = pd.DataFrame(rows)
-    for version in VERSIONS:
-        if f"depth_{version}_cm" not in table:
-            table[f"depth_{version}_cm"] = np.nan
-    real = table[table["pothole"] >= 0]
-    depths = real.groupby(["road", "pothole"])[[f"depth_{v}_cm" for v in VERSIONS]].median().reset_index()
+    if "depth_photos_cm" not in table:
+        table["depth_photos_cm"] = np.nan
+    depths = table[table["pothole"] >= 0].groupby(["road", "pothole"])["depth_photos_cm"].median().reset_index()
     potholes = truth[truth["road"].isin(roads)][
         ["road", "pothole", "depth_laser_cm", "depth_guess_cm", "width_laser_m", "length_laser_m"]]
     potholes = potholes.merge(depths, on=["road", "pothole"], how="left")
-    deep = potholes[potholes["depth_laser_cm"] >= DEEP_CM]
-    empty = table[(table["pothole"] < 0) & table["laser_result"].isin(["no dip", "dip under 1.5 cm"])]
-    summary = {"roads": list(roads), "camera_height_m": CAMERA_HEIGHT_M}
-    for version in VERSIONS:
-        answered = empty[f"depth_{version}_cm"].dropna()
-        summary[version] = {
-            "all": score(potholes, version), f"at_least_{DEEP_CM}_cm": score(deep, version),
-            "views": dict(Counter(table[f"result_{version}"])),
-            "boxes_without_a_real_dip": {"answered": int(len(answered)),
-                                         "called_1.5_cm_or_more": int((answered >= 1.5).sum())}}
+    # Only boxes where the laser saw the road and found no real hole. In the others it could not tell.
+    shallow = table[(table["pothole"] < 0) & table["laser_result"].isin(["no dip", "dip under 1.5 cm"])]
+    answered = shallow["depth_photos_cm"].dropna()
+    summary = {
+        "roads": list(roads), "camera_height_m": CAMERA_HEIGHT_M, "all": score(potholes),
+        f"at_least_{DEEP_CM}_cm": score(potholes[potholes["depth_laser_cm"] >= DEEP_CM]),
+        "views": dict(Counter(table["result_photos"])),
+        "boxes_without_a_real_dip": {"answered": int(len(answered)),
+                                     "called_1.5_cm_or_more": int((answered >= 1.5).sum())}}
     return table, potholes, summary
 
 
@@ -271,18 +229,19 @@ def passed(result):
 
 
 def report(summary, held_out):
-    for version in VERSIONS:
-        print(f"\nCamera motion from {version}")
-        for name, r in ((n, summary[version][n]) for n in ("all", f"at_least_{DEEP_CM}_cm")):
-            line = f"  {name.replace('_', ' '):18s} answered {r['answered']} of {r['potholes']}"
-            if r["answered"]:
-                line += (f", error {r['median_error_cm']:.2f} cm (plain guess {r['guess_median_error_cm']:.2f}), "
-                         f"bias {r['median_bias_cm']:+.2f}, within 1 cm {r['within_1_cm']:.0%}")
-            print(line)
-        flat = summary[version]["boxes_without_a_real_dip"]
-        print(f"  Boxes without a real dip: {flat['called_1.5_cm_or_more']} of {flat['answered']} called 1.5 cm or more")
-        for reason, count in sorted(summary[version]["views"].items(), key=lambda x: -x[1]):
-            print(f"    {count:4d} views: {reason}")
+    print()
+    for name in ("all", f"at_least_{DEEP_CM}_cm"):
+        r = summary[name]
+        line = f"{name.replace('_', ' '):18s} answered {r['answered']} of {r['potholes']}"
+        if r["answered"]:
+            line += (f", error {r['median_error_cm']:.2f} cm (plain guess {r['guess_median_error_cm']:.2f}), "
+                     f"bias {r['median_bias_cm']:+.2f}, largest {r['largest_error_cm']:.1f}, "
+                     f"within 1 cm {r['within_1_cm']:.0%}")
+        print(line)
+    flat = summary["boxes_without_a_real_dip"]
+    print(f"Boxes without a real dip: {flat['called_1.5_cm_or_more']} of {flat['answered']} called 1.5 cm or more")
+    for reason, count in sorted(summary["views"].items(), key=lambda x: -x[1]):
+        print(f"  {count:4d} views: {reason}")
     if held_out:
         print("\nRule set in advance:", "PASSED" if summary["passed"] else "NOT PASSED")
     else:
@@ -312,15 +271,13 @@ def main():
             road = Road(road_name, args.data_dir)
         except FileNotFoundError as error:
             sys.exit(f"{error}\nRun depth_validation/download_card.py first.")
-        times = set(table.loc[table["road"] == road_name, "frame"])
-        road.frames = sorted((f for f in road.frames if f.time in times), key=lambda f: f.time)
         rows += check_road(road, table, pictures)
     if not rows:
         sys.exit("No pothole was seen from a usable distance.")
 
     views, potholes, summary = summarise(rows, truth, roads)
     if args.held_out:
-        summary["passed"] = passed(summary["photos"]["all"])
+        summary["passed"] = passed(summary["all"])
     views.to_csv(args.results / f"{name}_views.csv", index=False)
     potholes.to_csv(args.results / f"{name}_potholes.csv", index=False)
     (args.results / f"{name}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
