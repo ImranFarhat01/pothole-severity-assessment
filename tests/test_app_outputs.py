@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 pytest.importorskip("ultralytics")
@@ -160,6 +161,35 @@ def test_video_upload_shows_each_pothole_once(monkeypatch):
     assert len(found) == len(detector.seen) >= 1
     assert "illustration, depth not measured" in everything_shown(app)
     assert app.session_state["potholes_data"][0]["bbox"] == list(found[0].best.box)
+
+    # Depth is only measured with camera settings that the user stands behind.
+    def button():
+        return next((b for b in app.button if "MEASURE THE DEPTH" in b.label), None)
+
+    assert button() is None
+    next(c for c in app.sidebar.checkbox if c.label.startswith("THESE MATCH")).set_value(True).run()
+    import measure_video
+    import pothole_3d
+    y, x = np.mgrid[0:40, 0:50] * 2.0
+    inside = (x > 20) & (x < 70) & (y > 20) & (y < 60)
+    hole = pothole_3d.from_heights(x[0], y[:, 0], np.where(inside, -4.4, 0.0), inside, "video")
+    not_sure = measure_video.VideoDepth(None, [], 3, "the frames are too blurred")
+    flat = measure_video.VideoDepth(0.0, [0.0], 2)
+    measured = measure_video.VideoDepth(4.4, [3.1, 5.7], 3, surface=hole)
+    for answer, expected in ((not_sure, "because the frames are too blurred"), (flat, "no dip was seen here"),
+                             (measured, "`4.4 cm`, measured from the video")):
+        app.session_state["video_depths"] = {}
+        app.run()
+        monkeypatch.setattr(measure_video, "measure_depth", lambda *args, answer=answer: answer)
+        button().click().run()
+        assert not app.exception
+        text = everything_shown(app)
+        assert expected in text
+        # Without a measurement the drawn hole must stay marked as an illustration.
+        assert ("illustration, depth not measured" in text) == (answer is not measured)
+    assert "the views disagree, from 3.1 to 5.7 cm" in text
+    assert "phone and dashcam videos have not been tested" in text
+    assert "about 4.4 cm deep, measured from the video" in text and "severity is not given" in text
 
 
 def test_text_stays_readable_in_a_browser_with_dark_mode():

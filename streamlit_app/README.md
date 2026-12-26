@@ -19,7 +19,7 @@ A road photo, a road video (first 30 seconds, up to 50 MB) or a sample photo. Fo
 ## 3. Tabs
 
 1. **Full scene and summary**: the photo with its boxes, width, length, detector confidence and a 6-panel summary picture.
-2. **3D reconstruction**: a 3D view, cross-sections, volume and `.PLY` download for one pothole or all of them. The depth is estimated from the size, so the view is marked as an illustration. Type in a depth measured on site to use it instead.
+2. **3D reconstruction**: a 3D view, cross-sections, volume and `.PLY` download for one pothole or all of them. The depth is estimated from the size, so the view is marked as an illustration. Type in a depth measured on site to use it instead. For a video, the button "Measure the depth from the video" appears once you confirm the camera settings. It gives a measured depth and shape, or says "not sure" and why. It takes up to a minute or two and needs about 0.5 GB of extra memory for 1080p video.
 3. **Real potholes in 3D**: potholes on German roads whose shape was measured by laser (CARD dataset, CC BY 4.0).
 4. **Segmentation**: the dark area inside each box and its shape numbers.
 5. **Sensor**: the shock waveform, simulated unless you upload one.
