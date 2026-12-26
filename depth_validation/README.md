@@ -140,3 +140,62 @@ CARD's German part is CC BY 4.0: cite [the paper](https://arxiv.org/abs/2605.050
 ## Saving real potholes for the app
 
 `python depth_validation/export_surfaces.py` turns the CARD laser scans into the 3D potholes shown in the app. It keeps the three deepest potholes per road that the laser covered well. The saved file holds 19 potholes from the seven roads.
+
+# Depth from several photos
+
+One photo cannot show depth. Several photos taken as the car moves can, because a deeper spot shifts differently between them. `video_depth.py` measures that shift. Nothing is trained, and the laser is never used in the measurement, only to score it.
+
+1. Features matched between photos give the camera's motion. Things that never move, like the car's bonnet, are left out.
+2. The matched road points give the road plane. The camera's height above the road, one number for the car, sets the scale.
+3. The flat road around the pothole is lined up exactly in all photos.
+4. Every spot of road is tried at many heights, and the height at which the photos agree is kept. Neighbouring spots are asked to agree too, so lone wrong matches lose.
+5. The dip is measured against the flat road around it.
+
+## Result on the five held-out roads
+
+Run once on 26 December 2026, with the method, settings and pass rule frozen beforehand in commit `119fa9a`. **It passed the rule.** 62 potholes, 1.5 to 7.7 cm deep:
+
+| | Video depth | Plain guess, same potholes |
+|---|---|---|
+| Potholes answered | 51 of 62 (82%) | |
+| Median error | **0.52 cm** (95% range over roads 0.43 to 0.64) | 1.00 cm |
+| Difference from the guess, 95% range | -0.77 to -0.07 cm | |
+| Within 1 cm | 82% | 51% |
+| Median error, 2.5 cm or deeper (37 of 42 answered) | 0.55 cm | 0.67 cm |
+| Rank correlation with the laser | 0.80 | none |
+
+**What it does not show**
+
+- **Big mistakes happen.** 7 of the 51 were off by more than 1.2 cm, not counting one shallow dip read as flat. The worst read 10.0 cm instead of 3.3 cm, in a hole that seems to hold water. The pictures show the usual cause: dark or plain road, where a spot matches equally well at a wrong height.
+- **It cannot tell a hole from a flat patch.** Of 20 boxes where the laser saw the road and found no real dip, 8 were given 1.5 cm or more. So it measures potholes that are already known, and should not be used to find them.
+- **The gain over the guess leans on one road.** For deeper potholes alone it is not certain (range -0.24 to +0.24 cm). A check made after the result says the same without the car park road: 0.54 against 0.75 cm, range -0.46 to +0.17 cm.
+- **Size is weaker than depth.** Width is off by 22% and length by 35% in the median, both mostly too small.
+- Speed made no clear difference: median error 0.51 cm below 12 km/h (17 potholes), 0.62 from 12 to 35 (24) and 0.36 above (10). These groups are small and on different roads.
+
+Every pothole, including those without an answer, is in `results/video_depth_held_out_potholes.csv`. These five roads are now used. Any later change to the method needs new roads for a fair test.
+
+## How it was adjusted
+
+The method was adjusted on two of the seven roads (`germany_day2_7` and `germany_13`). Their final trial answered 14 of 16 potholes with a median error of 0.23 cm (plain guess 1.04 cm), and 0 of 2 boxes without a real dip were called a pothole. Those numbers are too good to quote as accuracy, because the method was fitted to these roads.
+
+What the first trial on those two roads (26 December 2026) changed: the bonnet is ignored, short steps are joined to reach photos further apart, step 3 and the agreement between neighbours were added, at least two other photos are required, and the box's outer 12% is left out when looking for the deepest part.
+
+## Test on CARD
+
+`download_card.py` kept photos that are sometimes 3 to 6 m apart, which a real video is not. `download_card_video.py` adds the photos in between. It needs the same login as before.
+
+```powershell
+.\card_venv\Scripts\python.exe depth_validation\download_card_video.py --trial      # about 0.1 GB
+.\card_venv\Scripts\python.exe depth_validation\video_depth_check.py               # two roads, to find problems
+.\card_venv\Scripts\python.exe depth_validation\download_card_video.py              # the other roads, about 0.3 GB
+.\card_venv\Scripts\python.exe depth_validation\video_depth_check.py --held-out    # the other five, once, at the end
+```
+
+- **Rule fixed in advance:** on the five held-out roads, the method must answer at least half of the potholes and beat the plain guess on them, with the whole 95% range of the difference below zero. Otherwise it is reported as not working.
+- The held-out result is reported whatever it is: the error next to the plain guess, the share of potholes without an answer, and the false alarms. Error by speed and the error in width and length are extra results, without a pass rule.
+- It also counts how often a dip of 1.5 cm or more is reported where the laser saw the road and found none.
+- A first version also used CARD's recorded car positions. They were less exact than the motion found in the photos, so that version was dropped.
+
+**Limits.** The camera height is 1.82 m for every road, the middle value of CARD's laser scans, standing in for a tape measure. An error in it changes the depth by the same percentage. The pothole boxes are CARD's own, not our detector's. CARD's camera is large, sharp and exposes the whole photo at once. Phone video is compressed and records line by line, so a good result here would not prove that phone video works.
+
+**Credit.** The idea of testing heights on the road plane follows [dashcam-pothole3d](https://github.com/ArunarkSingh/dashcam-pothole3d), which reports a median error of 0.42 cm on 40 CARD potholes. This is a separate implementation, and depth from video is not a new idea of this project. Step 4 uses semi-global matching (Hirschmüller, 2008).
