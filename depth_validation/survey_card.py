@@ -25,6 +25,7 @@ from download_card import MIN_BOX_ROW, spread
 DATASET = "CARD-Data/CARD-Germany-Batch{}"
 MAX_LASER_FRAMES = 40       # Per road, as in download_card.py
 NEW_POTHOLE_US = 1_500_000  # A pause this long between labelled photos counts as another pothole
+PROGRESS_EVERY = 200        # Label files between two progress lines
 PHOTOS_PER_FRAME = 4        # Photos in between, as seen on the first seven roads
 
 
@@ -63,10 +64,19 @@ def survey_road(api, fetch, dataset, base, keep_in):
             except OSError as error:        # Includes "too many requests", which clears within 5 minutes
                 if attempt == 6 or type(error).__name__ == "GatedRepoError":
                     raise
+                if attempt >= 2:
+                    print(f"    waiting {3 * 2 ** attempt} s for Hugging Face ({type(error).__name__})", flush=True)
                 time.sleep(3 * 2 ** attempt)
 
+    missing = sum(1 for path in labels if not (Path(keep_in) / path).exists())
+    if missing:
+        print(f"    {Path(base).name}: {missing} label files to fetch, {len(labels) - missing} already here", flush=True)
+    texts = {}
     with ThreadPoolExecutor(8) as pool:
-        texts = dict(zip(labels, pool.map(read, labels)))
+        for path, text in zip(labels, pool.map(read, labels)):
+            texts[path] = text
+            if missing and len(texts) % PROGRESS_EVERY == 0:
+                print(f"    {len(texts)} of {len(labels)} done", flush=True)
     classes = Counter(line.split()[0] for text in texts.values() for line in text.splitlines() if line.strip())
     boxes = {frame_time(path): parse_boxes(text) for path, text in texts.items()}
     seen = [t for t, found in boxes.items() if found]
