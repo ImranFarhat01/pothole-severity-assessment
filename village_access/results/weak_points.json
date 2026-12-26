@@ -1,67 +1,67 @@
 {
   "1 per km, uneven": {
     "camera (primary)": {
-      "same_top5": 0.619,
-      "need_missed": 0.172
+      "same_top5": 0.625,
+      "need_missed": 0.17
     },
     "no false alarms": {
-      "same_top5": 0.742,
-      "need_missed": 0.079
+      "same_top5": 0.74,
+      "need_missed": 0.081
     },
     "no missed potholes": {
-      "same_top5": 0.678,
-      "need_missed": 0.127
+      "same_top5": 0.679,
+      "need_missed": 0.126
     },
     "camera height known": {
-      "same_top5": 0.631,
-      "need_missed": 0.164
+      "same_top5": 0.633,
+      "need_missed": 0.163
     },
     "no detector errors": {
       "same_top5": 0.886,
       "need_missed": 0.013
     },
     "primary, choose 1 road": {
-      "same_top5": 0.566,
-      "need_missed": 0.267
+      "same_top5": 0.564,
+      "need_missed": 0.262
     },
     "primary, choose 10 roads": {
-      "same_top5": 0.649,
-      "need_missed": 0.135
+      "same_top5": 0.652,
+      "need_missed": 0.134
     },
     "people capped at 5,000": {
-      "same_top5": 0.613,
-      "need_missed": 0.184
+      "same_top5": 0.618,
+      "need_missed": 0.182
     },
     "wrong map, well-covered roads only": {
       "same_top5": 0.375,
-      "need_missed": 0.604
+      "need_missed": 0.603
     },
     "primary, well-covered roads only": {
-      "same_top5": 0.641,
-      "need_missed": 0.165
+      "same_top5": 0.643,
+      "need_missed": 0.162
     },
     "sizes differ by road: count x people": {
-      "same_top5": 0.85,
+      "same_top5": 0.851,
       "need_missed": 0.023
     },
     "sizes differ by road: size error": {
-      "same_top5": 0.912,
-      "need_missed": 0.007
+      "same_top5": 0.911,
+      "need_missed": 0.008
     },
     "volume, depth error 0%": {
       "same_top5": 1.0,
       "need_missed": 0.0
     },
     "volume, depth error 10%": {
-      "same_top5": 0.974,
+      "same_top5": 0.973,
       "need_missed": 0.001
     },
     "volume, depth error 20%": {
-      "same_top5": 0.951,
+      "same_top5": 0.95,
       "need_missed": 0.002
     },
     "volume, depth error 40%": {
-      "same_top5": 0.907,
+      "same_top5": 0.906,
       "need_missed": 0.009
     },
     "volume, depth error 60%": {
@@ -69,53 +69,53 @@
       "need_missed": 0.018
     },
     "volume, one fixed depth": {
-      "same_top5": 0.928,
+      "same_top5": 0.926,
       "need_missed": 0.005
     }
   },
   "5 per km, uneven": {
     "camera (primary)": {
-      "same_top5": 0.686,
-      "need_missed": 0.116
+      "same_top5": 0.689,
+      "need_missed": 0.114
     },
     "no false alarms": {
-      "same_top5": 0.844,
+      "same_top5": 0.842,
       "need_missed": 0.026
     },
     "no missed potholes": {
+      "same_top5": 0.708,
+      "need_missed": 0.102
+    },
+    "camera height known": {
       "same_top5": 0.704,
       "need_missed": 0.104
     },
-    "camera height known": {
-      "same_top5": 0.7,
-      "need_missed": 0.105
-    },
     "no detector errors": {
-      "same_top5": 0.902,
+      "same_top5": 0.903,
       "need_missed": 0.009
     },
     "primary, choose 1 road": {
-      "same_top5": 0.632,
-      "need_missed": 0.207
+      "same_top5": 0.627,
+      "need_missed": 0.205
     },
     "primary, choose 10 roads": {
-      "same_top5": 0.711,
-      "need_missed": 0.087
+      "same_top5": 0.713,
+      "need_missed": 0.086
     },
     "people capped at 5,000": {
-      "same_top5": 0.68,
-      "need_missed": 0.125
+      "same_top5": 0.683,
+      "need_missed": 0.122
     },
     "wrong map, well-covered roads only": {
-      "same_top5": 0.347,
-      "need_missed": 0.624
+      "same_top5": 0.344,
+      "need_missed": 0.627
     },
     "primary, well-covered roads only": {
-      "same_top5": 0.709,
+      "same_top5": 0.707,
       "need_missed": 0.1
     },
     "sizes differ by road: count x people": {
-      "same_top5": 0.892,
+      "same_top5": 0.891,
       "need_missed": 0.011
     },
     "sizes differ by road: size error": {
@@ -131,16 +131,16 @@
       "need_missed": 0.0
     },
     "volume, depth error 20%": {
-      "same_top5": 0.973,
+      "same_top5": 0.974,
       "need_missed": 0.001
     },
     "volume, depth error 40%": {
-      "same_top5": 0.949,
+      "same_top5": 0.951,
       "need_missed": 0.002
     },
     "volume, depth error 60%": {
-      "same_top5": 0.931,
-      "need_missed": 0.004
+      "same_top5": 0.932,
+      "need_missed": 0.005
     },
     "volume, one fixed depth": {
       "same_top5": 0.963,
@@ -149,47 +149,47 @@
   },
   "5 per km, more even": {
     "camera (primary)": {
-      "same_top5": 0.747,
-      "need_missed": 0.068
+      "same_top5": 0.745,
+      "need_missed": 0.069
     },
     "no false alarms": {
       "same_top5": 0.81,
       "need_missed": 0.036
     },
     "no missed potholes": {
-      "same_top5": 0.772,
-      "need_missed": 0.054
+      "same_top5": 0.771,
+      "need_missed": 0.056
     },
     "camera height known": {
-      "same_top5": 0.767,
-      "need_missed": 0.058
+      "same_top5": 0.765,
+      "need_missed": 0.059
     },
     "no detector errors": {
-      "same_top5": 0.886,
+      "same_top5": 0.883,
       "need_missed": 0.012
     },
     "primary, choose 1 road": {
-      "same_top5": 0.701,
+      "same_top5": 0.702,
       "need_missed": 0.11
     },
     "primary, choose 10 roads": {
-      "same_top5": 0.78,
-      "need_missed": 0.052
+      "same_top5": 0.778,
+      "need_missed": 0.053
     },
     "people capped at 5,000": {
       "same_top5": 0.735,
       "need_missed": 0.079
     },
     "wrong map, well-covered roads only": {
-      "same_top5": 0.292,
-      "need_missed": 0.633
+      "same_top5": 0.299,
+      "need_missed": 0.631
     },
     "primary, well-covered roads only": {
       "same_top5": 0.781,
-      "need_missed": 0.06
+      "need_missed": 0.061
     },
     "sizes differ by road: count x people": {
-      "same_top5": 0.87,
+      "same_top5": 0.871,
       "need_missed": 0.015
     },
     "sizes differ by road: size error": {
@@ -205,15 +205,15 @@
       "need_missed": 0.0
     },
     "volume, depth error 20%": {
-      "same_top5": 0.967,
+      "same_top5": 0.968,
       "need_missed": 0.001
     },
     "volume, depth error 40%": {
-      "same_top5": 0.939,
+      "same_top5": 0.938,
       "need_missed": 0.003
     },
     "volume, depth error 60%": {
-      "same_top5": 0.913,
+      "same_top5": 0.914,
       "need_missed": 0.007
     },
     "volume, one fixed depth": {
@@ -223,44 +223,44 @@
   },
   "20 per km, more even": {
     "camera (primary)": {
-      "same_top5": 0.778,
-      "need_missed": 0.051
+      "same_top5": 0.777,
+      "need_missed": 0.052
     },
     "no false alarms": {
-      "same_top5": 0.864,
-      "need_missed": 0.017
+      "same_top5": 0.862,
+      "need_missed": 0.018
     },
     "no missed potholes": {
       "same_top5": 0.784,
-      "need_missed": 0.048
+      "need_missed": 0.049
     },
     "camera height known": {
-      "same_top5": 0.802,
+      "same_top5": 0.801,
       "need_missed": 0.041
     },
     "no detector errors": {
       "same_top5": 0.891,
-      "need_missed": 0.01
+      "need_missed": 0.011
     },
     "primary, choose 1 road": {
-      "same_top5": 0.729,
-      "need_missed": 0.093
+      "same_top5": 0.716,
+      "need_missed": 0.098
     },
     "primary, choose 10 roads": {
       "same_top5": 0.81,
       "need_missed": 0.038
     },
     "people capped at 5,000": {
-      "same_top5": 0.767,
+      "same_top5": 0.766,
       "need_missed": 0.06
     },
     "wrong map, well-covered roads only": {
-      "same_top5": 0.289,
-      "need_missed": 0.63
+      "same_top5": 0.286,
+      "need_missed": 0.632
     },
     "primary, well-covered roads only": {
-      "same_top5": 0.812,
-      "need_missed": 0.042
+      "same_top5": 0.817,
+      "need_missed": 0.039
     },
     "sizes differ by road: count x people": {
       "same_top5": 0.885,
@@ -275,7 +275,7 @@
       "need_missed": 0.0
     },
     "volume, depth error 10%": {
-      "same_top5": 0.991,
+      "same_top5": 0.992,
       "need_missed": 0.0
     },
     "volume, depth error 20%": {
@@ -291,12 +291,12 @@
       "need_missed": 0.002
     },
     "volume, one fixed depth": {
-      "same_top5": 0.977,
+      "same_top5": 0.976,
       "need_missed": 0.0
     }
   },
   "well_covered": {
-    "roads": 931,
+    "roads": 930,
     "blocks": 55
   }
 }

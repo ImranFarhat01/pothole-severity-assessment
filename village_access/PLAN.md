@@ -43,3 +43,6 @@ Baselines: people only (no camera), damage only (no map), pothole count x people
 - Detector rates come from single photos of Indian roads; a video sees a pothole more than once.
 - A pothole counts for everyone its road cuts off, wherever it sits on the road.
 - The two maps often disagree, and neither has been checked against satellite pictures yet.
+
+## Changes
+- 2026-12-26, after the first run: the road table is now built by `build_roads.py`. When a road is listed twice with equal people, the longer line is kept (before, either one could be). This changed 18,123 roads to 18,130 and moved no main number by more than 0.005. Rules and decisions are unchanged.
