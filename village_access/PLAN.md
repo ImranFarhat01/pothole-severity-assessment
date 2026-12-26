@@ -47,3 +47,21 @@ Baselines: people only (no camera), damage only (no map), pothole count x people
 ## Changes
 - 2026-12-26, after the first run: the road table is now built by `build_roads.py`. When a road is listed twice with equal people, the longer line is kept (before, either one could be). This changed 18,123 roads to 18,130 and moved no main number by more than 0.005. Rules and decisions are unchanged.
 - 2026-12-26: open-map columns of the road table corrected, see MAP_CHECK_PLAN.md. "Wrong map only" stays at 27 to 30%. Rules and decisions are unchanged.
+
+## Depth step, exact rules
+
+Written on 2026-12-26 after the held-out video depth test passed, before any ranking with its errors was run. Known at this point: its summary numbers, and the earlier curve, where one fixed depth kept 93 to 98% of the top 5. So a small effect of depth is expected.
+
+- Data: `depth_validation/results/video_depth_held_out_potholes.csv`, used as it is: 62 potholes, five roads. The two trial roads stay out.
+- Damage = laser width x length x depth. Everything else (roads, people, six cases, 200 repeats, redrawing whole CARD roads) is as above.
+- The camera's width and length come from the box formula, as before, not from the video. Depth comes from the video. A pothole without a video depth gets the median of the video depths in that redraw. A video depth of 0 stays 0.
+- False alarms get the box size and video depth of a random pothole, so depth does not filter them out. This is the cautious choice.
+- Compared:
+  1. Depth error only.
+  2. All camera errors, with video depth (**primary**).
+  3. All camera errors, one fixed depth for every pothole (depth not measured).
+  4. As 2, but 60% of false alarms are dropped as flat. The video method gave under 1.5 cm on 12 of 20 boxes without a real dip. Those boxes are not our detector's false alarms, so this is a hopeful case.
+- "Good enough to choose roads": the 80% rule above, for the primary, in all six cases.
+- "Measuring depth helps": need missed is lower in 2 than in 3, with the whole range of the difference below zero, in all six cases.
+- Two repeats of the whole test, reported whatever they show: without the car park road (germany_5_sw), and with each village road taking all its potholes from one CARD road, so depth and size differ between roads.
+- It is run once. The result stands.
