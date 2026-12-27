@@ -27,7 +27,7 @@ Run one line at a time in Command Prompt, from this folder, after the first roun
 - `compare` uses validation photos only: RDD2022 India (771) and Brazil. The old detector is scored on whole photos and on halves, as the average of its trained runs, so that cutting alone gets no credit.
 - **Go on only if** the average of the two AP50 values rises by at least 0.03 over the better old way, and RDD2022 India falls by no more than 0.03.
 - One threshold and one box overlap serve both sets.
-- At most two recipes: `halves`, and `halves-960` only if `halves` passes. The better one is trained three times, and the average and range are reported.
+- At most two recipes: `halves`, and `halves-960` only if `halves` passes. (One more was added later, see the end.) The better one is trained three times, and the average and range are reported.
 - The new tests are RoadAb-India 2026 and the Brazilian test part. No new model has seen either. They are used once, for the old and the new detector together. The test code comes only if a recipe passes.
 - The first round's test is used up and decides nothing here.
 
@@ -43,3 +43,48 @@ Run one line at a time in Command Prompt, from this folder, after the first roun
 Of 2,515 picked photos, 180 looked like a test photo and 28 more training photos looked like a validation photo. The download is about 1.4 GB.
 
 Validation has few Brazilian potholes, so its scores are rough. Photos with potholes were all kept, so shares of photos here do not match a real drive.
+
+## Result of `halves`: it failed its rule
+
+Compared on 27 December 2026. These are validation scores, not test results.
+
+| AP50 on validation photos | Old detector, average of 3 runs | `halves`, one run |
+|---|---|---|
+| RDD2022 India | 0.427 (0.411 to 0.447) | 0.386 |
+| Brazil | 0.026 on whole photos, 0.015 on halves | 0.438 |
+
+The average rose by 0.186, but RDD2022 India fell by 0.041 and only 0.03 was allowed. So `halves` does not go on and `halves-960` is not trained. The rule was not changed.
+
+**Likely cause, not proven:** the old detector also learned from the Indian Roads photos, which this round leaves out. The first round's `rdd-gentle`, trained without them, scored 0.387 on the same RDD2022 photos.
+
+## One last recipe: `halves-india`
+
+Added on 27 December 2026, **after** the failure above was seen and before any training of it. This breaks the limit of two recipes, and the paper must say so. It changes two things from `halves`:
+
+- It adds 762 Indian photos with a known licence: 231 with 359 clear potholes and 531 without damage (`splits/india.csv`).
+- It starts from the first round's `abroad-start`, which learned from RDD2022 photos of Japan and Czechia only.
+
+**Rules, fixed before training:**
+
+- The limits stay the same: the average AP50 must rise by at least 0.03 over the better old way, and RDD2022 India may fall by no more than 0.03 (so it needs about 0.397).
+- It is trained three times, and only the **average of the three** counts. All three are reported.
+- This is the last recipe, whatever the result. If it fails, no new detector goes to the new tests.
+- The validation photos have now been used for several choices, so their scores are a little too kind. Only the new tests can show a real gain.
+
+```
+.\.venv-train\Scripts\python second.py prepare-india
+.\.venv-train\Scripts\python second.py train --model halves-india
+.\.venv-train\Scripts\python second.py train --model halves-india-2
+.\.venv-train\Scripts\python second.py train --model halves-india-3
+.\.venv-train\Scripts\python second.py compare
+```
+
+| Source (Kaggle) | Photos | Licence |
+|---|---|---|
+| [RDD2022ES](https://www.kaggle.com/datasets/juusos/rdd2022es) | 43 | CC BY-NC-SA 4.0 |
+| [CMIRD](https://www.kaggle.com/datasets/ammanaveen/custom-multitask-indian-road-dataset-cmird) | 109 | CC BY-NC-SA 4.0 |
+| [DataCluster](https://www.kaggle.com/datasets/dataclusterlabs/potholes-or-cracks-on-road-image-dataset) | 79 | CC0 |
+| [RAD](https://www.kaggle.com/datasets/rohitsuresh15/radroad-anomaly-detection), no damage | 375 | MIT |
+| [BharatPotHole](https://www.kaggle.com/datasets/surbhisaswatimohanty/bharatpothole), no damage | 156 | CC BY-SA 4.0 |
+
+Two sources allow non-commercial use only, so treat a detector trained on them the same way. Claude alone judged every added box by eye. Unclear boxes are painted grey, so they are taught neither as pothole nor as good road. Only clear potholes were kept, which favours big and near ones. None of the 762 matched one of the 2,074 RoadAb-India photos, or an RDD2022 validation or test photo, in the check for the same place. That check can miss a place seen from another direction.
