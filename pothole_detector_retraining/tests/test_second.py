@@ -99,3 +99,27 @@ def test_a_dead_connection_or_wrong_photo_stops_without_a_file(tmp_path, monkeyp
     with pytest.raises(SystemExit, match="checksum"):
         S.fetch({**photo_row(server.photo), "crc": "1"}, tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+def test_unclear_places_are_hidden_but_potholes_stay():
+    img = np.full((100, 100, 3), 200, np.uint8)
+    out = S.hide(img, [(0, .5, .5, .2, .2)], [(.5, .5, .4, .4)])
+    assert (out[50, 50] == 200).all() and (out[35, 35] == 114).all() and (out[10, 10] == 200).all()
+    assert (img == 200).all()
+
+
+def test_indian_photos_are_listed_soundly():
+    rows = S.rows(S.INDIA_LIST)
+    assert len({r["image"] for r in rows}) == len(rows) == len({(r["source"], r["file"]) for r in rows})
+    for r in rows:
+        assert (len(r["boxes"]) > 0) == (r["source"] in ("RDD2022ES", "CMIRD", "DataCluster"))
+        assert all(b[0] == 0 and all(0 <= v <= 1 for v in b[1:]) for b in r["boxes"])
+
+
+def test_a_packed_photo_is_unpacked(tmp_path, monkeypatch):
+    photo = b"road" * 5000
+    squeeze = zlib.compressobj(wbits=-15)
+    packed = squeeze.compress(photo) + squeeze.flush()
+    Zenodo(monkeypatch, packed, cut=10 ** 9)
+    S.fetch({**photo_row(packed), "crc": str(zlib.crc32(photo)), "packed": "1", "kaggle": "a/b"}, tmp_path)
+    assert (tmp_path / "1.jpg").read_bytes() == photo

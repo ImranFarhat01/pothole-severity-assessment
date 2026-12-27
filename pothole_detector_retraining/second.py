@@ -5,6 +5,10 @@
   python second.py train --model halves    train
   python second.py compare                 old against new on validation photos
 
+The last recipe, added after "halves" failed its rule:
+  python second.py prepare-india           fetch Indian photos with a known licence
+  python second.py train --model halves-india       and halves-india-2, halves-india-3
+
 The first round's test is used up. This round never opens it, and has two new tests of its own.
 Brazilian photos: BR-RoadDefects-GoPro (De Bel et al., arXiv 2612.18544), CC BY 4.0,
 https://doi.org/10.5281/zenodo.24990106
@@ -28,8 +32,11 @@ import metrics as M
 import run
 
 LIST = run.HERE / "splits" / "second.csv"
+INDIA_LIST = run.HERE / "splits" / "india.csv"
 URL = "https://zenodo.org/api/records/24990106/files/images_{}.zip/content"
+KAGGLE = "https://www.kaggle.com/api/v1/datasets/download/{}"
 FOLDER = run.REPO / "data" / "pothole_retraining_second"
+INDIA = run.REPO / "data" / "pothole_retraining_second_india"
 SIDE = 960  # saved size of a half
 KEEP = 0.4  # a box cut by the edge of a half stays if this share of it is still visible
 MIN_GAIN, MAX_LOSS = 0.03, 0.03
@@ -38,6 +45,9 @@ MIN_GAIN, MAX_LOSS = 0.03, 0.03
 # start from the first round's model, because that one learned from photos with an unknown licence.
 MODELS = {"halves": dict(run.MODELS["gentle"]),
           "halves-960": {**run.MODELS["gentle"], "imgsz": 960, "batch": 8, "batch_4gb": 4}}
+# It starts from the first round's weights learned on RDD2022 photos of Japan and Czechia only.
+INDIA_RUNS = ("halves-india", "halves-india-2", "halves-india-3")
+MODELS.update({m: {**run.MODELS["gentle"], "weights": run.START, "seed": n} for n, m in enumerate(INDIA_RUNS)})
 
 
 def halves(width, height):
@@ -76,7 +86,7 @@ def fetch(row, folder, tries=8):
     while True:
         before, problem = len(data), "the connection was cut"
         try:
-            ask = urllib.request.Request(URL.format(row["zip"]),
+            ask = urllib.request.Request(KAGGLE.format(row["kaggle"]) if "kaggle" in row else URL.format(row["zip"]),
                                          headers={"Range": f"bytes={start + len(data)}-{start + size - 1}"})
             with urllib.request.urlopen(ask, timeout=60) as r:
                 if r.status != 206:
@@ -86,6 +96,11 @@ def fetch(row, folder, tries=8):
         except (OSError, http.client.HTTPException) as e:
             problem = e
         if len(data) == size:
+            if row.get("packed") == "1":
+                try:
+                    data = zlib.decompress(data, -15)
+                except zlib.error:
+                    data = b""
             if zlib.crc32(data) == int(row["crc"]):
                 path.write_bytes(data)
                 return
@@ -100,18 +115,20 @@ def fetch(row, folder, tries=8):
         time.sleep(min(2 ** (failed - 1), 30))
 
 
-def rows():
-    with open(LIST, newline="") as f:
+def rows(path=None):
+    with open(path or LIST, newline="") as f:
         out = list(csv.DictReader(f))
     for r in out:
-        v = [float(x) for x in r["boxes"].split()]
-        r["boxes"] = [tuple(v[i:i + 5]) for i in range(0, len(v), 5)]
+        for k, n in (("boxes", 5), ("unclear", 4)):
+            v = [float(x) for x in r.get(k, "").split()]
+            r[k] = [tuple(v[i:i + n]) for i in range(0, len(v), n)]
     return out
 
 
-def write(split, name, photo, boxes):
+def write(split, name, photo, boxes, folder=None):
     """Save one training photo and its labels. photo is a path to copy or a picture."""
-    img, lbl = FOLDER / "images" / split / f"{name}.jpg", FOLDER / "labels" / split / f"{name}.txt"
+    folder = folder or FOLDER
+    img, lbl = folder / "images" / split / f"{name}.jpg", folder / "labels" / split / f"{name}.txt"
     img.parent.mkdir(parents=True, exist_ok=True)
     lbl.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(photo, Path):
@@ -162,13 +179,68 @@ def cmd_prepare(a):
     print("Done.")
 
 
+def hide(img, boxes, unclear):
+    """Paint unclear places grey, so they are taught neither as pothole nor as good road. Clear potholes stay."""
+    h, w = img.shape[:2]
+    pixels = lambda b: [int(round(v)) for v in ((b[0] - b[2] / 2) * w, (b[1] - b[3] / 2) * h, (b[0] + b[2] / 2) * w, (b[1] + b[3] / 2) * h)]
+    out = img.copy()
+    for b in unclear:
+        x1, y1, x2, y2 = pixels(b)
+        out[max(y1, 0):y2, max(x1, 0):x2] = 114
+    for b in boxes:
+        x1, y1, x2, y2 = (max(v, 0) for v in pixels(b[1:]))
+        out[y1:y2, x1:x2] = img[y1:y2, x1:x2]
+    return out
+
+
+def cut_india(row):
+    """One Indian photo, as halves if it is wide. Halves without a pothole are kept, because the rest was checked."""
+    # OpenCV turns photos upright by their EXIF note, as the boxes expect.
+    img = cv2.imdecode(np.fromfile(str(INDIA / "downloads" / f"{row['image']}.jpg"), np.uint8), cv2.IMREAD_COLOR)
+    img = hide(img, row["boxes"], row["unclear"])
+    h, w = img.shape[:2]
+    sides = halves(w, h)
+    if sides and not row["boxes"]:
+        sides = [sides[zlib.crc32(row["image"].encode()) % 2]]  # one half of a clean photo is enough
+    count = Counter()
+    for k, x0 in enumerate(sides or [None]):
+        part, boxes = (img, row["boxes"]) if x0 is None else (img[:, x0:x0 + h], to_half(row["boxes"], x0, w, h))
+        scale = min(1, SIDE / max(part.shape[:2]))
+        write("train", f"{row['image']}_{k}", cv2.resize(part, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), boxes, INDIA)
+        count[f"{row['source']}, pictures"] += 1
+        count[f"{row['source']}, pothole boxes"] += len(boxes)
+    return count
+
+
+def cmd_prepare_india(a):
+    if not (FOLDER / "data.yaml").exists():
+        raise SystemExit("Run this first: python second.py prepare")
+    if (INDIA / "data.yaml").exists():
+        raise SystemExit(f"{INDIA} is already prepared.")
+    todo, downloads = rows(INDIA_LIST), INDIA / "downloads"
+    downloads.mkdir(parents=True, exist_ok=True)
+    print(f"1/2 Downloading {len(todo)} photos, {sum(int(r['size']) for r in todo) / 1e9:.1f} GB in total")
+    with ThreadPoolExecutor(8) as pool:
+        for i, _ in enumerate(pool.map(lambda r: fetch(r, downloads), todo), 1):
+            print(f"\r  {i}/{len(todo)}", end="", flush=True)
+        print("\n2/2 Writing the training folder")
+        for part in ("images", "labels"):
+            shutil.rmtree(INDIA / part, ignore_errors=True)
+        counts = sum(pool.map(cut_india, todo), Counter())
+    base = FOLDER.resolve().as_posix()
+    (INDIA / "data.yaml").write_text(f'train: ["{base}/images/train", "{INDIA.resolve().as_posix()}/images/train"]\n'
+                                     f'val: "{base}/images/val"\nnames:\n  0: pothole\n  1: patch\n')
+    print(json.dumps(dict(sorted(counts.items())), indent=2))
+    print("Done.")
+
+
 def use_this_round():
     """Point the shared training code at this round's folder and models."""
     from pothole_trainer import PotholeTrainer
     if not (FOLDER / "data.yaml").exists():
         raise SystemExit("Run this first: python second.py prepare")
     run.MODELS.update(MODELS)
-    run.folder = lambda model: FOLDER
+    run.folder = lambda model: INDIA if model in INDIA_RUNS else FOLDER
     run.trainer = lambda model: PotholeTrainer
     run.need_data = lambda model: None
     run.used_up = lambda: False  # that test belongs to the first round
@@ -181,6 +253,11 @@ def cmd_time(a):
 
 def cmd_train(a):
     use_this_round()
+    if a.model in INDIA_RUNS:
+        if not (INDIA / "data.yaml").exists():
+            raise SystemExit("Run this first: python second.py prepare-india")
+        if not (run.RUNS / "abroad-start" / "FINISHED").exists():
+            raise SystemExit("The run abroad-start of the first round is missing. Send Claude this message.")
     run.cmd_train(a)
 
 
@@ -268,12 +345,17 @@ def cmd_compare(a):
            for c in (False, True)]
     decisions = {}
     print(f"\nOld detector, average of {len(old_runs)} run(s): whole photos {old[0]}, halves {old[1]}")
-    for m in MODELS:
-        if m in ap:
-            go, gain, loss = verdict(ap[m], old)
-            decisions[m] = dict(go_on=go, gain=gain, rdd_loss=loss)
-            print(f"{m}: average AP50 {gain:+.3f} against the best old way (needs +{MIN_GAIN}), RDD2022 India {-loss:+.3f} "
-                  f"(may not fall below -{MAX_LOSS}). {'Worth going on.' if go else 'Not better enough: stop here.'}")
+    new = {m: ap[m] for m in MODELS if m in ap and m not in INDIA_RUNS}
+    if all(m in ap for m in INDIA_RUNS):  # one lucky run must not decide
+        new["halves-india, average of 3 runs"] = {n: float(np.mean([ap[m][n] for m in INDIA_RUNS])) for n in sets}
+    elif any(m in ap for m in INDIA_RUNS):
+        print("halves-india is judged only when all three of its runs are finished.")
+    for m in new:
+        print(f"{m}: {new[m]}")
+        go, gain, loss = verdict(new[m], old)
+        decisions[m] = dict(go_on=go, gain=gain, rdd_loss=loss)
+        print(f"{m}: average AP50 {gain:+.3f} against the best old way (needs +{MIN_GAIN}), RDD2022 India {-loss:+.3f} "
+              f"(may not fall below -{MAX_LOSS}). {'Worth going on.' if go else 'Not better enough: stop here.'}")
     run.save(run.RESULTS / "second_compare.json", dict(note="Validation scores, not test results.", decisions=decisions, scores=out))
     print(f"\nPlease send Claude this text and second_compare.json from {run.RESULTS}")
 
@@ -282,15 +364,16 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="step", required=True)
     s.add_parser("prepare")
+    s.add_parser("prepare-india")
     for name in ("time", "train"):
         q = s.add_parser(name)
-        q.add_argument("--model", choices=list(MODELS), default="halves")
+        q.add_argument("--model", choices=[m for m in MODELS if name == "train" or m not in INDIA_RUNS], default="halves")
         q.add_argument("--epochs", type=int, default=80)
         q.add_argument("--batch", type=int, help="use a smaller number if the GPU runs out of memory")
         q.add_argument("--workers", type=int, default=2, help="use 0 if Windows reports a paging file error")
     s.add_parser("compare")
     a = p.parse_args()
-    globals()[f"cmd_{a.step}"](a)
+    globals()["cmd_" + a.step.replace("-", "_")](a)
 
 
 if __name__ == "__main__":
