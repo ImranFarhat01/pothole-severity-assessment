@@ -6,7 +6,9 @@ Need of a road = damage on it x people for whom it is the only way out. The test
 
 ## Result
 
-**By our own rule, the camera is not yet good enough to choose the roads.** It needed the same top 5 in at least 80% of picks in all six cases. It got 62% to 78%.
+**By our own rule, the camera is not good enough to choose the roads.** It needed the same top 5 in at least 80% of picks in all six cases. The first test gave 62% to 78%. With false alarms measured on real drives it is much worse: **28% to 66%**, see the rerun below.
+
+First test, with detector rates from single photos:
 
 | What goes wrong | Same top 5 (six cases) | Need missed |
 |---|---|---|
@@ -19,9 +21,47 @@ Need of a road = damage on it x people for whom it is the only way out. The test
 
 Ranges and all cases: `results/ranking_test.json`. The camera missed less need than using people only, in all six cases. That is partly built in, because damage is part of the score.
 
+## Rerun with false alarms measured on real drives
+
+The first test had no measured false alarms per km. They were later counted on 24 Brazilian highway recordings with 195 potholes (`results/count_road.json`). The rules for this rerun were pushed before those numbers were opened (PLAN.md, last section), and it was run once.
+
+| | First test | Rerun, old detector | Rerun, new detector | People only (rerun) |
+|---|---|---|---|---|
+| Real potholes found | 38% | 42% | 82% | none |
+| False alarms per km | 0.44 to 8.8, tied to potholes | 4.9 or 7.5 | 14.6 or 22.1 | none |
+| **Same top 5** | **62 to 78%** | **30 to 69%** | **28 to 66%** | 39 to 54% |
+| **Need missed** | **5 to 17%** | **11 to 53%** | **14 to 57%** | 23 to 43% |
+
+The two false alarm rates are for photos 5 m and 3.3 m apart; the distance is not known exactly. The ranges cover both distances and all six cases.
+
+| Rule, needed in all 12 settings | Answer |
+|---|---|
+| New detector good enough to choose the roads | **No**, fails in all 12 |
+| New detector clearly better than using people only | **No**, clear in 3 of 12, all with 20 potholes per km |
+| New detector clearly better than the old one for this job | **No**, clear in none |
+
+- **The first test was too kind.** Its finding that the camera beats people only in all six cases does not hold here. With 1 pothole per km and evenly damaged roads, the new detector was clearly worse than people only at 5 m per photo.
+- The new detector finds twice as many potholes but raises three times as many false alarms. For choosing roads these about cancel out.
+- **The result is uncertain.** The rates come from 24 recordings, so each setting has a wide range: the top 5 match could be as low as 24% or as high as 90%.
+
+Checked afterwards (`results/measured_rates_why.json`), new detector, 5 m per photo, average same top 5:
+
+| False alarms per km | Six cases |
+|---|---|
+| 14.6 (measured) | 30 to 65% |
+| 14.6, spread almost evenly between roads | 46 to 79% |
+| 1.5 | 54 to 87% |
+| 0.44 | 69 to 90% |
+| 0.15 | 78 to 90% |
+| 0.015 | 82 to 90% |
+
+So false alarms must fall about 30 times if roads have 5 or more potholes per km, and about 100 times or more if they have only 1. This assumes the detector still finds 82% of potholes, which a stricter detector would not.
+
 ## What drives it
 
-These checks were chosen after seeing the result (`results/weak_points.json`, four of the six cases).
+These checks belong to the first test.
+
+They were chosen after seeing its result (`results/weak_points.json`, four of the six cases).
 
 - **False alarms hurt most** among the detector's errors: without them the same top 5 is 74 to 86%. Finding every pothole gives only 68 to 78%.
 - **The map matters more than the camera.** On the 13,415 roads that the open map covers well, the two maps still share only 29 to 33% of the top 5. Which map is right is not known, see below.
@@ -65,7 +105,10 @@ Numbers: `results/map_check.json`.
 
 - No real pothole positions on these roads were found. How many potholes they have, and how uneven that is, are assumptions, so six cases are shown.
 - The sizes come from German roads, with boxes drawn by people and the camera measured from the laser. Our own boxes would be worse.
-- Detector rates come from single photos. False alarms are spread evenly along roads.
+- In the first test, detector rates come from single photos and false alarms are tied to the number of potholes, because precision is held constant. That is too kind where potholes are few. The rerun removes this.
+- The rerun's rates come from Brazilian highways, from the same dataset as part of the new detector's training. Indian village roads would probably be harder. Nobody has measured the rates there.
+- How uneven false alarms are between roads is estimated from the spread between those 24 recordings, and matters a lot (table above). Missed potholes are assumed random, not tied to size.
+- The depth step was not rerun with these rates.
 - People cut off comes from one map, and no map here is reliable for single villages, see below. A pothole counts for everyone the road cuts off, wherever it sits.
 
 ## Run it
@@ -75,6 +118,8 @@ python village_access/build_roads.py --pmgsy pmgsy-geosadak/data    # optional, 
 python village_access/map_check.py --pmgsy pmgsy-geosadak/data --detected IND.parquet    # see its top lines
 python village_access/ranking_test.py    # about 2 minutes
 python village_access/weak_points.py     # about 1 minute
+python village_access/measured_rates_test.py    # about 2 minutes
+python village_access/measured_rates_why.py     # about 1 minute
 python village_access/depth_test.py      # about 2 minutes
 python village_access/depth_why.py       # about 2 minutes
 python -m pytest tests/test_village_ranking.py
