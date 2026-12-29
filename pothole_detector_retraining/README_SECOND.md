@@ -158,3 +158,15 @@ The AP50 difference there is +0.362, 95% range 0.205 to 0.508.
 In [final_second.json](final_second.json), which holds every number, ignore the "damage" line under `false_alarms_by_kind`: it also counts photos that do show potholes. No number above uses it. The first scoring run hit a time limit before it wrote or showed anything, so the same code was run again on the same saved boxes.
 
 Per the rules, no more recipes follow. `halves-india`, the first run, is the one the app would use. It learned partly from non-commercial photos (CC BY-NC-SA 4.0), so it is for non-commercial use.
+
+## Counting per km, rules fixed on 29 December 2026 before counting any detector box
+
+The village road test needs false alarms per km and the share of real potholes found, not scores per photo. `count_road.py` counts them from the boxes already saved by the final test. The photo scores above were known when these rules were written, the counts per km were not. Nothing is tuned: every model keeps its threshold and overlap.
+
+- **Drives:** the Brazil test part, highway photos only, each video frame once: 6,628 photos.
+- **Each thing once:** nearby photos show the same pothole, so it is counted only in the photo where its lower edge lies between rows 630 and 994 of 1,080, as in the counting strip of the dataset's paper (arXiv 2612.18544). The rows were chosen on human labels alone. Of 382 label pairs that fit the same object in two photos, none was counted twice and 9 were skipped. A long patch can still be counted more than once.
+- **Found:** a box overlaps the labelled pothole with IoU of at least 0.1, because a wrong box size is a size error, which the road test handles by itself. IoU 0.5 is reported too.
+- **False alarm:** any other box in the strip, across the whole width of the photo.
+- **Distance:** the paper says one photo per 5 m. At the survey's 60 to 80 km/h, frame numbers give 3.3 to 5 m, and the movement of objects gives about 3.5 m. So both 5 m and 3.3 m are reported, and the shorter one gives more false alarms per km.
+- **Answer:** the average of the three new runs, with a 95% range from resampling recordings. The old detector, photos without a labelled pothole in the strip, and a wider strip (from row 600) are reported beside it.
+- **Limits:** these are highways in Brazil, in the same dataset the new detector trained on, so the numbers are probably too kind for Indian village roads. RoadAb-India is not a drive and gives no numbers per km.
