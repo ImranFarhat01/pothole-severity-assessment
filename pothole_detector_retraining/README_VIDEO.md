@@ -35,3 +35,31 @@ Locked in `splits/video_settings.json`. False alarms per pothole-free practice c
 **Added on 29 December 2026 after seeing the practice clips, before scoring any test clip:** "three together". Boxes of the three runs are joined in every frame, and a track counts if its confidence, averaged over the three runs and all 16 frames, is high enough. It was the best of the ways compared on the practice clips that use all three runs (highest confidence, average of the best 4 or 8 frames, average of all frames, and two small models on shape and position). It is an extra: the pass rule above still judges the careful video setting. On practice clips it leaves 0.32 false alarms per clip in the careful setting and 0.16 in the strict one.
 
 The three runs differ a lot here: on practice clips they find 59%, 22% and 31% of the potholes. The boxes match those of the normal code, so this is not a conversion mistake. The same recipe gives an uneven result on a new kind of road.
+
+## Result: it helps, but not enough, so it did not pass
+
+The test clips were scored once on 29 December 2026: 1,047 clips from 258 places, 544 labelled potholes, 698 clips without potholes. Averages of the three runs, 95% ranges over places.
+
+| | Potholes found | False alarms per pothole-free clip | False alarms left | Potholes kept |
+|---|---|---|---|---|
+| Today | 36% | 0.52 | 100% | 100% |
+| **Careful, video (the one that decides)** | 31% | 0.31 | **59%** (54 to 64%) | **84%** (77 to 90%) |
+| Careful, one frame | 34% | 0.45 | 87% (85 to 89%) | 94% (91 to 96%) |
+| Careful, three together (extra) | 33% | 0.30 | 57% (50 to 64%) | 89% (80 to 98%) |
+| Strict, video | 19% | 0.14 | 26% (22 to 30%) | 53% (44 to 60%) |
+| Strict, one frame | 23% | 0.24 | 45% (41 to 49%) | 64% (56 to 70%) |
+| Strict, three together (extra) | 25% | 0.17 | 32% (26 to 37%) | 69% (59 to 78%) |
+
+- **The rule asked for less than half of the false alarms. 59% are left, so it did not pass.**
+- The video settings leave fewer false alarms than the one-frame settings, but they also lose more potholes. On the practice clips, at about the same share of potholes found, the gain over simply being stricter was small.
+- False alarms can be cut to about a third or a quarter, but then 3 to 5 of every 10 potholes found today are lost.
+- The three runs differ a lot: today they find 51%, 29% and 29% of the potholes here.
+- In clips with potholes there are 143, 66 and 69 extra tracks today, and 77, 42 and 30 with the careful video setting.
+
+**Extra, on the Brazilian drives (used up before, not a fair new test):** being stricter in one photo gives 13.9 false alarms per km with 82% of potholes found (confidence 0.30), or 10.5 per km with 78% found (confidence 0.40). Today it is 14.6 per km with 82%. Ranges are wide ([count_road_strict.json](count_road_strict.json)).
+
+**What this means for choosing roads:** a check after the road test said false alarms must fall about 30 to 100 times while the detector still finds 82% of potholes ([village_access](../village_access/README.md)). Here they fall 1.7 times at best with most potholes kept. Counting frames cannot close that gap, because most false alarms are real objects that stay in view.
+
+**Limits:** Turkish roads, not Indian. The pothole-free clips hold more manhole covers and patches than normal road. Clips last only 16 frames. Some false alarms may be real potholes without a label. The method was not tried with measured depth, because the camera of these clips is not described.
+
+Every number: [video_filter.json](video_filter.json).
