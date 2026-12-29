@@ -65,3 +65,20 @@ Written on 2026-12-26 after the held-out video depth test passed, before any ran
 - "Measuring depth helps": need missed is lower in 2 than in 3, with the whole range of the difference below zero, in all six cases.
 - Two repeats of the whole test, reported whatever they show: without the car park road (germany_5_sw), and with each village road taking all its potholes from one CARD road, so depth and size differ between roads.
 - It is run once. The result stands.
+
+## Rerun with measured false alarms, exact rules
+
+Written on 2026-12-29, before the measured rates were opened. Only the names of the fields in the file were read.
+
+Why: the first test held precision constant, so roads with few potholes got few false alarms. The detector work has now measured the share of real potholes found and the false alarms per km on continuous drives.
+
+- Data: `count_road.json` from the detector work, entries "new, IoU 0.1, main strip" and "old, IoU 0.1, main strip", used as they are. Fields: `potholes_found`, and `false_per_km` at 5 m and at 3.3 m per photo.
+- False alarms are now a rate per km that does not depend on the potholes. Roads differ: each road's rate is drawn from a gamma distribution around the average. Its spread comes from the 95% range over the 24 recordings: sd between recordings = range width / 3.92 x square root of 24, shape = (average / sd) squared, kept between 0.1 and 10. This counts chance as spread too, so it is on the uneven side.
+- Each repeat draws the average rate and the share found from their 95% ranges (normal, sd = width / 3.92; the share kept between 0.01 and 1, the rate at 1% of its value or more).
+- A false alarm gets the box size of a random pothole. Size, height error, people, roads, the six cases and 200 repeats are as in the first test. Depth is left out, since the depth step showed no help.
+- Primary: the new detector. Each result is given at 5 m and at 3.3 m per photo.
+- "Good enough to choose roads": the 80% rule above, in all six cases at both distances.
+- "The camera adds something": need missed lower than with people only, whole range of the difference below zero, in all six cases at both distances.
+- "The new detector is better for this job": need missed lower than with the old detector, whole range of the difference below zero, in all six cases at both distances.
+- Run once. The first result stays in the README beside the new one, whichever is better.
+- Known limits, stated now: the rates come from Brazilian highways, part of the same dataset the new detector was trained on, so they are probably too kind for Indian village roads. Distance per photo is uncertain. Missed potholes are taken as random, not tied to size.
