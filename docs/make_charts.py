@@ -34,6 +34,11 @@ def titled(size, title, subtitle):
     return figure, axes
 
 
+def whole(number):
+    """Rounded the usual way, 68.5 to 69."""
+    return int(round(number, 6) + 0.5)
+
+
 def save(figure, name):
     figure.savefig(IMAGES / name, dpi=180)
     plt.close(figure)
@@ -74,20 +79,45 @@ def depth():
     save(figure, "result_depth.png")
 
 
+def detector():
+    rates = json.loads((ROOT / "pothole_detector_retraining/count_road.json").read_text())
+    old, new = (rates[f"{name}, IoU 0.1, main strip"] for name in ("old", "new"))
+    figure, panels = plt.subplots(1, 2, figsize=(8, 3), layout="constrained")
+    figure.get_layout_engine().set(rect=(0, 0, 1, 0.76), wspace=0.08)
+    figure.text(0.012, 0.967, "The second detector finds more potholes, but raises more false alarms", fontsize=13, fontweight="bold", va="top")
+    figure.text(0.012, 0.867, "Counted on 24 Brazilian highway recordings with 195 potholes. Thin lines are 95% ranges", fontsize=10, color=SOFT, va="top")
+    for axes, key, scale, title, unit in ((panels[0], "potholes_found", 100, "Real potholes found", "%"),
+                                          (panels[1], "false_per_km_at_5 m", 1, "False alarms per km, at 5 m per photo", "")):
+        for place, entry, colour in ((1, old, GREY), (0, new, BLUE)):
+            value, (low, high) = scale * entry[key]["value"], (scale * end for end in entry[key]["ci95"])
+            axes.barh(place, value, height=0.42, color=colour)
+            axes.plot([low, high], [place - 0.32] * 2, color=SOFT, linewidth=1.5)
+            axes.text(value + 0.015 * axes.get_xlim()[1], place, f" {whole(value)}{unit}" if unit else f" {value:.1f}", va="center")
+        axes.set_title(title, loc="left", fontsize=11)
+        axes.set_yticks([1, 0], ["Retrained", "Second"] if axes is panels[0] else ["", ""])
+        axes.set(xlim=(0, 105 if unit else 34), ylim=(-0.5, 1.4))
+        axes.tick_params(axis="y", length=0)
+    save(figure, "result_detector.png")
+
+
 def village():
-    cases = json.loads((ROOT / "village_access/results/ranking_test.json").read_text())["results"].values()
-    rows = [("Size error only", "size error", GREY), ("Size and camera height error", "size and height error", GREY),
-            ("All camera errors", "camera (primary)", ORANGE), ("Damage only, no map", "damage only", GREY),
-            ("People only, no camera", "people only", GREY), ("Another road map, no camera errors", "wrong map only", GREY)][::-1]
-    figure, axes = titled((8, 4.2), "The camera is not yet good enough to choose which road to repair first",
-                          "Share of the top 5 roads that stays the same. Simulated potholes on real roads, range over six cases")
-    for place, (_, key, colour) in enumerate(rows):
+    first = json.loads((ROOT / "village_access/results/ranking_test.json").read_text())["results"].values()
+    rerun = json.loads((ROOT / "village_access/results/measured_rates_test.json").read_text())["results"].values()
+    rows = [("Pothole size errors only", first, "size error", GREY),
+            ("All errors, false alarms assumed", first, "camera (primary)", GREY),
+            ("All errors measured, retrained detector", rerun, "old", ORANGE),
+            ("All errors measured, second detector", rerun, "new", ORANGE),
+            ("No camera, people cut off only", rerun, "people only", GREY),
+            ("Another road map, no camera errors", first, "wrong map only", GREY)][::-1]
+    figure, axes = titled((8, 4.2), "The camera is not good enough to choose which road to repair first",
+                          "Share of the top 5 roads that stays the same. Simulated potholes on real roads, range over all cases")
+    for place, (_, cases, key, colour) in enumerate(rows):
         shares = [100 * case["same_top5"][key][0] for case in cases]
         axes.barh(place, max(shares) - min(shares), left=min(shares), height=0.42, color=colour)
-        axes.text(102, place, f"{min(shares):.0f} to {max(shares):.0f}%", va="center")
+        axes.text(102, place, f"{whole(min(shares))} to {whole(max(shares))}%", va="center")
     axes.axvline(80, color=SOFT, linewidth=1.5, linestyle=(0, (6, 4)), zorder=0)
     axes.text(79, 5.55, "needed, 80%", color=SOFT, fontsize=9.5, ha="right")
-    axes.set_yticks(range(len(rows)), [name for name, _, _ in rows])
+    axes.set_yticks(range(len(rows)), [row[0] for row in rows])
     axes.set(xlim=(0, 118), ylim=(-0.5, 5.9), xlabel="Same top 5 roads as a perfect measurement (%)")
     axes.set_xticks(range(0, 101, 20))
     axes.tick_params(axis="y", length=0)
@@ -96,5 +126,6 @@ def village():
 
 if __name__ == "__main__":
     vibration()
+    detector()
     depth()
     village()

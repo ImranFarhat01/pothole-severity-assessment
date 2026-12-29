@@ -66,3 +66,19 @@ def test_perfect_video_depth_gives_the_laser_damage():
     holes = np.column_stack([np.arange(1, 6), np.arange(1, 6), np.arange(2, 7), np.arange(2, 7)]).astype(float)
     d = dt.simulate(roads, holes, np.zeros(5, int), 5, 2.0, False, np.random.default_rng(0))
     assert np.allclose(d["laser"], d["depth error only"])
+
+
+def test_measured_false_alarms_do_not_depend_on_potholes():
+    import measured_rates_test as mr
+    roads = pd.DataFrame({"km": np.full(4000, 5.0)})
+    exact = {"found": {"value": 0.5, "ci95": [0.5, 0.5]}, **{s: {"value": 2.0, "ci95": [1.9, 2.1]} for s in mr.SPACINGS}}
+    rates = {d: exact for d in mr.DETECTORS}
+    few, many = (mr.simulate(roads, np.ones((3, 2)), m, 2.0, rates, "5 m", np.random.default_rng(1)) for m in (1, 10))
+    for d, mean in ((few, 1), (many, 10)):
+        seen = 4000 * 5 * (mean * 0.5 + 2.0) * (1 + rt.HEIGHT_ERROR ** 2)
+        assert np.isclose(d["new"].sum(), seen, rtol=0.05)
+
+
+def test_wide_range_gives_uneven_roads():
+    import measured_rates_test as mr
+    assert mr.shape_of({"value": 2.0, "ci95": [0.5, 3.5]}) < 1 < mr.shape_of({"value": 2.0, "ci95": [1.9, 2.1]})

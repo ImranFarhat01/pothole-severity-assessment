@@ -1,0 +1,657 @@
+{
+  "note": "Potholes are simulated. Rates come from Brazilian highways.",
+  "rates": {
+    "new": {
+      "found": {
+        "value": 0.821,
+        "ci95": [
+          0.618,
+          0.91
+        ]
+      },
+      "5 m": {
+        "value": 14.585,
+        "ci95": [
+          3.238,
+          30.539
+        ]
+      },
+      "3.3 m": {
+        "value": 22.098,
+        "ci95": [
+          4.906,
+          46.271
+        ]
+      }
+    },
+    "old": {
+      "found": {
+        "value": 0.415,
+        "ci95": [
+          0.116,
+          0.559
+        ]
+      },
+      "5 m": {
+        "value": 4.919,
+        "ci95": [
+          1.707,
+          11.033
+        ]
+      },
+      "3.3 m": {
+        "value": 7.452,
+        "ci95": [
+          2.587,
+          16.717
+        ]
+      }
+    }
+  },
+  "evenness": {
+    "new": {
+      "5 m": 0.18,
+      "3.3 m": 0.18
+    },
+    "old": {
+      "5 m": 0.18,
+      "3.3 m": 0.18
+    }
+  },
+  "good_enough_to_choose": {
+    "5 m per photo, 1 per km, uneven": false,
+    "5 m per photo, 1 per km, more even": false,
+    "5 m per photo, 5 per km, uneven": false,
+    "5 m per photo, 5 per km, more even": false,
+    "5 m per photo, 20 per km, uneven": false,
+    "5 m per photo, 20 per km, more even": false,
+    "3.3 m per photo, 1 per km, uneven": false,
+    "3.3 m per photo, 1 per km, more even": false,
+    "3.3 m per photo, 5 per km, uneven": false,
+    "3.3 m per photo, 5 per km, more even": false,
+    "3.3 m per photo, 20 per km, uneven": false,
+    "3.3 m per photo, 20 per km, more even": false
+  },
+  "camera_adds_something": {
+    "5 m per photo, 1 per km, uneven": false,
+    "5 m per photo, 1 per km, more even": false,
+    "5 m per photo, 5 per km, uneven": false,
+    "5 m per photo, 5 per km, more even": false,
+    "5 m per photo, 20 per km, uneven": true,
+    "5 m per photo, 20 per km, more even": true,
+    "3.3 m per photo, 1 per km, uneven": false,
+    "3.3 m per photo, 1 per km, more even": false,
+    "3.3 m per photo, 5 per km, uneven": false,
+    "3.3 m per photo, 5 per km, more even": false,
+    "3.3 m per photo, 20 per km, uneven": true,
+    "3.3 m per photo, 20 per km, more even": false
+  },
+  "new_detector_is_better": {
+    "5 m per photo, 1 per km, uneven": false,
+    "5 m per photo, 1 per km, more even": false,
+    "5 m per photo, 5 per km, uneven": false,
+    "5 m per photo, 5 per km, more even": false,
+    "5 m per photo, 20 per km, uneven": false,
+    "5 m per photo, 20 per km, more even": false,
+    "3.3 m per photo, 1 per km, uneven": false,
+    "3.3 m per photo, 1 per km, more even": false,
+    "3.3 m per photo, 5 per km, uneven": false,
+    "3.3 m per photo, 5 per km, more even": false,
+    "3.3 m per photo, 20 per km, uneven": false,
+    "3.3 m per photo, 20 per km, more even": false
+  },
+  "results": {
+    "5 m per photo, 1 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.298,
+          0.249,
+          0.431
+        ],
+        "old": [
+          0.32,
+          0.248,
+          0.493
+        ],
+        "people only": [
+          0.386,
+          0.36,
+          0.413
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.532,
+          0.329,
+          0.607
+        ],
+        "old": [
+          0.496,
+          0.279,
+          0.619
+        ],
+        "people only": [
+          0.425,
+          0.385,
+          0.458
+        ]
+      },
+      "new_minus_people_only": [
+        0.107,
+        -0.109,
+        0.191
+      ],
+      "new_minus_old": [
+        0.036,
+        -0.181,
+        0.252
+      ]
+    },
+    "5 m per photo, 1 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.328,
+          0.281,
+          0.437
+        ],
+        "old": [
+          0.358,
+          0.282,
+          0.682
+        ],
+        "people only": [
+          0.499,
+          0.472,
+          0.526
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.482,
+          0.336,
+          0.553
+        ],
+        "old": [
+          0.443,
+          0.116,
+          0.55
+        ],
+        "people only": [
+          0.286,
+          0.26,
+          0.314
+        ]
+      },
+      "new_minus_people_only": [
+        0.195,
+        0.042,
+        0.272
+      ],
+      "new_minus_old": [
+        0.039,
+        -0.15,
+        0.371
+      ]
+    },
+    "5 m per photo, 5 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.44,
+          0.34,
+          0.739
+        ],
+        "old": [
+          0.493,
+          0.356,
+          0.793
+        ],
+        "people only": [
+          0.404,
+          0.379,
+          0.435
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.331,
+          0.092,
+          0.452
+        ],
+        "old": [
+          0.278,
+          0.056,
+          0.421
+        ],
+        "people only": [
+          0.397,
+          0.362,
+          0.431
+        ]
+      },
+      "new_minus_people_only": [
+        -0.066,
+        -0.301,
+        0.053
+      ],
+      "new_minus_old": [
+        0.053,
+        -0.244,
+        0.303
+      ]
+    },
+    "5 m per photo, 5 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.458,
+          0.356,
+          0.837
+        ],
+        "old": [
+          0.507,
+          0.384,
+          0.787
+        ],
+        "people only": [
+          0.532,
+          0.506,
+          0.556
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.3,
+          0.031,
+          0.41
+        ],
+        "old": [
+          0.251,
+          0.052,
+          0.381
+        ],
+        "people only": [
+          0.242,
+          0.219,
+          0.267
+        ]
+      },
+      "new_minus_people_only": [
+        0.058,
+        -0.202,
+        0.167
+      ],
+      "new_minus_old": [
+        0.049,
+        -0.185,
+        0.258
+      ]
+    },
+    "5 m per photo, 20 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.657,
+          0.522,
+          0.897
+        ],
+        "old": [
+          0.685,
+          0.52,
+          0.849
+        ],
+        "people only": [
+          0.406,
+          0.376,
+          0.433
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.141,
+          0.01,
+          0.235
+        ],
+        "old": [
+          0.122,
+          0.028,
+          0.242
+        ],
+        "people only": [
+          0.393,
+          0.356,
+          0.431
+        ]
+      },
+      "new_minus_people_only": [
+        -0.252,
+        -0.393,
+        -0.152
+      ],
+      "new_minus_old": [
+        0.019,
+        -0.15,
+        0.163
+      ]
+    },
+    "5 m per photo, 20 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.645,
+          0.531,
+          0.882
+        ],
+        "old": [
+          0.681,
+          0.524,
+          0.86
+        ],
+        "people only": [
+          0.541,
+          0.519,
+          0.567
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.136,
+          0.012,
+          0.217
+        ],
+        "old": [
+          0.113,
+          0.018,
+          0.223
+        ],
+        "people only": [
+          0.231,
+          0.213,
+          0.252
+        ]
+      },
+      "new_minus_people_only": [
+        -0.095,
+        -0.208,
+        -0.006
+      ],
+      "new_minus_old": [
+        0.024,
+        -0.117,
+        0.152
+      ]
+    },
+    "3.3 m per photo, 1 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.282,
+          0.238,
+          0.411
+        ],
+        "old": [
+          0.303,
+          0.244,
+          0.551
+        ],
+        "people only": [
+          0.387,
+          0.358,
+          0.412
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.565,
+          0.361,
+          0.636
+        ],
+        "old": [
+          0.531,
+          0.219,
+          0.627
+        ],
+        "people only": [
+          0.422,
+          0.388,
+          0.458
+        ]
+      },
+      "new_minus_people_only": [
+        0.142,
+        -0.061,
+        0.22
+      ],
+      "new_minus_old": [
+        0.034,
+        -0.223,
+        0.316
+      ]
+    },
+    "3.3 m per photo, 1 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.321,
+          0.274,
+          0.476
+        ],
+        "old": [
+          0.328,
+          0.277,
+          0.445
+        ],
+        "people only": [
+          0.498,
+          0.467,
+          0.528
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.502,
+          0.279,
+          0.573
+        ],
+        "old": [
+          0.483,
+          0.315,
+          0.567
+        ],
+        "people only": [
+          0.288,
+          0.263,
+          0.313
+        ]
+      },
+      "new_minus_people_only": [
+        0.214,
+        -0.01,
+        0.282
+      ],
+      "new_minus_old": [
+        0.018,
+        -0.241,
+        0.178
+      ]
+    },
+    "3.3 m per photo, 5 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.389,
+          0.302,
+          0.645
+        ],
+        "old": [
+          0.444,
+          0.313,
+          0.801
+        ],
+        "people only": [
+          0.402,
+          0.376,
+          0.43
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.392,
+          0.149,
+          0.507
+        ],
+        "old": [
+          0.33,
+          0.041,
+          0.486
+        ],
+        "people only": [
+          0.399,
+          0.368,
+          0.436
+        ]
+      },
+      "new_minus_people_only": [
+        -0.006,
+        -0.257,
+        0.103
+      ],
+      "new_minus_old": [
+        0.062,
+        -0.213,
+        0.367
+      ]
+    },
+    "3.3 m per photo, 5 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.425,
+          0.331,
+          0.839
+        ],
+        "old": [
+          0.459,
+          0.344,
+          0.721
+        ],
+        "people only": [
+          0.532,
+          0.506,
+          0.558
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.341,
+          0.026,
+          0.452
+        ],
+        "old": [
+          0.302,
+          0.089,
+          0.441
+        ],
+        "people only": [
+          0.241,
+          0.218,
+          0.265
+        ]
+      },
+      "new_minus_people_only": [
+        0.099,
+        -0.203,
+        0.213
+      ],
+      "new_minus_old": [
+        0.038,
+        -0.257,
+        0.249
+      ]
+    },
+    "3.3 m per photo, 20 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.576,
+          0.442,
+          0.816
+        ],
+        "old": [
+          0.641,
+          0.449,
+          0.88
+        ],
+        "people only": [
+          0.406,
+          0.376,
+          0.435
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.198,
+          0.049,
+          0.315
+        ],
+        "old": [
+          0.153,
+          0.014,
+          0.308
+        ],
+        "people only": [
+          0.392,
+          0.359,
+          0.423
+        ]
+      },
+      "new_minus_people_only": [
+        -0.194,
+        -0.338,
+        -0.075
+      ],
+      "new_minus_old": [
+        0.045,
+        -0.168,
+        0.206
+      ]
+    },
+    "3.3 m per photo, 20 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.586,
+          0.449,
+          0.807
+        ],
+        "old": [
+          0.642,
+          0.491,
+          0.844
+        ],
+        "people only": [
+          0.541,
+          0.515,
+          0.569
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.179,
+          0.04,
+          0.29
+        ],
+        "old": [
+          0.14,
+          0.022,
+          0.249
+        ],
+        "people only": [
+          0.232,
+          0.209,
+          0.257
+        ]
+      },
+      "new_minus_people_only": [
+        -0.052,
+        -0.193,
+        0.063
+      ],
+      "new_minus_old": [
+        0.04,
+        -0.127,
+        0.191
+      ]
+    }
+  }
+}

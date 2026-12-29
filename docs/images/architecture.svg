@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 744" role="img" aria-labelledby="title desc">
+  <title id="title">How the parts of CAVIS connect</title>
+  <desc id="desc">In the app, a road photo or video goes to a detector, then to an outline, a size estimate and a depth from video, then to a 3D view and results. Separate studies test the formulas against laser scans, retrain the detector, find potholes from shaking, and feed the errors into a ranking of village roads.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333333"/></marker></defs>
+  <style>
+    text { font-family: "Segoe UI", Helvetica, Arial, sans-serif; fill: #1a1a1a; text-anchor: middle }
+    .t { font-size: 17px; font-weight: 600 }
+    .s { font-size: 14px; fill: #444444 }
+    .n { font-size: 14px; fill: #333333 }
+    .h { font-size: 15px; font-weight: 700; letter-spacing: 1px; text-anchor: start }
+    .c { font-size: 13px; fill: #1f5fbf; text-anchor: start }
+    .l, .d { fill: none; stroke: #333333; stroke-width: 1.8 }
+    .d { stroke-dasharray: 6 5 }
+  </style>
+  <rect width="1200" height="744" rx="16" fill="#ffffff"/>
+  <rect x="275" y="24" width="665" height="392" rx="14" fill="#e9f1ff" stroke="#1f5fbf" stroke-width="1.6"/>
+  <text x="291" y="50" class="h">THE APP</text>
+  <rect x="30" y="200" width="200" height="66" rx="8" fill="#fff3b0" stroke="#8a6d00" stroke-width="1.6"/>
+  <text x="130.0" y="238" class="t">Road photo or video</text>
+  <rect x="30" y="318" width="200" height="66" rx="8" fill="#fff3b0" stroke="#8a6d00" stroke-width="1.6"/>
+  <text x="130.0" y="346" class="t">Camera height,</text>
+  <text x="130.0" y="367" class="t">tilt and lens</text>
+  <rect x="298" y="200" width="165" height="66" rx="8" fill="#ffffff" stroke="#1f5fbf" stroke-width="1.6"/>
+  <text x="380.5" y="230" class="t">Detector</text>
+  <text x="380.5" y="250" class="s">YOLOv8s</text>
+  <rect x="520" y="72" width="195" height="66" rx="8" fill="#ffffff" stroke="#1f5fbf" stroke-width="1.6"/>
+  <text x="617.5" y="102" class="t">Outline</text>
+  <text x="617.5" y="122" class="s">dark area in the box</text>
+  <rect x="502" y="168" width="231" height="228" rx="14" fill="#f6faff" stroke="#1f5fbf" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="518" y="188" class="c">uses your camera settings</text>
+  <rect x="520" y="200" width="195" height="72" rx="8" fill="#ffffff" stroke="#1f5fbf" stroke-width="1.6"/>
+  <text x="617.5" y="231" class="t">Width, length</text>
+  <text x="617.5" y="252" class="t">and distance</text>
+  <rect x="520" y="304" width="195" height="76" rx="8" fill="#ffffff" stroke="#1f5fbf" stroke-width="1.6"/>
+  <text x="617.5" y="330" class="t">Depth</text>
+  <text x="617.5" y="350" class="s">from a video only,</text>
+  <text x="617.5" y="368" class="s">or &quot;not sure&quot;</text>
+  <rect x="780" y="200" width="140" height="66" rx="8" fill="#ffffff" stroke="#1f5fbf" stroke-width="1.6"/>
+  <text x="850.0" y="230" class="t">3D view</text>
+  <text x="850.0" y="250" class="s">and volume</text>
+  <rect x="985" y="190" width="185" height="86" rx="8" fill="#ffffff" stroke="#444444" stroke-width="1.6"/>
+  <text x="1077.5" y="220" class="t">Results</text>
+  <text x="1077.5" y="240" class="s">pictures, 3D file,</text>
+  <text x="1077.5" y="258" class="s">JSON report</text>
+  <path d="M230 233H292" class="l" marker-end="url(#a)"/>
+  <path d="M230 351H496" class="l" marker-end="url(#a)"/>
+  <path d="M463 233H496" class="l" marker-end="url(#a)"/>
+  <path d="M480 233V105H514" class="l" marker-end="url(#a)"/>
+  <path d="M733 233H774" class="l" marker-end="url(#a)"/>
+  <path d="M715 105H850V194" class="l" marker-end="url(#a)"/>
+  <path d="M920 233H979" class="l" marker-end="url(#a)"/>
+  <rect x="30" y="470" width="1140" height="250" rx="14" fill="#e8f8ee" stroke="#1c7a43" stroke-width="1.6"/>
+  <text x="46" y="496" class="h">STUDIES, RUN BY SCRIPTS</text>
+  <rect x="55" y="520" width="215" height="100" rx="8" fill="#ffffff" stroke="#1c7a43" stroke-width="1.6"/>
+  <text x="162.5" y="558" class="t">Potholes from shaking</text>
+  <text x="162.5" y="578" class="s">phone recordings of</text>
+  <text x="162.5" y="596" class="s">5 drives on one route</text>
+  <rect x="310" y="520" width="215" height="100" rx="8" fill="#ffffff" stroke="#1c7a43" stroke-width="1.6"/>
+  <text x="417.5" y="558" class="t">Checks against laser</text>
+  <text x="417.5" y="578" class="s">size and depth of</text>
+  <text x="417.5" y="596" class="s">real potholes</text>
+  <rect x="565" y="520" width="215" height="100" rx="8" fill="#ffffff" stroke="#1c7a43" stroke-width="1.6"/>
+  <text x="672.5" y="558" class="t">Two retrained detectors</text>
+  <text x="672.5" y="578" class="s">tested on new places,</text>
+  <text x="672.5" y="596" class="s">not in the app yet</text>
+  <rect x="925" y="520" width="225" height="170" rx="8" fill="#c9f0d8" stroke="#1c7a43" stroke-width="2.4"/>
+  <text x="1037.5" y="582" class="t">Which village road</text>
+  <text x="1037.5" y="603" class="t">to repair first?</text>
+  <text x="1037.5" y="623" class="s">road maps, village people,</text>
+  <text x="1037.5" y="641" class="s">simulated potholes</text>
+  <path d="M780 562H919" class="l" marker-end="url(#a)"/>
+  <text x="849" y="535" class="n" style="text-anchor:middle">misses and</text>
+  <text x="849" y="552" class="n" style="text-anchor:middle">false alarms</text>
+  <path d="M417 620V664H919" class="l" marker-end="url(#a)"/>
+  <text x="668" y="656" class="n" style="text-anchor:middle">size and depth errors</text>
+  <path d="M617 396V442H417V514" class="d" marker-end="url(#a)"/>
+  <text x="517" y="435" class="n" style="text-anchor:middle">formulas tested by</text>
+</svg>
