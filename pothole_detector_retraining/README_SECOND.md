@@ -88,3 +88,31 @@ Added on 27 December 2026, **after** the failure above was seen and before any t
 | [BharatPotHole](https://www.kaggle.com/datasets/surbhisaswatimohanty/bharatpothole), no damage | 156 | CC BY-SA 4.0 |
 
 Two sources allow non-commercial use only, so treat a detector trained on them the same way. Claude alone judged every added box by eye. Unclear boxes are painted grey, so they are taught neither as pothole nor as good road. Only clear potholes were kept, which favours big and near ones. None of the 762 matched one of the 2,074 RoadAb-India photos, or an RDD2022 validation or test photo, in the check for the same place. That check can miss a place seen from another direction.
+
+## Result of `halves-india`: it passed
+
+Compared on 28 and 29 December 2026. These are validation scores, not test results.
+
+| AP50 on validation photos | Old detector, average of 3 runs | `halves-india`, average of 3 runs (each run) |
+|---|---|---|
+| RDD2022 India | 0.427 | 0.410 (0.393, 0.398, 0.438) |
+| Brazil | 0.026 | 0.443 (0.459, 0.434, 0.437) |
+
+The average rose by 0.200 (0.03 needed). RDD2022 India fell by 0.017 (0.03 allowed). It is not better on those Indian photos. The gain is on Brazilian photos, where it was trained on photos from the same dataset and the old detector was not.
+
+## The final test, rules fixed on 29 December 2026 before any detector saw a test photo
+
+`final_second.py` runs once, on the three old and the three new models together. The weights must match the ones in `second_compare.json`, and each model keeps the threshold and overlap chosen there on validation photos.
+
+- **Main test:** RoadAb-India 2026 (CC BY 4.0, https://zenodo.org/records/21701636), all 1,625 photos with a longer side of at least 800 pixels. 360 of them show 512 potholes.
+- **The new detector is better only if** its average AP50 over three runs is higher than the old average, and the whole 95% range of that difference is above zero. The old detector looks at whole photos, its better way on validation. Its score on halves is reported beside it.
+- **The 95% range** resamples places, not photos. Photos that match in the same-place check count as one place (`splits/roadab_places.csv`). Brazil resamples its 24 test recordings.
+- **Unclear damage:** a box that hits no pothole and lies at least half inside a labelled surface depression or patch failure counts neither way. The strict score, where it is a false alarm, is reported too, and so is the score on all 2,074 photos.
+- **Second test:** the Brazilian test part, all 6,907 photos as published, 292 with potholes. It decides nothing. The new detector learned from the same dataset, so this shows how it does on that kind of road, not that it carries over.
+- **Also reported:** precision, recall, F1, pothole photos caught, false alarms on photos without potholes, recall by size, and everything again with a loose match (IoU 0.1).
+- **If the new detector wins,** the first run, `halves-india`, is the one the app would use, not the best of the three.
+- The result is reported whatever it is, and nothing is changed or tried again afterwards.
+
+**Known limits:** the old detector learned from Indian Roads photos, and those were not compared with RoadAb-India, because they are only on the laptop. A shared place would help the old detector, not the new one. None of the added Indian photos matched RoadAb-India. One RDD2022 training photo did, but by eye it shows a different place, so it is a false match. Many RoadAb-India photos were taken on foot with a phone, some at night, so they differ from dashcam photos.
+
+The test runs in the cloud through OpenVINO at full precision. On 40 validation photos it gave the same boxes as the normal code, and `halves-india` got the same Brazil validation AP50 as on the laptop (0.459).
