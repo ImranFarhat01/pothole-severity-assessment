@@ -1,0 +1,106 @@
+{
+  "as the test was run": {
+    "potholes": 20,
+    "spots_without_a_real_dip": 48,
+    "v1": {
+      "answered": 16,
+      "potholes_wrong": 4,
+      "spots_answered": 34,
+      "spots_called_1.5_cm_or_more": 14,
+      "share_wrong": 0.36
+    },
+    "v3": {
+      "answered": 12,
+      "potholes_wrong": 2,
+      "spots_answered": 18,
+      "spots_called_1.5_cm_or_more": 1,
+      "share_wrong": 0.1
+    },
+    "refusals": {
+      "kept": 30,
+      "kept_wrong": 3,
+      "refused": 20,
+      "refused_wrong": 15,
+      "p": 0.0
+    },
+    "same_rule_gives": "CONFIRMED"
+  },
+  "spots joined within 6.5 m": {
+    "potholes": 20,
+    "spots_without_a_real_dip": 19,
+    "v1": {
+      "answered": 16,
+      "potholes_wrong": 4,
+      "spots_answered": 11,
+      "spots_called_1.5_cm_or_more": 4,
+      "share_wrong": 0.296
+    },
+    "v3": {
+      "answered": 12,
+      "potholes_wrong": 2,
+      "spots_answered": 6,
+      "spots_called_1.5_cm_or_more": 0,
+      "share_wrong": 0.111
+    },
+    "refusals": {
+      "kept": 18,
+      "kept_wrong": 2,
+      "refused": 9,
+      "refused_wrong": 6,
+      "p": 0.0063
+    },
+    "same_rule_gives": "CONFIRMED"
+  },
+  "spots joined within 20 m": {
+    "potholes": 20,
+    "spots_without_a_real_dip": 11,
+    "v1": {
+      "answered": 16,
+      "potholes_wrong": 4,
+      "spots_answered": 5,
+      "spots_called_1.5_cm_or_more": 2,
+      "share_wrong": 0.286
+    },
+    "v3": {
+      "answered": 12,
+      "potholes_wrong": 2,
+      "spots_answered": 3,
+      "spots_called_1.5_cm_or_more": 0,
+      "share_wrong": 0.133
+    },
+    "refusals": {
+      "kept": 15,
+      "kept_wrong": 2,
+      "refused": 6,
+      "refused_wrong": 4,
+      "p": 0.0304
+    },
+    "same_rule_gives": "CONFIRMED"
+  },
+  "real potholes only": {
+    "potholes": 20,
+    "spots_without_a_real_dip": 0,
+    "v1": {
+      "answered": 16,
+      "potholes_wrong": 4,
+      "spots_answered": 0,
+      "spots_called_1.5_cm_or_more": 0,
+      "share_wrong": 0.25
+    },
+    "v3": {
+      "answered": 12,
+      "potholes_wrong": 2,
+      "spots_answered": 0,
+      "spots_called_1.5_cm_or_more": 0,
+      "share_wrong": 0.167
+    },
+    "refusals": {
+      "kept": 12,
+      "kept_wrong": 2,
+      "refused": 4,
+      "refused_wrong": 2,
+      "p": 0.2481
+    },
+    "same_rule_gives": "NOT CONFIRMED"
+  }
+}

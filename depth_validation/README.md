@@ -199,3 +199,78 @@ What the first trial on those two roads (26 December 2026) changed: the bonnet i
 **Limits.** The camera height is 1.82 m for every road, the middle value of CARD's laser scans, standing in for a tape measure. An error in it changes the depth by the same percentage. The pothole boxes are CARD's own, not our detector's. CARD's camera is large, sharp and exposes the whole photo at once. Phone video is compressed and records line by line, so a good result here would not prove that phone video works.
 
 **Credit.** The idea of testing heights on the road plane follows [dashcam-pothole3d](https://github.com/ArunarkSingh/dashcam-pothole3d), which reports a median error of 0.42 cm on 40 CARD potholes. This is a separate implementation, and depth from video is not a new idea of this project. Step 4 uses semi-global matching (Hirschmüller, 2008).
+
+## Version 2: "not sure" instead of a wrong depth
+
+Version 2 is kept here as a record. It was replaced by version 3 below; its code is in commit 3b52eaa.
+
+Version 1 was sometimes far off without any sign of it. Version 2 gives the same depth or no answer. It refuses when
+
+- the depth changes by more than 1.8 cm when the photos are compared in smaller or larger patches, or
+- the deep part of the hole covers less than 250 square centimetres.
+
+Wrong matches are mostly narrow spikes that fail one of these. Real holes of about 16 cm or less across are refused as well.
+
+**How it was chosen.** About a dozen warning signs were compared on all seven old roads, such as leaving out one photo, how well the photos match and how steep the hole is. When the limits were picked on six roads and tried on the seventh, for each road in turn, the kept answers were off by more than 1.2 cm for 3 of 50 potholes (version 1: 9 of 65), and 3 of 14 answered boxes without a real dip were called a pothole (version 1: 8 of 22). The two signs themselves were picked with all seven roads in view, so these numbers are too good to quote as accuracy. The price is that many correct answers are refused too.
+
+**Test on RSRD.** The rule was fixed before any of its photos were measured. RSRD's camera looks 19 degrees down, so its photos are first turned to a level view, which is exact and needs no depth. That step was set up on RSRD photos away from the scored dips. A first run was invalid: the boxes lay beside the dips, because the two photo sizes in RSRD are cut out differently. The position was corrected to the calibration of the dataset and the set was run again, without any change to the method, its limits or the rule. The invalid run is kept in `results/version2_rsrd_views_invalid.csv`.
+
+### Result on RSRD (run once with correct boxes, 26 December 2026)
+
+31 dips, 2.1 to 5.8 cm deep and mostly 15 to 35 cm across. No boxes without a real dip are in this set.
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Answered | 15 of 31 | 4 of 31 |
+| Off by more than 1.2 cm | 2 of 15 | 1 of 4 |
+| Median error | 0.57 cm | 0.82 cm |
+| Plain guess on the same dips | 0.63 cm | 0.17 cm |
+
+- **Version 2 did not hold up here.** It refused 11 of version 1's 15 answers, and 10 of those 11 were fine. Its limit on the size of the deep part, chosen on the larger German potholes, rejects small holes whether the depth is right or not.
+- **Version 1 worked with another car, camera and country**, with a typical error close to that on the held-out German roads. It read too shallow (by 0.57 cm in the middle case), and it is not shown to beat the plain guess (95% range of the difference -0.49 to +0.42), because these dips are all of similar depth.
+- The planned second half of the test, on 16 new CARD roads, was not run. Version 2 was dropped and those roads were kept for version 3.
+
+## Version 3: a limit that is fair to small holes
+
+Version 3 (`measure_or_refuse` in `video_depth.py`) also gives version 1's depth or no answer. It refuses when
+
+- the depth changes by more than 1.8 cm when the photos are compared in smaller or larger patches, or
+- the deep part fills less than 5% of the pothole box (version 2 asked for a fixed 250 square centimetres).
+
+It was chosen on the seven old CARD roads and RSRD together, so RSRD is no longer a test for it. On those roads it keeps all 15 RSRD answers. Over both sets, 82 of version 1's 102 answers are kept, and 8 of those are wrong (version 1: 19). "Wrong" means more than 1.2 cm off, or a box without a real dip read as 1.5 cm or more. These numbers are too good to quote as accuracy, because the limits were fitted to these roads.
+
+**Final test, run once on 2026-12-26 (commit ca9355d): CONFIRMED.** `refusal_test.py` holds the 16 unused CARD roads, the limits and the pass rule in its first lines, fixed before any of those photos were measured. The survey had counted about 33 labelled places on these roads. The laser found a real dip of 1.5 cm or more at 20 of them, on 9 roads, and only those count as potholes.
+
+| | Version 1 | Version 3 |
+|---|---|---|
+| Potholes answered, of 20 | 16 | 12 |
+| Off by more than 1.2 cm | 4 | 2 |
+| Median error | 0.39 cm | 0.41 cm |
+| Plain guess on the same potholes | 1.53 cm | 1.58 cm |
+| Largest error | 5.6 cm | 1.7 cm |
+| Boxes without a real dip called 1.5 cm or more | 14 of 34 answered | 1 of 18 answered |
+
+**The same spot was counted several times.** A box without a real dip counts once per photo in this test, a weakness in the rule that was noticed only after the run. `refusal_spots.py` joins such boxes when they could be the same spot, and applies the same rule again. It was written after the result was known, so it is a check and not a second test.
+
+| | Version 1 wrong | Version 3 wrong | Refused answers wrong | Kept answers wrong | p |
+|---|---|---|---|---|---|
+| As the test was run | 18 of 50 | 3 of 30 | 15 of 20 | 3 of 30 | below 0.001 |
+| Spots joined within 6.5 m (the most that is possible for one spot in one pass) | 8 of 27 | 2 of 18 | 6 of 9 | 2 of 18 | 0.006 |
+| Spots joined within 20 m | 6 of 21 | 2 of 15 | 4 of 6 | 2 of 15 | 0.03 |
+| Real potholes only | 4 of 16 | 2 of 12 | 2 of 4 | 2 of 12 | 0.25 |
+
+What this does and does not show:
+
+- **"Not sure" does point at wrong answers**, also when no spot is counted twice. Most of that comes from false holes: after joining, 4 of version 1's 11 answered spots without a real dip were called a pothole, and 0 of version 3's 6. Six spots are too few to say that it never happens, so version 3 is still no pothole detector.
+- **A gain on real potholes alone is not shown.** Two of the four refused potholes were wrong and two were fine, which could be chance. The typical error is not smaller either; version 3 only answers less often.
+- **It is not certain that either version beats the plain guess here.** The 95% ranges of the difference are -1.37 to +0.21 cm (version 1) and -1.57 to +0.13 cm (version 3).
+- Every refusal that caught a wrong answer was in batch 1, on the same car as the older roads. Batch 3 had only one refusal, and that answer was fine.
+- Same limits as before: CARD's own boxes, a camera height taken from the laser, and no phone video.
+
+The older held-out result has the same repeated counting for its boxes without a real dip. Joined within 6.5 m, 8 of 20 becomes 4 of 10, the same share.
+
+```powershell
+.\card_venv\Scripts\python.exe depth_validation\refusal_test.py card       # about 1.1 GB
+.\card_venv\Scripts\python.exe depth_validation\refusal_test.py result
+.\card_venv\Scripts\python.exe depth_validation\refusal_spots.py
+```

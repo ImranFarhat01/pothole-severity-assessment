@@ -175,6 +175,7 @@ def fake_downloader(tmp_path):
     downloader.api = SimpleNamespace(list_repo_tree=lambda repo, path_in_repo, repo_type: [
         SimpleNamespace(path=p, size=s) for p, s in files.items() if str(Path(p).parent.as_posix()) == path_in_repo])
     downloader.fetch_one, downloader.data_dir, downloader.workers = fetch, tmp_path, 2
+    downloader.repo, downloader.region = download_card.REPO_ID, download_card.REGION
     return downloader, fetched
 
 

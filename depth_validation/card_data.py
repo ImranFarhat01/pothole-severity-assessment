@@ -134,9 +134,9 @@ class Frame:
 class Road:
     """One downloaded CARD road."""
 
-    def __init__(self, name, data_dir=DATA_DIR):
+    def __init__(self, name, data_dir=DATA_DIR, region=REGION):
         self.name = name
-        self.root = Path(data_dir) / REGION / name
+        self.root = Path(data_dir) / region / name
         exports = sorted((self.root / "export").glob("*trajectory*.json"))
         if not exports:
             raise FileNotFoundError(f"No camera settings for {name} in {self.root / 'export'}")
