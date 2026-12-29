@@ -71,6 +71,7 @@ Our measured errors were put into a ranking of real roads in Madhya Pradesh, wit
 | Pothole detection from vibration | 1,561 real windows, 5 trips, leave one trip out | ROC-AUC 0.888, precision 0.46, recall 0.62, F1 0.52 |
 | Finding each pothole in a photo, retrained YOLOv8s | 1,541 test photos (RDD2022 India), places kept apart from training, average of 3 trainings | AP50 0.357, precision 0.46, recall 0.38, F1 0.42 |
 | Telling whether a photo has a pothole, same detector | Same photos | 77% of pothole photos caught, 6% false alarms on the others |
+| Second detector against the first on new Indian photos, decided before looking | 1,625 test photos (RoadAb-India, many taken on foot), 512 potholes, average of 3 trainings each | AP50 0.109 against 0.050 (gain 0.059, 95% range 0.035 to 0.087). Recall 0.26, precision 0.17, so better but still weak: [details](pothole_detector_retraining/README_SECOND.md) |
 | Finding potholes in another dataset, trained on RDD2022 only | 1,898 photos (Indian Roads) | Almost complete failure: AP50 0.019, 4% of pothole photos caught |
 | Distance formula, with the camera measured | 2,793 car photos with laser scans (RSRD, China) | Typical error 4.7%, or 1.4% with a tilt correction |
 | Distance formula, with the camera measured | 261 boxes in 204 car photos with laser scans (CARD, 7 German roads) | Typical error 1.8% |
@@ -105,7 +106,7 @@ Our measured errors were put into a ranking of real roads in Madhya Pradesh, wit
 
 ## Features
 
-- **YOLOv8 Detection**: The app uses the project's first detector. A retrained one has been tested once on photos from places it never saw, and is not in the app yet (`pothole_detector_retraining/`).
+- **YOLOv8 Detection**: The app uses the project's first detector. A retrained one has been tested once on photos from places it never saw, and is not in the app yet (`pothole_detector_retraining/`). A second one did better on new photos and is not in the app yet either.
 - **Adaptive Multi-Spectral Segmentation**: CIE-LAB / HSV morphological extraction with L2 Euclidean distance transform to outline the dark area inside each box.
 - **Camera Geometry**: Distance, width and length of each box from the camera height, tilt and lens you set, and a flat road (`road_geometry.py`). Line the drawn horizon up with the one in the photo: in seven sample photos it sat anywhere from 18% to 63% of the way down, so one fixed setting cannot fit them all. Length usually reads too long, because a little spare space in the box covers a lot of road.
 - **Road Videos**: Upload up to 30 seconds (50 MB). Boxes are followed from frame to frame by the movement of the road, so each pothole is counted once, and its clearest frame is used for the size and the 3D view (`video_potholes.py`). Tested on made-up drives with known holes and on a real photo turned into a moving video, not yet on a labelled real drive.
