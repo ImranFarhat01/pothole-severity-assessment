@@ -116,3 +116,45 @@ The average rose by 0.200 (0.03 needed). RDD2022 India fell by 0.017 (0.03 allow
 **Known limits:** the old detector learned from Indian Roads photos, and those were not compared with RoadAb-India, because they are only on the laptop. A shared place would help the old detector, not the new one. None of the added Indian photos matched RoadAb-India. One RDD2022 training photo did, but by eye it shows a different place, so it is a false match. Many RoadAb-India photos were taken on foot with a phone, some at night, so they differ from dashcam photos.
 
 The test runs in the cloud through OpenVINO at full precision. On 40 validation photos it gave the same boxes as the normal code, and `halves-india` got the same Brazil validation AP50 as on the laptop (0.459).
+
+## Result of the final test: the new detector is better, but still weak on new Indian photos
+
+Run once on 29 December 2026, averages of three runs with the lowest and highest run in brackets, IoU 0.5.
+
+| RoadAb-India, 1,625 photos, 512 potholes (decides) | Old, whole photos | New |
+|---|---|---|
+| AP50 | 0.050 (0.042 to 0.056) | **0.109** (0.105 to 0.112) |
+| Precision | 0.115 (0.110 to 0.121) | 0.173 (0.160 to 0.189) |
+| Recall | 0.146 (0.123 to 0.176) | 0.258 (0.248 to 0.273) |
+| F1 | 0.128 (0.122 to 0.139) | 0.206 (0.202 to 0.214) |
+| Pothole photos caught | 0.399 (0.317 to 0.503) | 0.547 (0.497 to 0.597) |
+| Photos without potholes that got a false alarm | 0.301 (0.241 to 0.338) | 0.275 (0.234 to 0.323) |
+
+The AP50 difference is +0.059, 95% range 0.035 to 0.087. The whole range is above zero, so **the new detector is better by the rule fixed beforehand**.
+
+| Brazil test part, 6,907 photos, 411 potholes (decides nothing) | Old, whole photos | New |
+|---|---|---|
+| AP50 | 0.116 (0.076 to 0.162) | 0.478 (0.467 to 0.495) |
+| Precision | 0.154 (0.123 to 0.205) | 0.239 (0.225 to 0.261) |
+| Recall | 0.248 (0.187 to 0.314) | 0.713 (0.679 to 0.735) |
+| F1 | 0.187 (0.148 to 0.223) | 0.357 (0.343 to 0.377) |
+| Pothole photos caught | 0.417 (0.360 to 0.521) | 0.806 (0.774 to 0.829) |
+| Photos without potholes that got a false alarm | 0.063 (0.044 to 0.087) | 0.080 (0.069 to 0.087) |
+
+The AP50 difference there is +0.362, 95% range 0.205 to 0.508.
+
+**The other views agree.** On RoadAb-India the AP50 of old and new is 0.038 and 0.090 with the strict score, 0.065 and 0.139 on all 2,074 photos, and 0.101 and 0.189 with a loose match (IoU 0.1). Against the old detector on halves (0.046) the gain is +0.063, range 0.040 to 0.090.
+
+**What this does and does not show**
+
+- On RoadAb-India about 5 of 6 boxes from the new detector are wrong and it misses 3 of 4 potholes. It is not good enough to use alone on such photos.
+- Size matters: recall there is 0.08 for potholes under 0.5% of the photo, 0.19 from 0.5% to 2%, and 0.40 above 2% (old: 0.03, 0.08, 0.27).
+- The big gain in Brazil is on the dataset it trained on, and it has slightly more false alarms there.
+- On RDD2022 India validation photos the new detector was slightly lower than the old one (0.410 against 0.427), so it is not better on every kind of road.
+- `halves` failed before this recipe was added. A report on this work has to say so.
+- The test cannot say why the new detector gained: closer look, patches, Brazilian photos and extra Indian photos all changed together.
+- Only 79 test photos are labelled as having no damage at all. The new runs raised a false alarm on 11, 11 and 10 of them, the old ones on 12, 18 and 12.
+
+In [final_second.json](final_second.json), which holds every number, ignore the "damage" line under `false_alarms_by_kind`: it also counts photos that do show potholes. No number above uses it. The first scoring run hit a time limit before it wrote or showed anything, so the same code was run again on the same saved boxes.
+
+Per the rules, no more recipes follow. `halves-india`, the first run, is the one the app would use. It learned partly from non-commercial photos (CC BY-NC-SA 4.0), so it is for non-commercial use.

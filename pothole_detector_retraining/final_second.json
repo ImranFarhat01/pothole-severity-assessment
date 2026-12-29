@@ -1,0 +1,6594 @@
+{
+ "rule": "new better on RoadAb-India large photos, 95% range of the AP50 difference above zero",
+ "RoadAb-India, main, IoU 0.5": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.0498,
+     0.042,
+     0.0555
+    ],
+    "precision": [
+     0.1154,
+     0.1098,
+     0.1212
+    ],
+    "recall": [
+     0.1465,
+     0.123,
+     0.1758
+    ],
+    "f1": [
+     0.1282,
+     0.1221,
+     0.1392
+    ],
+    "image_recall": [
+     0.3991,
+     0.3167,
+     0.5028
+    ],
+    "false_alarm_rate": [
+     0.3006,
+     0.2411,
+     0.3383
+    ],
+    "image_balanced_accuracy": [
+     0.5492,
+     0.5276,
+     0.5822
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.0457,
+     0.033,
+     0.0545
+    ],
+    "precision": [
+     0.0918,
+     0.0801,
+     0.1014
+    ],
+    "recall": [
+     0.1601,
+     0.1113,
+     0.1914
+    ],
+    "f1": [
+     0.114,
+     0.1061,
+     0.1229
+    ],
+    "image_recall": [
+     0.5379,
+     0.3944,
+     0.6722
+    ],
+    "false_alarm_rate": [
+     0.3655,
+     0.2387,
+     0.4458
+    ],
+    "image_balanced_accuracy": [
+     0.5863,
+     0.5677,
+     0.6132
+    ]
+   },
+   "new": {
+    "ap": [
+     0.1086,
+     0.105,
+     0.1121
+    ],
+    "precision": [
+     0.1727,
+     0.16,
+     0.1887
+    ],
+    "recall": [
+     0.2578,
+     0.248,
+     0.2734
+    ],
+    "f1": [
+     0.2062,
+     0.2019,
+     0.2143
+    ],
+    "image_recall": [
+     0.5472,
+     0.4972,
+     0.5972
+    ],
+    "false_alarm_rate": [
+     0.2746,
+     0.234,
+     0.3233
+    ],
+    "image_balanced_accuracy": [
+     0.6363,
+     0.6316,
+     0.6404
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.0588,
+    "ci95": [
+     0.0346,
+     0.0865
+    ]
+   },
+   "old, halves": {
+    "difference": 0.0629,
+    "ci95": [
+     0.0399,
+     0.0904
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 72,
+    "false_positives": 584,
+    "missed": 440,
+    "precision": 0.1098,
+    "recall": 0.1406,
+    "f1": 0.1233,
+    "ap": 0.0518,
+    "image_recall": 0.3778,
+    "false_alarm_rate": 0.3225,
+    "image_accuracy": 0.6111,
+    "image_balanced_accuracy": 0.5276,
+    "ci95": {
+     "precision": [
+      0.0839,
+      0.1361
+     ],
+     "recall": [
+      0.1054,
+      0.1765
+     ],
+     "f1": [
+      0.0951,
+      0.1517
+     ],
+     "ap": [
+      0.0353,
+      0.0759
+     ],
+     "image_recall": [
+      0.3249,
+      0.4273
+     ],
+     "false_alarm_rate": [
+      0.2967,
+      0.3486
+     ],
+     "image_accuracy": [
+      0.5867,
+      0.6336
+     ],
+     "image_balanced_accuracy": [
+      0.4993,
+      0.5558
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 532,
+      "rate": 0.3441
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0263
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0733
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2598
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 90,
+    "false_positives": 691,
+    "missed": 422,
+    "precision": 0.1152,
+    "recall": 0.1758,
+    "f1": 0.1392,
+    "ap": 0.0555,
+    "image_recall": 0.5028,
+    "false_alarm_rate": 0.3383,
+    "image_accuracy": 0.6265,
+    "image_balanced_accuracy": 0.5822,
+    "ci95": {
+     "precision": [
+      0.091,
+      0.1416
+     ],
+     "recall": [
+      0.1396,
+      0.2152
+     ],
+     "f1": [
+      0.1111,
+      0.1689
+     ],
+     "ap": [
+      0.0391,
+      0.0829
+     ],
+     "image_recall": [
+      0.4502,
+      0.5546
+     ],
+     "false_alarm_rate": [
+      0.3094,
+      0.3649
+     ],
+     "image_accuracy": [
+      0.6032,
+      0.6523
+     ],
+     "image_balanced_accuracy": [
+      0.5517,
+      0.6131
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 591,
+      "rate": 0.3823
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 18,
+      "rate": 0.2278
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0132
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0991
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3235
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.21,
+    "match_iou": 0.5,
+    "true_positives": 63,
+    "false_positives": 457,
+    "missed": 449,
+    "precision": 0.1212,
+    "recall": 0.123,
+    "f1": 0.1221,
+    "ap": 0.042,
+    "image_recall": 0.3167,
+    "false_alarm_rate": 0.2411,
+    "image_accuracy": 0.6609,
+    "image_balanced_accuracy": 0.5378,
+    "ci95": {
+     "precision": [
+      0.0905,
+      0.1512
+     ],
+     "recall": [
+      0.0895,
+      0.156
+     ],
+     "f1": [
+      0.0905,
+      0.1513
+     ],
+     "ap": [
+      0.0275,
+      0.0643
+     ],
+     "image_recall": [
+      0.2682,
+      0.3654
+     ],
+     "false_alarm_rate": [
+      0.2155,
+      0.2645
+     ],
+     "image_accuracy": [
+      0.6372,
+      0.6849
+     ],
+     "image_balanced_accuracy": [
+      0.5096,
+      0.5652
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 407,
+      "rate": 0.2633
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0526
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0517
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2304
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 91,
+    "false_positives": 878,
+    "missed": 421,
+    "precision": 0.0939,
+    "recall": 0.1777,
+    "f1": 0.1229,
+    "ap": 0.0545,
+    "image_recall": 0.5472,
+    "false_alarm_rate": 0.4119,
+    "image_accuracy": 0.5791,
+    "image_balanced_accuracy": 0.5677,
+    "ci95": {
+     "precision": [
+      0.0743,
+      0.1155
+     ],
+     "recall": [
+      0.1388,
+      0.2232
+     ],
+     "f1": [
+      0.0975,
+      0.15
+     ],
+     "ap": [
+      0.0375,
+      0.0812
+     ],
+     "image_recall": [
+      0.4943,
+      0.5995
+     ],
+     "false_alarm_rate": [
+      0.3845,
+      0.4406
+     ],
+     "image_accuracy": [
+      0.5544,
+      0.6032
+     ],
+     "image_balanced_accuracy": [
+      0.5404,
+      0.5972
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 701,
+      "rate": 0.4534
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 17,
+      "rate": 0.2152
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.1466
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2647
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 98,
+    "false_positives": 1125,
+    "missed": 414,
+    "precision": 0.0801,
+    "recall": 0.1914,
+    "f1": 0.113,
+    "ap": 0.0495,
+    "image_recall": 0.6722,
+    "false_alarm_rate": 0.4458,
+    "image_accuracy": 0.5803,
+    "image_balanced_accuracy": 0.6132,
+    "ci95": {
+     "precision": [
+      0.0646,
+      0.0991
+     ],
+     "recall": [
+      0.1561,
+      0.232
+     ],
+     "f1": [
+      0.0924,
+      0.1383
+     ],
+     "ap": [
+      0.035,
+      0.0763
+     ],
+     "image_recall": [
+      0.6225,
+      0.721
+     ],
+     "false_alarm_rate": [
+      0.4175,
+      0.4722
+     ],
+     "image_accuracy": [
+      0.5558,
+      0.6067
+     ],
+     "image_balanced_accuracy": [
+      0.584,
+      0.6439
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 777,
+      "rate": 0.5026
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 29,
+      "rate": 0.3671
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.125
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3235
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 57,
+    "false_positives": 505,
+    "missed": 455,
+    "precision": 0.1014,
+    "recall": 0.1113,
+    "f1": 0.1061,
+    "ap": 0.033,
+    "image_recall": 0.3944,
+    "false_alarm_rate": 0.2387,
+    "image_accuracy": 0.68,
+    "image_balanced_accuracy": 0.5779,
+    "ci95": {
+     "precision": [
+      0.0754,
+      0.1285
+     ],
+     "recall": [
+      0.0801,
+      0.1439
+     ],
+     "f1": [
+      0.0793,
+      0.1339
+     ],
+     "ap": [
+      0.021,
+      0.0539
+     ],
+     "image_recall": [
+      0.3437,
+      0.446
+     ],
+     "false_alarm_rate": [
+      0.2152,
+      0.2634
+     ],
+     "image_accuracy": [
+      0.6565,
+      0.7029
+     ],
+     "image_balanced_accuracy": [
+      0.549,
+      0.604
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 435,
+      "rate": 0.2814
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 9,
+      "rate": 0.1139
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0517
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2059
+     }
+    }
+   },
+   "halves-india": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.27,
+    "match_iou": 0.5,
+    "true_positives": 140,
+    "false_positives": 735,
+    "missed": 372,
+    "precision": 0.16,
+    "recall": 0.2734,
+    "f1": 0.2019,
+    "ap": 0.105,
+    "image_recall": 0.5972,
+    "false_alarm_rate": 0.3233,
+    "image_accuracy": 0.6591,
+    "image_balanced_accuracy": 0.637,
+    "ci95": {
+     "precision": [
+      0.1282,
+      0.1926
+     ],
+     "recall": [
+      0.2262,
+      0.3229
+     ],
+     "f1": [
+      0.1646,
+      0.2397
+     ],
+     "ap": [
+      0.076,
+      0.1442
+     ],
+     "image_recall": [
+      0.5419,
+      0.6515
+     ],
+     "false_alarm_rate": [
+      0.295,
+      0.3529
+     ],
+     "image_accuracy": [
+      0.634,
+      0.6832
+     ],
+     "image_balanced_accuracy": [
+      0.6069,
+      0.6663
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 613,
+      "rate": 0.3965
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0789
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2026
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4265
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 129,
+    "false_positives": 633,
+    "missed": 383,
+    "precision": 0.1693,
+    "recall": 0.252,
+    "f1": 0.2025,
+    "ap": 0.1087,
+    "image_recall": 0.5472,
+    "false_alarm_rate": 0.2664,
+    "image_accuracy": 0.6923,
+    "image_balanced_accuracy": 0.6404,
+    "ci95": {
+     "precision": [
+      0.139,
+      0.2039
+     ],
+     "recall": [
+      0.2081,
+      0.3026
+     ],
+     "f1": [
+      0.1673,
+      0.2389
+     ],
+     "ap": [
+      0.0801,
+      0.1478
+     ],
+     "image_recall": [
+      0.4932,
+      0.5971
+     ],
+     "false_alarm_rate": [
+      0.2402,
+      0.2923
+     ],
+     "image_accuracy": [
+      0.6687,
+      0.7167
+     ],
+     "image_balanced_accuracy": [
+      0.6096,
+      0.67
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 523,
+      "rate": 0.3383
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0921
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.181
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3922
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 127,
+    "false_positives": 546,
+    "missed": 385,
+    "precision": 0.1887,
+    "recall": 0.248,
+    "f1": 0.2143,
+    "ap": 0.1121,
+    "image_recall": 0.4972,
+    "false_alarm_rate": 0.234,
+    "image_accuracy": 0.7065,
+    "image_balanced_accuracy": 0.6316,
+    "ci95": {
+     "precision": [
+      0.1564,
+      0.2252
+     ],
+     "recall": [
+      0.2038,
+      0.2989
+     ],
+     "f1": [
+      0.1785,
+      0.2539
+     ],
+     "ap": [
+      0.0824,
+      0.1505
+     ],
+     "image_recall": [
+      0.445,
+      0.5462
+     ],
+     "false_alarm_rate": [
+      0.2082,
+      0.2579
+     ],
+     "image_accuracy": [
+      0.6832,
+      0.73
+     ],
+     "image_balanced_accuracy": [
+      0.6018,
+      0.6588
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 465,
+      "rate": 0.3008
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 10,
+      "rate": 0.1266
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0658
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.181
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3922
+     }
+    }
+   }
+  }
+ },
+ "RoadAb-India, main, IoU 0.1": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.1012,
+     0.0851,
+     0.1133
+    ],
+    "precision": [
+     0.168,
+     0.1616,
+     0.1752
+    ],
+    "recall": [
+     0.2148,
+     0.1699,
+     0.2676
+    ],
+    "f1": [
+     0.1873,
+     0.1686,
+     0.2117
+    ],
+    "image_recall": [
+     0.4,
+     0.3167,
+     0.5056
+    ],
+    "false_alarm_rate": [
+     0.3006,
+     0.2411,
+     0.3383
+    ],
+    "image_balanced_accuracy": [
+     0.5497,
+     0.5276,
+     0.5836
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.1036,
+     0.0849,
+     0.1154
+    ],
+    "precision": [
+     0.1451,
+     0.1332,
+     0.1599
+    ],
+    "recall": [
+     0.2546,
+     0.1758,
+     0.3184
+    ],
+    "f1": [
+     0.1805,
+     0.1674,
+     0.1878
+    ],
+    "image_recall": [
+     0.5398,
+     0.3972,
+     0.675
+    ],
+    "false_alarm_rate": [
+     0.3655,
+     0.2387,
+     0.4458
+    ],
+    "image_balanced_accuracy": [
+     0.5872,
+     0.5677,
+     0.6146
+    ]
+   },
+   "new": {
+    "ap": [
+     0.1893,
+     0.1865,
+     0.1908
+    ],
+    "precision": [
+     0.247,
+     0.2338,
+     0.2675
+    ],
+    "recall": [
+     0.3698,
+     0.3516,
+     0.4004
+    ],
+    "f1": [
+     0.2954,
+     0.2871,
+     0.3038
+    ],
+    "image_recall": [
+     0.5491,
+     0.4972,
+     0.6
+    ],
+    "false_alarm_rate": [
+     0.2746,
+     0.234,
+     0.3233
+    ],
+    "image_balanced_accuracy": [
+     0.6372,
+     0.6316,
+     0.6418
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.0881,
+    "ci95": [
+     0.0594,
+     0.1206
+    ]
+   },
+   "old, halves": {
+    "difference": 0.0857,
+    "ci95": [
+     0.0559,
+     0.1188
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 106,
+    "false_positives": 550,
+    "missed": 406,
+    "precision": 0.1616,
+    "recall": 0.207,
+    "f1": 0.1815,
+    "ap": 0.1052,
+    "image_recall": 0.3778,
+    "false_alarm_rate": 0.3225,
+    "image_accuracy": 0.6111,
+    "image_balanced_accuracy": 0.5276,
+    "ci95": {
+     "precision": [
+      0.1299,
+      0.193
+     ],
+     "recall": [
+      0.1648,
+      0.2495
+     ],
+     "f1": [
+      0.1473,
+      0.2153
+     ],
+     "ap": [
+      0.0817,
+      0.1374
+     ],
+     "image_recall": [
+      0.3249,
+      0.4273
+     ],
+     "false_alarm_rate": [
+      0.2967,
+      0.3486
+     ],
+     "image_accuracy": [
+      0.5867,
+      0.6336
+     ],
+     "image_balanced_accuracy": [
+      0.4993,
+      0.5558
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 532,
+      "rate": 0.3441
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.1207
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3676
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 137,
+    "false_positives": 645,
+    "missed": 375,
+    "precision": 0.1752,
+    "recall": 0.2676,
+    "f1": 0.2117,
+    "ap": 0.1133,
+    "image_recall": 0.5056,
+    "false_alarm_rate": 0.3383,
+    "image_accuracy": 0.6271,
+    "image_balanced_accuracy": 0.5836,
+    "ci95": {
+     "precision": [
+      0.1467,
+      0.2062
+     ],
+     "recall": [
+      0.2242,
+      0.3129
+     ],
+     "f1": [
+      0.1797,
+      0.2434
+     ],
+     "ap": [
+      0.0922,
+      0.1475
+     ],
+     "image_recall": [
+      0.4512,
+      0.5576
+     ],
+     "false_alarm_rate": [
+      0.3094,
+      0.3649
+     ],
+     "image_accuracy": [
+      0.6041,
+      0.6525
+     ],
+     "image_balanced_accuracy": [
+      0.5525,
+      0.6135
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 592,
+      "rate": 0.3829
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 18,
+      "rate": 0.2278
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0263
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.1638
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4755
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.21,
+    "match_iou": 0.1,
+    "true_positives": 87,
+    "false_positives": 433,
+    "missed": 425,
+    "precision": 0.1673,
+    "recall": 0.1699,
+    "f1": 0.1686,
+    "ap": 0.0851,
+    "image_recall": 0.3167,
+    "false_alarm_rate": 0.2411,
+    "image_accuracy": 0.6609,
+    "image_balanced_accuracy": 0.5378,
+    "ci95": {
+     "precision": [
+      0.1331,
+      0.2043
+     ],
+     "recall": [
+      0.1331,
+      0.2103
+     ],
+     "f1": [
+      0.1354,
+      0.2057
+     ],
+     "ap": [
+      0.067,
+      0.1157
+     ],
+     "image_recall": [
+      0.2682,
+      0.3654
+     ],
+     "false_alarm_rate": [
+      0.2155,
+      0.2645
+     ],
+     "image_accuracy": [
+      0.6372,
+      0.6849
+     ],
+     "image_balanced_accuracy": [
+      0.5096,
+      0.5652
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 407,
+      "rate": 0.2633
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0921
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0905
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2892
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 138,
+    "false_positives": 832,
+    "missed": 374,
+    "precision": 0.1423,
+    "recall": 0.2695,
+    "f1": 0.1862,
+    "ap": 0.1154,
+    "image_recall": 0.5472,
+    "false_alarm_rate": 0.4119,
+    "image_accuracy": 0.5791,
+    "image_balanced_accuracy": 0.5677,
+    "ci95": {
+     "precision": [
+      0.1183,
+      0.167
+     ],
+     "recall": [
+      0.2214,
+      0.3171
+     ],
+     "f1": [
+      0.157,
+      0.2151
+     ],
+     "ap": [
+      0.0914,
+      0.1485
+     ],
+     "image_recall": [
+      0.4943,
+      0.5995
+     ],
+     "false_alarm_rate": [
+      0.3845,
+      0.4406
+     ],
+     "image_accuracy": [
+      0.5544,
+      0.6032
+     ],
+     "image_balanced_accuracy": [
+      0.5404,
+      0.5972
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 701,
+      "rate": 0.4534
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 17,
+      "rate": 0.2152
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0658
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2069
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4167
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 163,
+    "false_positives": 1061,
+    "missed": 349,
+    "precision": 0.1332,
+    "recall": 0.3184,
+    "f1": 0.1878,
+    "ap": 0.1104,
+    "image_recall": 0.675,
+    "false_alarm_rate": 0.4458,
+    "image_accuracy": 0.5809,
+    "image_balanced_accuracy": 0.6146,
+    "ci95": {
+     "precision": [
+      0.112,
+      0.1557
+     ],
+     "recall": [
+      0.2716,
+      0.3708
+     ],
+     "f1": [
+      0.1606,
+      0.2161
+     ],
+     "ap": [
+      0.0872,
+      0.144
+     ],
+     "image_recall": [
+      0.6236,
+      0.7242
+     ],
+     "false_alarm_rate": [
+      0.4175,
+      0.4722
+     ],
+     "image_accuracy": [
+      0.5564,
+      0.6075
+     ],
+     "image_balanced_accuracy": [
+      0.5852,
+      0.6448
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 778,
+      "rate": 0.5032
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 29,
+      "rate": 0.3671
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0921
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2371
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4951
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 90,
+    "false_positives": 473,
+    "missed": 422,
+    "precision": 0.1599,
+    "recall": 0.1758,
+    "f1": 0.1674,
+    "ap": 0.0849,
+    "image_recall": 0.3972,
+    "false_alarm_rate": 0.2387,
+    "image_accuracy": 0.6806,
+    "image_balanced_accuracy": 0.5792,
+    "ci95": {
+     "precision": [
+      0.1297,
+      0.1922
+     ],
+     "recall": [
+      0.1382,
+      0.2147
+     ],
+     "f1": [
+      0.1354,
+      0.1996
+     ],
+     "ap": [
+      0.0668,
+      0.1134
+     ],
+     "image_recall": [
+      0.346,
+      0.4487
+     ],
+     "false_alarm_rate": [
+      0.2152,
+      0.2634
+     ],
+     "image_accuracy": [
+      0.6567,
+      0.7035
+     ],
+     "image_balanced_accuracy": [
+      0.5502,
+      0.6052
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 436,
+      "rate": 0.282
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 9,
+      "rate": 0.1139
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0658
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0905
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3137
+     }
+    }
+   },
+   "halves-india": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.27,
+    "match_iou": 0.1,
+    "true_positives": 205,
+    "false_positives": 672,
+    "missed": 307,
+    "precision": 0.2338,
+    "recall": 0.4004,
+    "f1": 0.2952,
+    "ap": 0.1908,
+    "image_recall": 0.6,
+    "false_alarm_rate": 0.3233,
+    "image_accuracy": 0.6597,
+    "image_balanced_accuracy": 0.6383,
+    "ci95": {
+     "precision": [
+      0.2007,
+      0.2702
+     ],
+     "recall": [
+      0.347,
+      0.4542
+     ],
+     "f1": [
+      0.2559,
+      0.3345
+     ],
+     "ap": [
+      0.1529,
+      0.2411
+     ],
+     "image_recall": [
+      0.5447,
+      0.6547
+     ],
+     "false_alarm_rate": [
+      0.295,
+      0.3529
+     ],
+     "image_accuracy": [
+      0.6347,
+      0.6837
+     ],
+     "image_balanced_accuracy": [
+      0.6079,
+      0.6678
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 614,
+      "rate": 0.3972
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.1447
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2845
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.6275
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 183,
+    "false_positives": 580,
+    "missed": 329,
+    "precision": 0.2398,
+    "recall": 0.3574,
+    "f1": 0.2871,
+    "ap": 0.1905,
+    "image_recall": 0.55,
+    "false_alarm_rate": 0.2664,
+    "image_accuracy": 0.6929,
+    "image_balanced_accuracy": 0.6418,
+    "ci95": {
+     "precision": [
+      0.204,
+      0.2788
+     ],
+     "recall": [
+      0.3064,
+      0.4108
+     ],
+     "f1": [
+      0.2481,
+      0.3264
+     ],
+     "ap": [
+      0.1534,
+      0.2372
+     ],
+     "image_recall": [
+      0.4958,
+      0.6015
+     ],
+     "false_alarm_rate": [
+      0.2402,
+      0.2923
+     ],
+     "image_accuracy": [
+      0.6693,
+      0.7173
+     ],
+     "image_balanced_accuracy": [
+      0.6117,
+      0.6714
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 524,
+      "rate": 0.3389
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.1974
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2629
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.5245
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 180,
+    "false_positives": 493,
+    "missed": 332,
+    "precision": 0.2675,
+    "recall": 0.3516,
+    "f1": 0.3038,
+    "ap": 0.1865,
+    "image_recall": 0.4972,
+    "false_alarm_rate": 0.234,
+    "image_accuracy": 0.7065,
+    "image_balanced_accuracy": 0.6316,
+    "ci95": {
+     "precision": [
+      0.2279,
+      0.3059
+     ],
+     "recall": [
+      0.299,
+      0.4069
+     ],
+     "f1": [
+      0.2623,
+      0.3439
+     ],
+     "ap": [
+      0.15,
+      0.2337
+     ],
+     "image_recall": [
+      0.445,
+      0.5462
+     ],
+     "false_alarm_rate": [
+      0.2082,
+      0.2579
+     ],
+     "image_accuracy": [
+      0.6832,
+      0.73
+     ],
+     "image_balanced_accuracy": [
+      0.6018,
+      0.6588
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 465,
+      "rate": 0.3008
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 10,
+      "rate": 0.1266
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.1579
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2198
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.5735
+     }
+    }
+   }
+  }
+ },
+ "RoadAb-India, all photos, IoU 0.5": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.0646,
+     0.0546,
+     0.0712
+    ],
+    "precision": [
+     0.1142,
+     0.1116,
+     0.1179
+    ],
+    "recall": [
+     0.1836,
+     0.1487,
+     0.216
+    ],
+    "f1": [
+     0.1402,
+     0.1284,
+     0.1526
+    ],
+    "image_recall": [
+     0.4644,
+     0.3733,
+     0.5622
+    ],
+    "false_alarm_rate": [
+     0.3463,
+     0.2857,
+     0.383
+    ],
+    "image_balanced_accuracy": [
+     0.5591,
+     0.5438,
+     0.5896
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.0583,
+     0.0474,
+     0.0664
+    ],
+    "precision": [
+     0.0918,
+     0.0844,
+     0.0985
+    ],
+    "recall": [
+     0.1836,
+     0.1315,
+     0.2175
+    ],
+    "f1": [
+     0.1204,
+     0.1126,
+     0.1269
+    ],
+    "image_recall": [
+     0.5711,
+     0.4333,
+     0.6978
+    ],
+    "false_alarm_rate": [
+     0.3937,
+     0.2759,
+     0.4674
+    ],
+    "image_balanced_accuracy": [
+     0.5887,
+     0.5722,
+     0.6152
+    ]
+   },
+   "new": {
+    "ap": [
+     0.1394,
+     0.1297,
+     0.1475
+    ],
+    "precision": [
+     0.1892,
+     0.1664,
+     0.2009
+    ],
+    "recall": [
+     0.3051,
+     0.2926,
+     0.3161
+    ],
+    "f1": [
+     0.2328,
+     0.218,
+     0.2423
+    ],
+    "image_recall": [
+     0.5859,
+     0.5533,
+     0.64
+    ],
+    "false_alarm_rate": [
+     0.2795,
+     0.2463,
+     0.3368
+    ],
+    "image_balanced_accuracy": [
+     0.6532,
+     0.6489,
+     0.6591
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.0748,
+    "ci95": [
+     0.051,
+     0.1014
+    ]
+   },
+   "old, halves": {
+    "difference": 0.0811,
+    "ci95": [
+     0.0574,
+     0.1087
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 119,
+    "false_positives": 947,
+    "missed": 520,
+    "precision": 0.1116,
+    "recall": 0.1862,
+    "f1": 0.1396,
+    "ap": 0.0681,
+    "image_recall": 0.4578,
+    "false_alarm_rate": 0.3701,
+    "image_accuracy": 0.5926,
+    "image_balanced_accuracy": 0.5439,
+    "ci95": {
+     "precision": [
+      0.0925,
+      0.1352
+     ],
+     "recall": [
+      0.1524,
+      0.2271
+     ],
+     "f1": [
+      0.1166,
+      0.1676
+     ],
+     "ap": [
+      0.0485,
+      0.0946
+     ],
+     "image_recall": [
+      0.412,
+      0.5092
+     ],
+     "false_alarm_rate": [
+      0.3468,
+      0.3938
+     ],
+     "image_accuracy": [
+      0.5712,
+      0.614
+     ],
+     "image_balanced_accuracy": [
+      0.5185,
+      0.5714
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 792,
+      "rate": 0.3992
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 15,
+      "rate": 0.1667
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0385
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.0898
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.3049
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 138,
+    "false_positives": 1032,
+    "missed": 501,
+    "precision": 0.1179,
+    "recall": 0.216,
+    "f1": 0.1526,
+    "ap": 0.0712,
+    "image_recall": 0.5622,
+    "false_alarm_rate": 0.383,
+    "image_accuracy": 0.6051,
+    "image_balanced_accuracy": 0.5896,
+    "ci95": {
+     "precision": [
+      0.0982,
+      0.141
+     ],
+     "recall": [
+      0.18,
+      0.2551
+     ],
+     "f1": [
+      0.128,
+      0.1796
+     ],
+     "ap": [
+      0.0523,
+      0.0984
+     ],
+     "image_recall": [
+      0.5169,
+      0.6085
+     ],
+     "false_alarm_rate": [
+      0.359,
+      0.4055
+     ],
+     "image_accuracy": [
+      0.5842,
+      0.6268
+     ],
+     "image_balanced_accuracy": [
+      0.5634,
+      0.6158
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 854,
+      "rate": 0.4304
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 21,
+      "rate": 0.2333
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0256
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1172
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.3475
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.21,
+    "match_iou": 0.5,
+    "true_positives": 95,
+    "false_positives": 746,
+    "missed": 544,
+    "precision": 0.113,
+    "recall": 0.1487,
+    "f1": 0.1284,
+    "ap": 0.0546,
+    "image_recall": 0.3733,
+    "false_alarm_rate": 0.2857,
+    "image_accuracy": 0.6403,
+    "image_balanced_accuracy": 0.5438,
+    "ci95": {
+     "precision": [
+      0.09,
+      0.1395
+     ],
+     "recall": [
+      0.1162,
+      0.1851
+     ],
+     "f1": [
+      0.1024,
+      0.1567
+     ],
+     "ap": [
+      0.0383,
+      0.0802
+     ],
+     "image_recall": [
+      0.3268,
+      0.4203
+     ],
+     "false_alarm_rate": [
+      0.2636,
+      0.3085
+     ],
+     "image_accuracy": [
+      0.6184,
+      0.6616
+     ],
+     "image_balanced_accuracy": [
+      0.517,
+      0.5699
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 620,
+      "rate": 0.3125
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 12,
+      "rate": 0.1333
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0641
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.0625
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.2426
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 129,
+    "false_positives": 1265,
+    "missed": 510,
+    "precision": 0.0925,
+    "recall": 0.2019,
+    "f1": 0.1269,
+    "ap": 0.0664,
+    "image_recall": 0.5822,
+    "false_alarm_rate": 0.4378,
+    "image_accuracy": 0.5665,
+    "image_balanced_accuracy": 0.5722,
+    "ci95": {
+     "precision": [
+      0.0756,
+      0.11
+     ],
+     "recall": [
+      0.1656,
+      0.2413
+     ],
+     "f1": [
+      0.1044,
+      0.1497
+     ],
+     "ap": [
+      0.0475,
+      0.0933
+     ],
+     "image_recall": [
+      0.5332,
+      0.6301
+     ],
+     "false_alarm_rate": [
+      0.4125,
+      0.4614
+     ],
+     "image_accuracy": [
+      0.5443,
+      0.5882
+     ],
+     "image_balanced_accuracy": [
+      0.5451,
+      0.5985
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 953,
+      "rate": 0.4803
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 20,
+      "rate": 0.2222
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0513
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1562
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.2787
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 139,
+    "false_positives": 1507,
+    "missed": 500,
+    "precision": 0.0844,
+    "recall": 0.2175,
+    "f1": 0.1217,
+    "ap": 0.0611,
+    "image_recall": 0.6978,
+    "false_alarm_rate": 0.4674,
+    "image_accuracy": 0.5685,
+    "image_balanced_accuracy": 0.6152,
+    "ci95": {
+     "precision": [
+      0.0697,
+      0.1006
+     ],
+     "recall": [
+      0.1824,
+      0.2582
+     ],
+     "f1": [
+      0.1015,
+      0.1434
+     ],
+     "ap": [
+      0.0446,
+      0.0876
+     ],
+     "image_recall": [
+      0.6525,
+      0.7394
+     ],
+     "false_alarm_rate": [
+      0.4424,
+      0.4912
+     ],
+     "image_accuracy": [
+      0.5458,
+      0.5905
+     ],
+     "image_balanced_accuracy": [
+      0.5879,
+      0.641
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 1041,
+      "rate": 0.5247
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 32,
+      "rate": 0.3556
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0513
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1406
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.3246
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 84,
+    "false_positives": 769,
+    "missed": 555,
+    "precision": 0.0985,
+    "recall": 0.1315,
+    "f1": 0.1126,
+    "ap": 0.0474,
+    "image_recall": 0.4333,
+    "false_alarm_rate": 0.2759,
+    "image_accuracy": 0.661,
+    "image_balanced_accuracy": 0.5787,
+    "ci95": {
+     "precision": [
+      0.0766,
+      0.123
+     ],
+     "recall": [
+      0.1013,
+      0.1684
+     ],
+     "f1": [
+      0.0886,
+      0.141
+     ],
+     "ap": [
+      0.0313,
+      0.0735
+     ],
+     "image_recall": [
+      0.3896,
+      0.4803
+     ],
+     "false_alarm_rate": [
+      0.2534,
+      0.2979
+     ],
+     "image_accuracy": [
+      0.6402,
+      0.682
+     ],
+     "image_balanced_accuracy": [
+      0.5539,
+      0.6051
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 634,
+      "rate": 0.3196
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 9,
+      "rate": 0.1
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0385
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.0664
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.2098
+     }
+    }
+   },
+   "halves-india": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.27,
+    "match_iou": 0.5,
+    "true_positives": 202,
+    "false_positives": 1012,
+    "missed": 437,
+    "precision": 0.1664,
+    "recall": 0.3161,
+    "f1": 0.218,
+    "ap": 0.1297,
+    "image_recall": 0.64,
+    "false_alarm_rate": 0.3368,
+    "image_accuracy": 0.6581,
+    "image_balanced_accuracy": 0.6516,
+    "ci95": {
+     "precision": [
+      0.1404,
+      0.1927
+     ],
+     "recall": [
+      0.2707,
+      0.3631
+     ],
+     "f1": [
+      0.1863,
+      0.2493
+     ],
+     "ap": [
+      0.0986,
+      0.1682
+     ],
+     "image_recall": [
+      0.5958,
+      0.6839
+     ],
+     "false_alarm_rate": [
+      0.3118,
+      0.3603
+     ],
+     "image_accuracy": [
+      0.6374,
+      0.6805
+     ],
+     "image_balanced_accuracy": [
+      0.6275,
+      0.6767
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 821,
+      "rate": 0.4138
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 14,
+      "rate": 0.1556
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0897
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1992
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.4721
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 187,
+    "false_positives": 744,
+    "missed": 452,
+    "precision": 0.2009,
+    "recall": 0.2926,
+    "f1": 0.2382,
+    "ap": 0.141,
+    "image_recall": 0.5644,
+    "false_alarm_rate": 0.2463,
+    "image_accuracy": 0.7126,
+    "image_balanced_accuracy": 0.6591,
+    "ci95": {
+     "precision": [
+      0.1708,
+      0.2313
+     ],
+     "recall": [
+      0.2475,
+      0.3348
+     ],
+     "f1": [
+      0.2048,
+      0.2716
+     ],
+     "ap": [
+      0.1086,
+      0.1798
+     ],
+     "image_recall": [
+      0.5179,
+      0.6074
+     ],
+     "false_alarm_rate": [
+      0.2249,
+      0.2677
+     ],
+     "image_accuracy": [
+      0.6933,
+      0.7326
+     ],
+     "image_balanced_accuracy": [
+      0.634,
+      0.6826
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 642,
+      "rate": 0.3236
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 12,
+      "rate": 0.1333
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0897
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1875
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.4328
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 196,
+    "false_positives": 783,
+    "missed": 443,
+    "precision": 0.2002,
+    "recall": 0.3067,
+    "f1": 0.2423,
+    "ap": 0.1475,
+    "image_recall": 0.5533,
+    "false_alarm_rate": 0.2555,
+    "image_accuracy": 0.703,
+    "image_balanced_accuracy": 0.6489,
+    "ci95": {
+     "precision": [
+      0.1719,
+      0.2316
+     ],
+     "recall": [
+      0.2631,
+      0.3518
+     ],
+     "f1": [
+      0.2093,
+      0.2748
+     ],
+     "ap": [
+      0.1148,
+      0.1881
+     ],
+     "image_recall": [
+      0.508,
+      0.5987
+     ],
+     "false_alarm_rate": [
+      0.2329,
+      0.2758
+     ],
+     "image_accuracy": [
+      0.6827,
+      0.7234
+     ],
+     "image_balanced_accuracy": [
+      0.6236,
+      0.673
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 650,
+      "rate": 0.3276
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 14,
+      "rate": 0.1556
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0769
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1953
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.459
+     }
+    }
+   }
+  }
+ },
+ "RoadAb-India, all photos, IoU 0.1": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.1273,
+     0.1081,
+     0.1429
+    ],
+    "precision": [
+     0.1724,
+     0.1629,
+     0.1827
+    ],
+    "recall": [
+     0.2786,
+     0.2144,
+     0.3349
+    ],
+    "f1": [
+     0.2121,
+     0.1851,
+     0.2365
+    ],
+    "image_recall": [
+     0.4652,
+     0.3733,
+     0.5644
+    ],
+    "false_alarm_rate": [
+     0.3463,
+     0.2857,
+     0.383
+    ],
+    "image_balanced_accuracy": [
+     0.5595,
+     0.5438,
+     0.5907
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.1277,
+     0.108,
+     0.1397
+    ],
+    "precision": [
+     0.1523,
+     0.1451,
+     0.1628
+    ],
+    "recall": [
+     0.3057,
+     0.2175,
+     0.374
+    ],
+    "f1": [
+     0.1999,
+     0.1862,
+     0.2091
+    ],
+    "image_recall": [
+     0.5726,
+     0.4356,
+     0.7
+    ],
+    "false_alarm_rate": [
+     0.3937,
+     0.2759,
+     0.4674
+    ],
+    "image_balanced_accuracy": [
+     0.5894,
+     0.5722,
+     0.6163
+    ]
+   },
+   "new": {
+    "ap": [
+     0.232,
+     0.2292,
+     0.235
+    ],
+    "precision": [
+     0.2613,
+     0.2377,
+     0.2748
+    ],
+    "recall": [
+     0.4231,
+     0.3959,
+     0.4523
+    ],
+    "f1": [
+     0.3221,
+     0.3116,
+     0.3325
+    ],
+    "image_recall": [
+     0.5874,
+     0.5533,
+     0.6422
+    ],
+    "false_alarm_rate": [
+     0.2795,
+     0.2463,
+     0.3368
+    ],
+    "image_balanced_accuracy": [
+     0.6539,
+     0.6489,
+     0.6602
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.1047,
+    "ci95": [
+     0.0753,
+     0.1366
+    ]
+   },
+   "old, halves": {
+    "difference": 0.1043,
+    "ci95": [
+     0.0751,
+     0.1369
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 183,
+    "false_positives": 883,
+    "missed": 456,
+    "precision": 0.1717,
+    "recall": 0.2864,
+    "f1": 0.2147,
+    "ap": 0.131,
+    "image_recall": 0.4578,
+    "false_alarm_rate": 0.3701,
+    "image_accuracy": 0.5926,
+    "image_balanced_accuracy": 0.5439,
+    "ci95": {
+     "precision": [
+      0.1464,
+      0.1969
+     ],
+     "recall": [
+      0.2449,
+      0.3313
+     ],
+     "f1": [
+      0.186,
+      0.2447
+     ],
+     "ap": [
+      0.1047,
+      0.1657
+     ],
+     "image_recall": [
+      0.412,
+      0.5092
+     ],
+     "false_alarm_rate": [
+      0.3468,
+      0.3938
+     ],
+     "image_accuracy": [
+      0.5712,
+      0.614
+     ],
+     "image_balanced_accuracy": [
+      0.5185,
+      0.5714
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 792,
+      "rate": 0.3992
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 15,
+      "rate": 0.1667
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0513
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1406
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.4689
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 214,
+    "false_positives": 957,
+    "missed": 425,
+    "precision": 0.1827,
+    "recall": 0.3349,
+    "f1": 0.2365,
+    "ap": 0.1429,
+    "image_recall": 0.5644,
+    "false_alarm_rate": 0.383,
+    "image_accuracy": 0.6056,
+    "image_balanced_accuracy": 0.5907,
+    "ci95": {
+     "precision": [
+      0.1579,
+      0.209
+     ],
+     "recall": [
+      0.2929,
+      0.3775
+     ],
+     "f1": [
+      0.2074,
+      0.2667
+     ],
+     "ap": [
+      0.1183,
+      0.1777
+     ],
+     "image_recall": [
+      0.5191,
+      0.6124
+     ],
+     "false_alarm_rate": [
+      0.359,
+      0.4055
+     ],
+     "image_accuracy": [
+      0.5852,
+      0.627
+     ],
+     "image_balanced_accuracy": [
+      0.5647,
+      0.6164
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 855,
+      "rate": 0.4309
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 21,
+      "rate": 0.2333
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0385
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1875
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.5344
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.21,
+    "match_iou": 0.1,
+    "true_positives": 137,
+    "false_positives": 704,
+    "missed": 502,
+    "precision": 0.1629,
+    "recall": 0.2144,
+    "f1": 0.1851,
+    "ap": 0.1081,
+    "image_recall": 0.3733,
+    "false_alarm_rate": 0.2857,
+    "image_accuracy": 0.6403,
+    "image_balanced_accuracy": 0.5438,
+    "ci95": {
+     "precision": [
+      0.1362,
+      0.1908
+     ],
+     "recall": [
+      0.1772,
+      0.2557
+     ],
+     "f1": [
+      0.156,
+      0.2152
+     ],
+     "ap": [
+      0.0854,
+      0.1395
+     ],
+     "image_recall": [
+      0.3268,
+      0.4203
+     ],
+     "false_alarm_rate": [
+      0.2636,
+      0.3085
+     ],
+     "image_accuracy": [
+      0.6184,
+      0.6616
+     ],
+     "image_balanced_accuracy": [
+      0.517,
+      0.5699
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 620,
+      "rate": 0.3125
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 12,
+      "rate": 0.1333
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.1026
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.0977
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.341
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 208,
+    "false_positives": 1187,
+    "missed": 431,
+    "precision": 0.1491,
+    "recall": 0.3255,
+    "f1": 0.2045,
+    "ap": 0.1353,
+    "image_recall": 0.5822,
+    "false_alarm_rate": 0.4378,
+    "image_accuracy": 0.5665,
+    "image_balanced_accuracy": 0.5722,
+    "ci95": {
+     "precision": [
+      0.1288,
+      0.1684
+     ],
+     "recall": [
+      0.281,
+      0.3686
+     ],
+     "f1": [
+      0.1789,
+      0.2289
+     ],
+     "ap": [
+      0.1108,
+      0.1692
+     ],
+     "image_recall": [
+      0.5332,
+      0.6301
+     ],
+     "false_alarm_rate": [
+      0.4125,
+      0.4614
+     ],
+     "image_accuracy": [
+      0.5443,
+      0.5882
+     ],
+     "image_balanced_accuracy": [
+      0.5451,
+      0.5985
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 953,
+      "rate": 0.4803
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 20,
+      "rate": 0.2222
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0769
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.2188
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.4787
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 239,
+    "false_positives": 1408,
+    "missed": 400,
+    "precision": 0.1451,
+    "recall": 0.374,
+    "f1": 0.2091,
+    "ap": 0.1397,
+    "image_recall": 0.7,
+    "false_alarm_rate": 0.4674,
+    "image_accuracy": 0.5689,
+    "image_balanced_accuracy": 0.6163,
+    "ci95": {
+     "precision": [
+      0.1267,
+      0.1651
+     ],
+     "recall": [
+      0.3308,
+      0.4195
+     ],
+     "f1": [
+      0.1853,
+      0.2348
+     ],
+     "ap": [
+      0.1154,
+      0.174
+     ],
+     "image_recall": [
+      0.6545,
+      0.7433
+     ],
+     "false_alarm_rate": [
+      0.4424,
+      0.4912
+     ],
+     "image_accuracy": [
+      0.5464,
+      0.5905
+     ],
+     "image_balanced_accuracy": [
+      0.5894,
+      0.6417
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 1042,
+      "rate": 0.5252
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 32,
+      "rate": 0.3556
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.1026
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.25
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.5475
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 139,
+    "false_positives": 715,
+    "missed": 500,
+    "precision": 0.1628,
+    "recall": 0.2175,
+    "f1": 0.1862,
+    "ap": 0.108,
+    "image_recall": 0.4356,
+    "false_alarm_rate": 0.2759,
+    "image_accuracy": 0.6615,
+    "image_balanced_accuracy": 0.5798,
+    "ci95": {
+     "precision": [
+      0.1366,
+      0.1897
+     ],
+     "recall": [
+      0.1808,
+      0.2599
+     ],
+     "f1": [
+      0.1573,
+      0.2156
+     ],
+     "ap": [
+      0.0862,
+      0.1383
+     ],
+     "image_recall": [
+      0.3909,
+      0.4837
+     ],
+     "false_alarm_rate": [
+      0.2534,
+      0.2979
+     ],
+     "image_accuracy": [
+      0.6405,
+      0.6825
+     ],
+     "image_balanced_accuracy": [
+      0.5548,
+      0.6069
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 635,
+      "rate": 0.3201
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 9,
+      "rate": 0.1
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.0641
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.1016
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.3541
+     }
+    }
+   },
+   "halves-india": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.27,
+    "match_iou": 0.1,
+    "true_positives": 289,
+    "false_positives": 927,
+    "missed": 350,
+    "precision": 0.2377,
+    "recall": 0.4523,
+    "f1": 0.3116,
+    "ap": 0.2292,
+    "image_recall": 0.6422,
+    "false_alarm_rate": 0.3368,
+    "image_accuracy": 0.6586,
+    "image_balanced_accuracy": 0.6527,
+    "ci95": {
+     "precision": [
+      0.2093,
+      0.267
+     ],
+     "recall": [
+      0.4024,
+      0.5036
+     ],
+     "f1": [
+      0.2785,
+      0.3439
+     ],
+     "ap": [
+      0.1918,
+      0.2769
+     ],
+     "image_recall": [
+      0.5987,
+      0.6867
+     ],
+     "false_alarm_rate": [
+      0.3118,
+      0.3603
+     ],
+     "image_accuracy": [
+      0.6378,
+      0.6816
+     ],
+     "image_balanced_accuracy": [
+      0.6286,
+      0.6778
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 822,
+      "rate": 0.4143
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 14,
+      "rate": 0.1556
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.1538
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.2891
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.6656
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 253,
+    "false_positives": 679,
+    "missed": 386,
+    "precision": 0.2715,
+    "recall": 0.3959,
+    "f1": 0.3221,
+    "ap": 0.2317,
+    "image_recall": 0.5667,
+    "false_alarm_rate": 0.2463,
+    "image_accuracy": 0.7131,
+    "image_balanced_accuracy": 0.6602,
+    "ci95": {
+     "precision": [
+      0.2392,
+      0.3048
+     ],
+     "recall": [
+      0.3491,
+      0.4413
+     ],
+     "f1": [
+      0.2851,
+      0.3571
+     ],
+     "ap": [
+      0.1915,
+      0.2772
+     ],
+     "image_recall": [
+      0.5196,
+      0.6093
+     ],
+     "false_alarm_rate": [
+      0.2249,
+      0.2677
+     ],
+     "image_accuracy": [
+      0.6934,
+      0.7333
+     ],
+     "image_balanced_accuracy": [
+      0.6348,
+      0.6841
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 643,
+      "rate": 0.3241
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 12,
+      "rate": 0.1333
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.1923
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.2773
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.5475
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 2074,
+    "images_with_potholes": 450,
+    "true_potholes": 639,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 269,
+    "false_positives": 710,
+    "missed": 370,
+    "precision": 0.2748,
+    "recall": 0.421,
+    "f1": 0.3325,
+    "ap": 0.235,
+    "image_recall": 0.5533,
+    "false_alarm_rate": 0.2555,
+    "image_accuracy": 0.703,
+    "image_balanced_accuracy": 0.6489,
+    "ci95": {
+     "precision": [
+      0.2437,
+      0.3077
+     ],
+     "recall": [
+      0.3707,
+      0.4695
+     ],
+     "f1": [
+      0.2966,
+      0.3652
+     ],
+     "ap": [
+      0.1936,
+      0.2804
+     ],
+     "image_recall": [
+      0.508,
+      0.5987
+     ],
+     "false_alarm_rate": [
+      0.2329,
+      0.2758
+     ],
+     "image_accuracy": [
+      0.6827,
+      0.7234
+     ],
+     "image_balanced_accuracy": [
+      0.6236,
+      0.673
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1984,
+      "with_false_alarm": 650,
+      "rate": 0.3276
+     },
+     "no damage": {
+      "images": 90,
+      "with_false_alarm": 14,
+      "rate": 0.1556
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 78,
+      "recall": 0.1667
+     },
+     "0.5% to 2%": {
+      "potholes": 256,
+      "recall": 0.2461
+     },
+     "over 2%": {
+      "potholes": 305,
+      "recall": 0.6328
+     }
+    }
+   }
+  }
+ },
+ "RoadAb-India, strict, IoU 0.5": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.038,
+     0.031,
+     0.0427
+    ],
+    "precision": [
+     0.0882,
+     0.0844,
+     0.091
+    ],
+    "recall": [
+     0.1465,
+     0.123,
+     0.1758
+    ],
+    "f1": [
+     0.1096,
+     0.1034,
+     0.1199
+    ],
+    "image_recall": [
+     0.425,
+     0.35,
+     0.5222
+    ],
+    "false_alarm_rate": [
+     0.391,
+     0.3281,
+     0.4292
+    ],
+    "image_balanced_accuracy": [
+     0.517,
+     0.4935,
+     0.5465
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.0342,
+     0.0243,
+     0.0413
+    ],
+    "precision": [
+     0.0701,
+     0.0638,
+     0.0747
+    ],
+    "recall": [
+     0.1601,
+     0.1113,
+     0.1914
+    ],
+    "f1": [
+     0.0958,
+     0.0894,
+     0.1023
+    ],
+    "image_recall": [
+     0.5695,
+     0.4306,
+     0.6972
+    ],
+    "false_alarm_rate": [
+     0.4664,
+     0.3265,
+     0.5502
+    ],
+    "image_balanced_accuracy": [
+     0.5515,
+     0.529,
+     0.5735
+    ]
+   },
+   "new": {
+    "ap": [
+     0.0896,
+     0.0872,
+     0.0925
+    ],
+    "precision": [
+     0.1338,
+     0.1211,
+     0.1489
+    ],
+    "recall": [
+     0.2578,
+     0.248,
+     0.2734
+    ],
+    "f1": [
+     0.1756,
+     0.1679,
+     0.1861
+    ],
+    "image_recall": [
+     0.5639,
+     0.5028,
+     0.6139
+    ],
+    "false_alarm_rate": [
+     0.3715,
+     0.3209,
+     0.4379
+    ],
+    "image_balanced_accuracy": [
+     0.5962,
+     0.588,
+     0.6096
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.0516,
+    "ci95": [
+     0.0306,
+     0.0757
+    ]
+   },
+   "old, halves": {
+    "difference": 0.0553,
+    "ci95": [
+     0.0351,
+     0.0797
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 72,
+    "false_positives": 781,
+    "missed": 440,
+    "precision": 0.0844,
+    "recall": 0.1406,
+    "f1": 0.1055,
+    "ap": 0.0402,
+    "image_recall": 0.4028,
+    "false_alarm_rate": 0.4158,
+    "image_accuracy": 0.544,
+    "image_balanced_accuracy": 0.4935,
+    "ci95": {
+     "precision": [
+      0.0646,
+      0.1046
+     ],
+     "recall": [
+      0.1054,
+      0.1765
+     ],
+     "f1": [
+      0.0812,
+      0.13
+     ],
+     "ap": [
+      0.0272,
+      0.0617
+     ],
+     "image_recall": [
+      0.3516,
+      0.4531
+     ],
+     "false_alarm_rate": [
+      0.3862,
+      0.4437
+     ],
+     "image_accuracy": [
+      0.5198,
+      0.5675
+     ],
+     "image_balanced_accuracy": [
+      0.4645,
+      0.5205
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 659,
+      "rate": 0.4263
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0263
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0733
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2598
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 90,
+    "false_positives": 899,
+    "missed": 422,
+    "precision": 0.091,
+    "recall": 0.1758,
+    "f1": 0.1199,
+    "ap": 0.0427,
+    "image_recall": 0.5222,
+    "false_alarm_rate": 0.4292,
+    "image_accuracy": 0.56,
+    "image_balanced_accuracy": 0.5465,
+    "ci95": {
+     "precision": [
+      0.0714,
+      0.1121
+     ],
+     "recall": [
+      0.1396,
+      0.2152
+     ],
+     "f1": [
+      0.0956,
+      0.1467
+     ],
+     "ap": [
+      0.0299,
+      0.0649
+     ],
+     "image_recall": [
+      0.4698,
+      0.5782
+     ],
+     "false_alarm_rate": [
+      0.3995,
+      0.4555
+     ],
+     "image_accuracy": [
+      0.5356,
+      0.5861
+     ],
+     "image_balanced_accuracy": [
+      0.5161,
+      0.5782
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 713,
+      "rate": 0.4612
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 18,
+      "rate": 0.2278
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0132
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0991
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3235
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.21,
+    "match_iou": 0.5,
+    "true_positives": 63,
+    "false_positives": 643,
+    "missed": 449,
+    "precision": 0.0892,
+    "recall": 0.123,
+    "f1": 0.1034,
+    "ap": 0.031,
+    "image_recall": 0.35,
+    "false_alarm_rate": 0.3281,
+    "image_accuracy": 0.6006,
+    "image_balanced_accuracy": 0.511,
+    "ci95": {
+     "precision": [
+      0.0667,
+      0.1139
+     ],
+     "recall": [
+      0.0895,
+      0.156
+     ],
+     "f1": [
+      0.0772,
+      0.1287
+     ],
+     "ap": [
+      0.0205,
+      0.0489
+     ],
+     "image_recall": [
+      0.299,
+      0.4006
+     ],
+     "false_alarm_rate": [
+      0.2986,
+      0.3527
+     ],
+     "image_accuracy": [
+      0.5762,
+      0.6266
+     ],
+     "image_balanced_accuracy": [
+      0.4808,
+      0.5404
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 529,
+      "rate": 0.3422
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0526
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0517
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2304
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 91,
+    "false_positives": 1176,
+    "missed": 421,
+    "precision": 0.0718,
+    "recall": 0.1777,
+    "f1": 0.1023,
+    "ap": 0.0413,
+    "image_recall": 0.5806,
+    "false_alarm_rate": 0.5225,
+    "image_accuracy": 0.5003,
+    "image_balanced_accuracy": 0.529,
+    "ci95": {
+     "precision": [
+      0.0567,
+      0.0881
+     ],
+     "recall": [
+      0.1388,
+      0.2232
+     ],
+     "f1": [
+      0.0815,
+      0.1244
+     ],
+     "ap": [
+      0.0288,
+      0.0636
+     ],
+     "image_recall": [
+      0.5282,
+      0.6331
+     ],
+     "false_alarm_rate": [
+      0.4941,
+      0.5536
+     ],
+     "image_accuracy": [
+      0.4737,
+      0.5254
+     ],
+     "image_balanced_accuracy": [
+      0.5,
+      0.5593
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 853,
+      "rate": 0.5517
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 17,
+      "rate": 0.2152
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.1466
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2647
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 98,
+    "false_positives": 1437,
+    "missed": 414,
+    "precision": 0.0638,
+    "recall": 0.1914,
+    "f1": 0.0957,
+    "ap": 0.0371,
+    "image_recall": 0.6972,
+    "false_alarm_rate": 0.5502,
+    "image_accuracy": 0.5046,
+    "image_balanced_accuracy": 0.5735,
+    "ci95": {
+     "precision": [
+      0.0513,
+      0.0788
+     ],
+     "recall": [
+      0.1561,
+      0.232
+     ],
+     "f1": [
+      0.078,
+      0.1164
+     ],
+     "ap": [
+      0.0266,
+      0.0573
+     ],
+     "image_recall": [
+      0.6483,
+      0.7438
+     ],
+     "false_alarm_rate": [
+      0.5219,
+      0.5783
+     ],
+     "image_accuracy": [
+      0.4813,
+      0.5302
+     ],
+     "image_balanced_accuracy": [
+      0.5449,
+      0.6025
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 918,
+      "rate": 0.5938
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 29,
+      "rate": 0.3671
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.125
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3235
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 57,
+    "false_positives": 706,
+    "missed": 455,
+    "precision": 0.0747,
+    "recall": 0.1113,
+    "f1": 0.0894,
+    "ap": 0.0243,
+    "image_recall": 0.4306,
+    "false_alarm_rate": 0.3265,
+    "image_accuracy": 0.6197,
+    "image_balanced_accuracy": 0.552,
+    "ci95": {
+     "precision": [
+      0.0553,
+      0.0952
+     ],
+     "recall": [
+      0.0801,
+      0.1439
+     ],
+     "f1": [
+      0.0666,
+      0.1128
+     ],
+     "ap": [
+      0.0156,
+      0.0402
+     ],
+     "image_recall": [
+      0.3778,
+      0.4797
+     ],
+     "false_alarm_rate": [
+      0.3008,
+      0.3535
+     ],
+     "image_accuracy": [
+      0.5954,
+      0.6429
+     ],
+     "image_balanced_accuracy": [
+      0.5224,
+      0.5785
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 559,
+      "rate": 0.3616
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 9,
+      "rate": 0.1139
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0517
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2059
+     }
+    }
+   },
+   "halves-india": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.27,
+    "match_iou": 0.5,
+    "true_positives": 140,
+    "false_positives": 1016,
+    "missed": 372,
+    "precision": 0.1211,
+    "recall": 0.2734,
+    "f1": 0.1679,
+    "ap": 0.0872,
+    "image_recall": 0.6139,
+    "false_alarm_rate": 0.4379,
+    "image_accuracy": 0.5735,
+    "image_balanced_accuracy": 0.588,
+    "ci95": {
+     "precision": [
+      0.0964,
+      0.1464
+     ],
+     "recall": [
+      0.2262,
+      0.3229
+     ],
+     "f1": [
+      0.1356,
+      0.1998
+     ],
+     "ap": [
+      0.0623,
+      0.1218
+     ],
+     "image_recall": [
+      0.5621,
+      0.6676
+     ],
+     "false_alarm_rate": [
+      0.4101,
+      0.4673
+     ],
+     "image_accuracy": [
+      0.5478,
+      0.5996
+     ],
+     "image_balanced_accuracy": [
+      0.5574,
+      0.6181
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 764,
+      "rate": 0.4942
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0789
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2026
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4265
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 129,
+    "false_positives": 852,
+    "missed": 383,
+    "precision": 0.1315,
+    "recall": 0.252,
+    "f1": 0.1728,
+    "ap": 0.089,
+    "image_recall": 0.575,
+    "false_alarm_rate": 0.3557,
+    "image_accuracy": 0.6289,
+    "image_balanced_accuracy": 0.6096,
+    "ci95": {
+     "precision": [
+      0.107,
+      0.1597
+     ],
+     "recall": [
+      0.2081,
+      0.3026
+     ],
+     "f1": [
+      0.1418,
+      0.2068
+     ],
+     "ap": [
+      0.0652,
+      0.1231
+     ],
+     "image_recall": [
+      0.5205,
+      0.6233
+     ],
+     "false_alarm_rate": [
+      0.3276,
+      0.3812
+     ],
+     "image_accuracy": [
+      0.6046,
+      0.6542
+     ],
+     "image_balanced_accuracy": [
+      0.579,
+      0.6388
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 646,
+      "rate": 0.4179
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0921
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.181
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3922
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 127,
+    "false_positives": 726,
+    "missed": 385,
+    "precision": 0.1489,
+    "recall": 0.248,
+    "f1": 0.1861,
+    "ap": 0.0925,
+    "image_recall": 0.5028,
+    "false_alarm_rate": 0.3209,
+    "image_accuracy": 0.64,
+    "image_balanced_accuracy": 0.5909,
+    "ci95": {
+     "precision": [
+      0.1222,
+      0.1796
+     ],
+     "recall": [
+      0.2038,
+      0.2989
+     ],
+     "f1": [
+      0.1538,
+      0.2194
+     ],
+     "ap": [
+      0.0677,
+      0.1275
+     ],
+     "image_recall": [
+      0.4494,
+      0.5513
+     ],
+     "false_alarm_rate": [
+      0.2942,
+      0.3468
+     ],
+     "image_accuracy": [
+      0.6155,
+      0.6642
+     ],
+     "image_balanced_accuracy": [
+      0.5605,
+      0.6193
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 577,
+      "rate": 0.3732
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 10,
+      "rate": 0.1266
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0658
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.181
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3922
+     }
+    }
+   }
+  }
+ },
+ "RoadAb-India, strict, IoU 0.1": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.0784,
+     0.0638,
+     0.0887
+    ],
+    "precision": [
+     0.1287,
+     0.1232,
+     0.1385
+    ],
+    "recall": [
+     0.2148,
+     0.1699,
+     0.2676
+    ],
+    "f1": [
+     0.1602,
+     0.1429,
+     0.1825
+    ],
+    "image_recall": [
+     0.425,
+     0.35,
+     0.5222
+    ],
+    "false_alarm_rate": [
+     0.391,
+     0.3281,
+     0.4292
+    ],
+    "image_balanced_accuracy": [
+     0.517,
+     0.4935,
+     0.5465
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.0789,
+     0.0635,
+     0.0885
+    ],
+    "precision": [
+     0.111,
+     0.1062,
+     0.118
+    ],
+    "recall": [
+     0.2546,
+     0.1758,
+     0.3184
+    ],
+    "f1": [
+     0.1519,
+     0.1412,
+     0.1593
+    ],
+    "image_recall": [
+     0.5695,
+     0.4306,
+     0.6972
+    ],
+    "false_alarm_rate": [
+     0.4664,
+     0.3265,
+     0.5502
+    ],
+    "image_balanced_accuracy": [
+     0.5515,
+     0.529,
+     0.5735
+    ]
+   },
+   "new": {
+    "ap": [
+     0.1542,
+     0.1521,
+     0.1559
+    ],
+    "precision": [
+     0.1916,
+     0.1773,
+     0.211
+    ],
+    "recall": [
+     0.3698,
+     0.3516,
+     0.4004
+    ],
+    "f1": [
+     0.2515,
+     0.2451,
+     0.2637
+    ],
+    "image_recall": [
+     0.5639,
+     0.5028,
+     0.6139
+    ],
+    "false_alarm_rate": [
+     0.3715,
+     0.3209,
+     0.4379
+    ],
+    "image_balanced_accuracy": [
+     0.5962,
+     0.588,
+     0.6096
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.0758,
+    "ci95": [
+     0.0504,
+     0.1036
+    ]
+   },
+   "old, halves": {
+    "difference": 0.0753,
+    "ci95": [
+     0.0492,
+     0.1049
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 106,
+    "false_positives": 747,
+    "missed": 406,
+    "precision": 0.1243,
+    "recall": 0.207,
+    "f1": 0.1553,
+    "ap": 0.0826,
+    "image_recall": 0.4028,
+    "false_alarm_rate": 0.4158,
+    "image_accuracy": 0.544,
+    "image_balanced_accuracy": 0.4935,
+    "ci95": {
+     "precision": [
+      0.0988,
+      0.1478
+     ],
+     "recall": [
+      0.1648,
+      0.2495
+     ],
+     "f1": [
+      0.1252,
+      0.1848
+     ],
+     "ap": [
+      0.0646,
+      0.111
+     ],
+     "image_recall": [
+      0.3516,
+      0.4531
+     ],
+     "false_alarm_rate": [
+      0.3862,
+      0.4437
+     ],
+     "image_accuracy": [
+      0.5198,
+      0.5675
+     ],
+     "image_balanced_accuracy": [
+      0.4645,
+      0.5205
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 659,
+      "rate": 0.4263
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0395
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.1207
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3676
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 137,
+    "false_positives": 852,
+    "missed": 375,
+    "precision": 0.1385,
+    "recall": 0.2676,
+    "f1": 0.1825,
+    "ap": 0.0887,
+    "image_recall": 0.5222,
+    "false_alarm_rate": 0.4292,
+    "image_accuracy": 0.56,
+    "image_balanced_accuracy": 0.5465,
+    "ci95": {
+     "precision": [
+      0.1166,
+      0.1642
+     ],
+     "recall": [
+      0.2242,
+      0.3129
+     ],
+     "f1": [
+      0.1548,
+      0.211
+     ],
+     "ap": [
+      0.072,
+      0.1156
+     ],
+     "image_recall": [
+      0.4698,
+      0.5782
+     ],
+     "false_alarm_rate": [
+      0.3995,
+      0.4555
+     ],
+     "image_accuracy": [
+      0.5356,
+      0.5861
+     ],
+     "image_balanced_accuracy": [
+      0.5161,
+      0.5782
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 713,
+      "rate": 0.4612
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 18,
+      "rate": 0.2278
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0263
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.1638
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4755
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.21,
+    "match_iou": 0.1,
+    "true_positives": 87,
+    "false_positives": 619,
+    "missed": 425,
+    "precision": 0.1232,
+    "recall": 0.1699,
+    "f1": 0.1429,
+    "ap": 0.0638,
+    "image_recall": 0.35,
+    "false_alarm_rate": 0.3281,
+    "image_accuracy": 0.6006,
+    "image_balanced_accuracy": 0.511,
+    "ci95": {
+     "precision": [
+      0.0965,
+      0.1528
+     ],
+     "recall": [
+      0.1331,
+      0.2103
+     ],
+     "f1": [
+      0.1141,
+      0.1741
+     ],
+     "ap": [
+      0.0498,
+      0.0872
+     ],
+     "image_recall": [
+      0.299,
+      0.4006
+     ],
+     "false_alarm_rate": [
+      0.2986,
+      0.3527
+     ],
+     "image_accuracy": [
+      0.5762,
+      0.6266
+     ],
+     "image_balanced_accuracy": [
+      0.4808,
+      0.5404
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 529,
+      "rate": 0.3422
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 12,
+      "rate": 0.1519
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0921
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0905
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.2892
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 138,
+    "false_positives": 1129,
+    "missed": 374,
+    "precision": 0.1089,
+    "recall": 0.2695,
+    "f1": 0.1551,
+    "ap": 0.0885,
+    "image_recall": 0.5806,
+    "false_alarm_rate": 0.5225,
+    "image_accuracy": 0.5003,
+    "image_balanced_accuracy": 0.529,
+    "ci95": {
+     "precision": [
+      0.0911,
+      0.1272
+     ],
+     "recall": [
+      0.2214,
+      0.3171
+     ],
+     "f1": [
+      0.1305,
+      0.1793
+     ],
+     "ap": [
+      0.072,
+      0.1161
+     ],
+     "image_recall": [
+      0.5282,
+      0.6331
+     ],
+     "false_alarm_rate": [
+      0.4941,
+      0.5536
+     ],
+     "image_accuracy": [
+      0.4737,
+      0.5254
+     ],
+     "image_balanced_accuracy": [
+      0.5,
+      0.5593
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 853,
+      "rate": 0.5517
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 17,
+      "rate": 0.2152
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0658
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2069
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4167
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 163,
+    "false_positives": 1372,
+    "missed": 349,
+    "precision": 0.1062,
+    "recall": 0.3184,
+    "f1": 0.1593,
+    "ap": 0.0847,
+    "image_recall": 0.6972,
+    "false_alarm_rate": 0.5502,
+    "image_accuracy": 0.5046,
+    "image_balanced_accuracy": 0.5735,
+    "ci95": {
+     "precision": [
+      0.0891,
+      0.1243
+     ],
+     "recall": [
+      0.2716,
+      0.3708
+     ],
+     "f1": [
+      0.1352,
+      0.1833
+     ],
+     "ap": [
+      0.0679,
+      0.1111
+     ],
+     "image_recall": [
+      0.6483,
+      0.7438
+     ],
+     "false_alarm_rate": [
+      0.5219,
+      0.5783
+     ],
+     "image_accuracy": [
+      0.4813,
+      0.5302
+     ],
+     "image_balanced_accuracy": [
+      0.5449,
+      0.6025
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 918,
+      "rate": 0.5938
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 29,
+      "rate": 0.3671
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0921
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2371
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.4951
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 90,
+    "false_positives": 673,
+    "missed": 422,
+    "precision": 0.118,
+    "recall": 0.1758,
+    "f1": 0.1412,
+    "ap": 0.0635,
+    "image_recall": 0.4306,
+    "false_alarm_rate": 0.3265,
+    "image_accuracy": 0.6197,
+    "image_balanced_accuracy": 0.552,
+    "ci95": {
+     "precision": [
+      0.0955,
+      0.1436
+     ],
+     "recall": [
+      0.1382,
+      0.2147
+     ],
+     "f1": [
+      0.113,
+      0.1691
+     ],
+     "ap": [
+      0.0502,
+      0.0854
+     ],
+     "image_recall": [
+      0.3778,
+      0.4797
+     ],
+     "false_alarm_rate": [
+      0.3008,
+      0.3535
+     ],
+     "image_accuracy": [
+      0.5954,
+      0.6429
+     ],
+     "image_balanced_accuracy": [
+      0.5224,
+      0.5785
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 559,
+      "rate": 0.3616
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 9,
+      "rate": 0.1139
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.0658
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.0905
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.3137
+     }
+    }
+   },
+   "halves-india": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.27,
+    "match_iou": 0.1,
+    "true_positives": 205,
+    "false_positives": 951,
+    "missed": 307,
+    "precision": 0.1773,
+    "recall": 0.4004,
+    "f1": 0.2458,
+    "ap": 0.1559,
+    "image_recall": 0.6139,
+    "false_alarm_rate": 0.4379,
+    "image_accuracy": 0.5735,
+    "image_balanced_accuracy": 0.588,
+    "ci95": {
+     "precision": [
+      0.1501,
+      0.2058
+     ],
+     "recall": [
+      0.347,
+      0.4542
+     ],
+     "f1": [
+      0.212,
+      0.2806
+     ],
+     "ap": [
+      0.1238,
+      0.1981
+     ],
+     "image_recall": [
+      0.5621,
+      0.6676
+     ],
+     "false_alarm_rate": [
+      0.4101,
+      0.4673
+     ],
+     "image_accuracy": [
+      0.5478,
+      0.5996
+     ],
+     "image_balanced_accuracy": [
+      0.5574,
+      0.6181
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 764,
+      "rate": 0.4942
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.1447
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2845
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.6275
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 183,
+    "false_positives": 798,
+    "missed": 329,
+    "precision": 0.1865,
+    "recall": 0.3574,
+    "f1": 0.2451,
+    "ap": 0.1546,
+    "image_recall": 0.575,
+    "false_alarm_rate": 0.3557,
+    "image_accuracy": 0.6289,
+    "image_balanced_accuracy": 0.6096,
+    "ci95": {
+     "precision": [
+      0.1586,
+      0.2178
+     ],
+     "recall": [
+      0.3064,
+      0.4108
+     ],
+     "f1": [
+      0.211,
+      0.2799
+     ],
+     "ap": [
+      0.1228,
+      0.1951
+     ],
+     "image_recall": [
+      0.5205,
+      0.6233
+     ],
+     "false_alarm_rate": [
+      0.3276,
+      0.3812
+     ],
+     "image_accuracy": [
+      0.6046,
+      0.6542
+     ],
+     "image_balanced_accuracy": [
+      0.579,
+      0.6388
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 646,
+      "rate": 0.4179
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 11,
+      "rate": 0.1392
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.1974
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2629
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.5245
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 1625,
+    "images_with_potholes": 360,
+    "true_potholes": 512,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 180,
+    "false_positives": 673,
+    "missed": 332,
+    "precision": 0.211,
+    "recall": 0.3516,
+    "f1": 0.2637,
+    "ap": 0.1521,
+    "image_recall": 0.5028,
+    "false_alarm_rate": 0.3209,
+    "image_accuracy": 0.64,
+    "image_balanced_accuracy": 0.5909,
+    "ci95": {
+     "precision": [
+      0.1786,
+      0.2454
+     ],
+     "recall": [
+      0.299,
+      0.4069
+     ],
+     "f1": [
+      0.2263,
+      0.2989
+     ],
+     "ap": [
+      0.1212,
+      0.1926
+     ],
+     "image_recall": [
+      0.4494,
+      0.5513
+     ],
+     "false_alarm_rate": [
+      0.2942,
+      0.3468
+     ],
+     "image_accuracy": [
+      0.6155,
+      0.6642
+     ],
+     "image_balanced_accuracy": [
+      0.5605,
+      0.6193
+     ]
+    },
+    "false_alarms_by_kind": {
+     "damage": {
+      "images": 1546,
+      "with_false_alarm": 577,
+      "rate": 0.3732
+     },
+     "no damage": {
+      "images": 79,
+      "with_false_alarm": 10,
+      "rate": 0.1266
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 76,
+      "recall": 0.1579
+     },
+     "0.5% to 2%": {
+      "potholes": 232,
+      "recall": 0.2198
+     },
+     "over 2%": {
+      "potholes": 204,
+      "recall": 0.5735
+     }
+    }
+   }
+  }
+ },
+ "Brazil, main, IoU 0.5": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.1158,
+     0.0758,
+     0.1623
+    ],
+    "precision": [
+     0.1544,
+     0.1228,
+     0.2049
+    ],
+    "recall": [
+     0.2482,
+     0.1873,
+     0.3139
+    ],
+    "f1": [
+     0.1868,
+     0.1484,
+     0.2225
+    ],
+    "image_recall": [
+     0.4167,
+     0.3596,
+     0.5205
+    ],
+    "false_alarm_rate": [
+     0.0631,
+     0.0443,
+     0.0874
+    ],
+    "image_balanced_accuracy": [
+     0.6768,
+     0.651,
+     0.7166
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.115,
+     0.1032,
+     0.1248
+    ],
+    "precision": [
+     0.0823,
+     0.0745,
+     0.0887
+    ],
+    "recall": [
+     0.3277,
+     0.3066,
+     0.3577
+    ],
+    "f1": [
+     0.1315,
+     0.1198,
+     0.1421
+    ],
+    "image_recall": [
+     0.5548,
+     0.5445,
+     0.5651
+    ],
+    "false_alarm_rate": [
+     0.1577,
+     0.1456,
+     0.1676
+    ],
+    "image_balanced_accuracy": [
+     0.6985,
+     0.6884,
+     0.7046
+    ]
+   },
+   "new": {
+    "ap": [
+     0.478,
+     0.4668,
+     0.4947
+    ],
+    "precision": [
+     0.2386,
+     0.2246,
+     0.2605
+    ],
+    "recall": [
+     0.7129,
+     0.6788,
+     0.7348
+    ],
+    "f1": [
+     0.3569,
+     0.3429,
+     0.3765
+    ],
+    "image_recall": [
+     0.806,
+     0.774,
+     0.8288
+    ],
+    "false_alarm_rate": [
+     0.0804,
+     0.0694,
+     0.0869
+    ],
+    "image_balanced_accuracy": [
+     0.8628,
+     0.8523,
+     0.8719
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.3621,
+    "ci95": [
+     0.205,
+     0.5079
+    ]
+   },
+   "old, halves": {
+    "difference": 0.3629,
+    "ci95": [
+     0.2047,
+     0.4975
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 100,
+    "false_positives": 388,
+    "missed": 311,
+    "precision": 0.2049,
+    "recall": 0.2433,
+    "f1": 0.2225,
+    "ap": 0.1094,
+    "image_recall": 0.3699,
+    "false_alarm_rate": 0.0443,
+    "image_accuracy": 0.9309,
+    "image_balanced_accuracy": 0.6628,
+    "ci95": {
+     "precision": [
+      0.0383,
+      0.3249
+     ],
+     "recall": [
+      0.0616,
+      0.386
+     ],
+     "f1": [
+      0.0459,
+      0.3331
+     ],
+     "ap": [
+      0.0056,
+      0.2261
+     ],
+     "image_recall": [
+      0.1214,
+      0.5412
+     ],
+     "false_alarm_rate": [
+      0.0234,
+      0.0688
+     ],
+     "image_accuracy": [
+      0.9034,
+      0.9496
+     ],
+     "image_balanced_accuracy": [
+      0.5402,
+      0.739
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 401,
+      "rate": 0.0581
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.1465
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.4059
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.5135
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 77,
+    "false_positives": 550,
+    "missed": 334,
+    "precision": 0.1228,
+    "recall": 0.1873,
+    "f1": 0.1484,
+    "ap": 0.0758,
+    "image_recall": 0.3596,
+    "false_alarm_rate": 0.0576,
+    "image_accuracy": 0.9178,
+    "image_balanced_accuracy": 0.651,
+    "ci95": {
+     "precision": [
+      0.0224,
+      0.1886
+     ],
+     "recall": [
+      0.0476,
+      0.2838
+     ],
+     "f1": [
+      0.0292,
+      0.2128
+     ],
+     "ap": [
+      0.0055,
+      0.1397
+     ],
+     "image_recall": [
+      0.1472,
+      0.5181
+     ],
+     "false_alarm_rate": [
+      0.0384,
+      0.0969
+     ],
+     "image_accuracy": [
+      0.8758,
+      0.9391
+     ],
+     "image_balanced_accuracy": [
+      0.5507,
+      0.7151
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 486,
+      "rate": 0.0704
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.0769
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.3663
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.5135
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.21,
+    "match_iou": 0.5,
+    "true_positives": 129,
+    "false_positives": 822,
+    "missed": 282,
+    "precision": 0.1356,
+    "recall": 0.3139,
+    "f1": 0.1894,
+    "ap": 0.1623,
+    "image_recall": 0.5205,
+    "false_alarm_rate": 0.0874,
+    "image_accuracy": 0.896,
+    "image_balanced_accuracy": 0.7166,
+    "ci95": {
+     "precision": [
+      0.0228,
+      0.2424
+     ],
+     "recall": [
+      0.0865,
+      0.4864
+     ],
+     "f1": [
+      0.0368,
+      0.3064
+     ],
+     "ap": [
+      0.0115,
+      0.2928
+     ],
+     "image_recall": [
+      0.2797,
+      0.6877
+     ],
+     "false_alarm_rate": [
+      0.0452,
+      0.1366
+     ],
+     "image_accuracy": [
+      0.8482,
+      0.9347
+     ],
+     "image_balanced_accuracy": [
+      0.5944,
+      0.7904
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 730,
+      "rate": 0.1057
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.1868
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.5446
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.6216
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.17,
+    "match_iou": 0.5,
+    "true_positives": 147,
+    "false_positives": 1511,
+    "missed": 264,
+    "precision": 0.0887,
+    "recall": 0.3577,
+    "f1": 0.1421,
+    "ap": 0.1032,
+    "image_recall": 0.5651,
+    "false_alarm_rate": 0.1599,
+    "image_accuracy": 0.8284,
+    "image_balanced_accuracy": 0.7026,
+    "ci95": {
+     "precision": [
+      0.012,
+      0.2112
+     ],
+     "recall": [
+      0.0942,
+      0.5128
+     ],
+     "f1": [
+      0.021,
+      0.28
+     ],
+     "ap": [
+      0.0048,
+      0.2735
+     ],
+     "image_recall": [
+      0.3249,
+      0.7147
+     ],
+     "false_alarm_rate": [
+      0.0858,
+      0.2159
+     ],
+     "image_accuracy": [
+      0.7756,
+      0.8934
+     ],
+     "image_balanced_accuracy": [
+      0.5774,
+      0.7795
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 1223,
+      "rate": 0.1771
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.3004
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.4851
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.4324
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 126,
+    "false_positives": 1566,
+    "missed": 285,
+    "precision": 0.0745,
+    "recall": 0.3066,
+    "f1": 0.1198,
+    "ap": 0.117,
+    "image_recall": 0.5445,
+    "false_alarm_rate": 0.1676,
+    "image_accuracy": 0.8202,
+    "image_balanced_accuracy": 0.6884,
+    "ci95": {
+     "precision": [
+      0.0157,
+      0.1437
+     ],
+     "recall": [
+      0.1196,
+      0.448
+     ],
+     "f1": [
+      0.0276,
+      0.2099
+     ],
+     "ap": [
+      0.0115,
+      0.2188
+     ],
+     "image_recall": [
+      0.3455,
+      0.6856
+     ],
+     "false_alarm_rate": [
+      0.1108,
+      0.2282
+     ],
+     "image_accuracy": [
+      0.7639,
+      0.8725
+     ],
+     "image_balanced_accuracy": [
+      0.5954,
+      0.7465
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 1268,
+      "rate": 0.1836
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.2015
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.5743
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.3514
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.24,
+    "match_iou": 0.5,
+    "true_positives": 131,
+    "false_positives": 1432,
+    "missed": 280,
+    "precision": 0.0838,
+    "recall": 0.3187,
+    "f1": 0.1327,
+    "ap": 0.1248,
+    "image_recall": 0.5548,
+    "false_alarm_rate": 0.1456,
+    "image_accuracy": 0.8418,
+    "image_balanced_accuracy": 0.7046,
+    "ci95": {
+     "precision": [
+      0.0127,
+      0.1717
+     ],
+     "recall": [
+      0.0922,
+      0.4821
+     ],
+     "f1": [
+      0.0223,
+      0.2457
+     ],
+     "ap": [
+      0.0095,
+      0.2352
+     ],
+     "image_recall": [
+      0.3259,
+      0.7066
+     ],
+     "false_alarm_rate": [
+      0.0963,
+      0.1913
+     ],
+     "image_accuracy": [
+      0.7991,
+      0.8858
+     ],
+     "image_balanced_accuracy": [
+      0.5892,
+      0.7719
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 1125,
+      "rate": 0.1629
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.2234
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.5149
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.4865
+     }
+    }
+   },
+   "halves-india": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.27,
+    "match_iou": 0.5,
+    "true_positives": 298,
+    "false_positives": 1029,
+    "missed": 113,
+    "precision": 0.2246,
+    "recall": 0.7251,
+    "f1": 0.3429,
+    "ap": 0.4668,
+    "image_recall": 0.8151,
+    "false_alarm_rate": 0.0869,
+    "image_accuracy": 0.9089,
+    "image_balanced_accuracy": 0.8641,
+    "ci95": {
+     "precision": [
+      0.1167,
+      0.3956
+     ],
+     "recall": [
+      0.5243,
+      0.8209
+     ],
+     "f1": [
+      0.193,
+      0.5018
+     ],
+     "ap": [
+      0.1888,
+      0.5928
+     ],
+     "image_recall": [
+      0.6621,
+      0.9057
+     ],
+     "false_alarm_rate": [
+      0.0429,
+      0.1423
+     ],
+     "image_accuracy": [
+      0.8576,
+      0.951
+     ],
+     "image_balanced_accuracy": [
+      0.7927,
+      0.8963
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 813,
+      "rate": 0.1177
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.7216
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.7228
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.7568
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 279,
+    "false_positives": 792,
+    "missed": 132,
+    "precision": 0.2605,
+    "recall": 0.6788,
+    "f1": 0.3765,
+    "ap": 0.4947,
+    "image_recall": 0.774,
+    "false_alarm_rate": 0.0694,
+    "image_accuracy": 0.924,
+    "image_balanced_accuracy": 0.8523,
+    "ci95": {
+     "precision": [
+      0.123,
+      0.4889
+     ],
+     "recall": [
+      0.4641,
+      0.7912
+     ],
+     "f1": [
+      0.1998,
+      0.5437
+     ],
+     "ap": [
+      0.2265,
+      0.6065
+     ],
+     "image_recall": [
+      0.5882,
+      0.8822
+     ],
+     "false_alarm_rate": [
+      0.0264,
+      0.1213
+     ],
+     "image_accuracy": [
+      0.8789,
+      0.9633
+     ],
+     "image_balanced_accuracy": [
+      0.7664,
+      0.8926
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 685,
+      "rate": 0.0992
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.6996
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.6832
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.5135
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.29,
+    "match_iou": 0.5,
+    "true_positives": 302,
+    "false_positives": 1007,
+    "missed": 109,
+    "precision": 0.2307,
+    "recall": 0.7348,
+    "f1": 0.3512,
+    "ap": 0.4724,
+    "image_recall": 0.8288,
+    "false_alarm_rate": 0.085,
+    "image_accuracy": 0.9114,
+    "image_balanced_accuracy": 0.8719,
+    "ci95": {
+     "precision": [
+      0.1263,
+      0.4056
+     ],
+     "recall": [
+      0.545,
+      0.8321
+     ],
+     "f1": [
+      0.2081,
+      0.5079
+     ],
+     "ap": [
+      0.2231,
+      0.5974
+     ],
+     "image_recall": [
+      0.6882,
+      0.9171
+     ],
+     "false_alarm_rate": [
+      0.0432,
+      0.1359
+     ],
+     "image_accuracy": [
+      0.8658,
+      0.9503
+     ],
+     "image_balanced_accuracy": [
+      0.8054,
+      0.9029
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 804,
+      "rate": 0.1164
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.7546
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.6931
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.7027
+     }
+    }
+   }
+  }
+ },
+ "Brazil, main, IoU 0.1": {
+  "average_low_high": {
+   "old, whole photo": {
+    "ap": [
+     0.1713,
+     0.1169,
+     0.2259
+    ],
+    "precision": [
+     0.2044,
+     0.1627,
+     0.2643
+    ],
+    "recall": [
+     0.3309,
+     0.2482,
+     0.4307
+    ],
+    "f1": [
+     0.2478,
+     0.1965,
+     0.287
+    ],
+    "image_recall": [
+     0.4167,
+     0.3596,
+     0.5205
+    ],
+    "false_alarm_rate": [
+     0.0631,
+     0.0443,
+     0.0874
+    ],
+    "image_balanced_accuracy": [
+     0.6768,
+     0.651,
+     0.7166
+    ]
+   },
+   "old, halves": {
+    "ap": [
+     0.158,
+     0.1442,
+     0.1755
+    ],
+    "precision": [
+     0.1105,
+     0.0999,
+     0.1164
+    ],
+    "recall": [
+     0.4396,
+     0.4112,
+     0.4647
+    ],
+    "f1": [
+     0.1766,
+     0.1607,
+     0.1846
+    ],
+    "image_recall": [
+     0.5548,
+     0.5445,
+     0.5651
+    ],
+    "false_alarm_rate": [
+     0.1577,
+     0.1456,
+     0.1676
+    ],
+    "image_balanced_accuracy": [
+     0.6985,
+     0.6884,
+     0.7046
+    ]
+   },
+   "new": {
+    "ap": [
+     0.5168,
+     0.505,
+     0.5329
+    ],
+    "precision": [
+     0.2549,
+     0.2419,
+     0.2792
+    ],
+    "recall": [
+     0.7616,
+     0.7275,
+     0.781
+    ],
+    "f1": [
+     0.3813,
+     0.3694,
+     0.4035
+    ],
+    "image_recall": [
+     0.806,
+     0.774,
+     0.8288
+    ],
+    "false_alarm_rate": [
+     0.0804,
+     0.0694,
+     0.0869
+    ],
+    "image_balanced_accuracy": [
+     0.8628,
+     0.8523,
+     0.8719
+    ]
+   }
+  },
+  "new_minus": {
+   "old, whole photo": {
+    "difference": 0.3455,
+    "ci95": [
+     0.2247,
+     0.4861
+    ]
+   },
+   "old, halves": {
+    "difference": 0.3588,
+    "ci95": [
+     0.2264,
+     0.4949
+    ]
+   }
+  },
+  "runs": {
+   "gentle, whole photo": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 129,
+    "false_positives": 359,
+    "missed": 282,
+    "precision": 0.2643,
+    "recall": 0.3139,
+    "f1": 0.287,
+    "ap": 0.1711,
+    "image_recall": 0.3699,
+    "false_alarm_rate": 0.0443,
+    "image_accuracy": 0.9309,
+    "image_balanced_accuracy": 0.6628,
+    "ci95": {
+     "precision": [
+      0.058,
+      0.4236
+     ],
+     "recall": [
+      0.1006,
+      0.4636
+     ],
+     "f1": [
+      0.0757,
+      0.4067
+     ],
+     "ap": [
+      0.0172,
+      0.3193
+     ],
+     "image_recall": [
+      0.1214,
+      0.5412
+     ],
+     "false_alarm_rate": [
+      0.0234,
+      0.0688
+     ],
+     "image_accuracy": [
+      0.9034,
+      0.9496
+     ],
+     "image_balanced_accuracy": [
+      0.5402,
+      0.739
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 401,
+      "rate": 0.0581
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.2198
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.4752
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.5676
+     }
+    }
+   },
+   "gentle-2, whole photo": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 102,
+    "false_positives": 525,
+    "missed": 309,
+    "precision": 0.1627,
+    "recall": 0.2482,
+    "f1": 0.1965,
+    "ap": 0.1169,
+    "image_recall": 0.3596,
+    "false_alarm_rate": 0.0576,
+    "image_accuracy": 0.9178,
+    "image_balanced_accuracy": 0.651,
+    "ci95": {
+     "precision": [
+      0.042,
+      0.2636
+     ],
+     "recall": [
+      0.0909,
+      0.3357
+     ],
+     "f1": [
+      0.0576,
+      0.2718
+     ],
+     "ap": [
+      0.0171,
+      0.195
+     ],
+     "image_recall": [
+      0.1472,
+      0.5181
+     ],
+     "false_alarm_rate": [
+      0.0384,
+      0.0969
+     ],
+     "image_accuracy": [
+      0.8758,
+      0.9391
+     ],
+     "image_balanced_accuracy": [
+      0.5507,
+      0.7151
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 486,
+      "rate": 0.0704
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.1319
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.4455
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.5676
+     }
+    }
+   },
+   "gentle-3, whole photo": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.21,
+    "match_iou": 0.1,
+    "true_positives": 177,
+    "false_positives": 774,
+    "missed": 234,
+    "precision": 0.1861,
+    "recall": 0.4307,
+    "f1": 0.2599,
+    "ap": 0.2259,
+    "image_recall": 0.5205,
+    "false_alarm_rate": 0.0874,
+    "image_accuracy": 0.896,
+    "image_balanced_accuracy": 0.7166,
+    "ci95": {
+     "precision": [
+      0.0464,
+      0.3275
+     ],
+     "recall": [
+      0.1849,
+      0.5912
+     ],
+     "f1": [
+      0.0743,
+      0.3959
+     ],
+     "ap": [
+      0.0324,
+      0.3712
+     ],
+     "image_recall": [
+      0.2797,
+      0.6877
+     ],
+     "false_alarm_rate": [
+      0.0452,
+      0.1366
+     ],
+     "image_accuracy": [
+      0.8482,
+      0.9347
+     ],
+     "image_balanced_accuracy": [
+      0.5944,
+      0.7904
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 730,
+      "rate": 0.1057
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.3297
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.6238
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.6486
+     }
+    }
+   },
+   "gentle, halves": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.17,
+    "match_iou": 0.1,
+    "true_positives": 191,
+    "false_positives": 1467,
+    "missed": 220,
+    "precision": 0.1152,
+    "recall": 0.4647,
+    "f1": 0.1846,
+    "ap": 0.1442,
+    "image_recall": 0.5651,
+    "false_alarm_rate": 0.1599,
+    "image_accuracy": 0.8284,
+    "image_balanced_accuracy": 0.7026,
+    "ci95": {
+     "precision": [
+      0.0276,
+      0.263
+     ],
+     "recall": [
+      0.2326,
+      0.5879
+     ],
+     "f1": [
+      0.0495,
+      0.349
+     ],
+     "ap": [
+      0.016,
+      0.3389
+     ],
+     "image_recall": [
+      0.3249,
+      0.7147
+     ],
+     "false_alarm_rate": [
+      0.0858,
+      0.2159
+     ],
+     "image_accuracy": [
+      0.7756,
+      0.8934
+     ],
+     "image_balanced_accuracy": [
+      0.5774,
+      0.7795
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 1223,
+      "rate": 0.1771
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.4322
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.5446
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.4865
+     }
+    }
+   },
+   "gentle-2, halves": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 169,
+    "false_positives": 1523,
+    "missed": 242,
+    "precision": 0.0999,
+    "recall": 0.4112,
+    "f1": 0.1607,
+    "ap": 0.1543,
+    "image_recall": 0.5445,
+    "false_alarm_rate": 0.1676,
+    "image_accuracy": 0.8202,
+    "image_balanced_accuracy": 0.6884,
+    "ci95": {
+     "precision": [
+      0.0293,
+      0.1872
+     ],
+     "recall": [
+      0.2113,
+      0.5477
+     ],
+     "f1": [
+      0.0526,
+      0.2682
+     ],
+     "ap": [
+      0.0247,
+      0.2715
+     ],
+     "image_recall": [
+      0.3455,
+      0.6856
+     ],
+     "false_alarm_rate": [
+      0.1108,
+      0.2282
+     ],
+     "image_accuracy": [
+      0.7639,
+      0.8725
+     ],
+     "image_balanced_accuracy": [
+      0.5954,
+      0.7465
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 1268,
+      "rate": 0.1836
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.326
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.6238
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.4595
+     }
+    }
+   },
+   "gentle-3, halves": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.24,
+    "match_iou": 0.1,
+    "true_positives": 182,
+    "false_positives": 1381,
+    "missed": 229,
+    "precision": 0.1164,
+    "recall": 0.4428,
+    "f1": 0.1844,
+    "ap": 0.1755,
+    "image_recall": 0.5548,
+    "false_alarm_rate": 0.1456,
+    "image_accuracy": 0.8418,
+    "image_balanced_accuracy": 0.7046,
+    "ci95": {
+     "precision": [
+      0.0308,
+      0.2309
+     ],
+     "recall": [
+      0.2236,
+      0.5714
+     ],
+     "f1": [
+      0.0539,
+      0.3175
+     ],
+     "ap": [
+      0.0269,
+      0.3047
+     ],
+     "image_recall": [
+      0.3259,
+      0.7066
+     ],
+     "false_alarm_rate": [
+      0.0963,
+      0.1913
+     ],
+     "image_accuracy": [
+      0.7991,
+      0.8858
+     ],
+     "image_balanced_accuracy": [
+      0.5892,
+      0.7719
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 1125,
+      "rate": 0.1629
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.3626
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.6238
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.5405
+     }
+    }
+   },
+   "halves-india": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.27,
+    "match_iou": 0.1,
+    "true_positives": 321,
+    "false_positives": 1006,
+    "missed": 90,
+    "precision": 0.2419,
+    "recall": 0.781,
+    "f1": 0.3694,
+    "ap": 0.5125,
+    "image_recall": 0.8151,
+    "false_alarm_rate": 0.0869,
+    "image_accuracy": 0.9089,
+    "image_balanced_accuracy": 0.8641,
+    "ci95": {
+     "precision": [
+      0.129,
+      0.4239
+     ],
+     "recall": [
+      0.6098,
+      0.8773
+     ],
+     "f1": [
+      0.2148,
+      0.5371
+     ],
+     "ap": [
+      0.2339,
+      0.6423
+     ],
+     "image_recall": [
+      0.6621,
+      0.9057
+     ],
+     "false_alarm_rate": [
+      0.0429,
+      0.1423
+     ],
+     "image_accuracy": [
+      0.8576,
+      0.951
+     ],
+     "image_balanced_accuracy": [
+      0.7927,
+      0.8963
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 813,
+      "rate": 0.1177
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.7729
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.7822
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.8378
+     }
+    }
+   },
+   "halves-india-2": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 299,
+    "false_positives": 772,
+    "missed": 112,
+    "precision": 0.2792,
+    "recall": 0.7275,
+    "f1": 0.4035,
+    "ap": 0.5329,
+    "image_recall": 0.774,
+    "false_alarm_rate": 0.0694,
+    "image_accuracy": 0.924,
+    "image_balanced_accuracy": 0.8523,
+    "ci95": {
+     "precision": [
+      0.1367,
+      0.5164
+     ],
+     "recall": [
+      0.5338,
+      0.8492
+     ],
+     "f1": [
+      0.2229,
+      0.5753
+     ],
+     "ap": [
+      0.2689,
+      0.6507
+     ],
+     "image_recall": [
+      0.5882,
+      0.8822
+     ],
+     "false_alarm_rate": [
+      0.0264,
+      0.1213
+     ],
+     "image_accuracy": [
+      0.8789,
+      0.9633
+     ],
+     "image_balanced_accuracy": [
+      0.7664,
+      0.8926
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 685,
+      "rate": 0.0992
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.7436
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.7327
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.5946
+     }
+    }
+   },
+   "halves-india-3": {
+    "images": 6907,
+    "images_with_potholes": 292,
+    "true_potholes": 411,
+    "threshold": 0.29,
+    "match_iou": 0.1,
+    "true_positives": 319,
+    "false_positives": 990,
+    "missed": 92,
+    "precision": 0.2437,
+    "recall": 0.7762,
+    "f1": 0.3709,
+    "ap": 0.505,
+    "image_recall": 0.8288,
+    "false_alarm_rate": 0.085,
+    "image_accuracy": 0.9114,
+    "image_balanced_accuracy": 0.8719,
+    "ci95": {
+     "precision": [
+      0.1364,
+      0.4247
+     ],
+     "recall": [
+      0.6144,
+      0.8708
+     ],
+     "f1": [
+      0.2279,
+      0.5361
+     ],
+     "ap": [
+      0.2498,
+      0.6361
+     ],
+     "image_recall": [
+      0.6882,
+      0.9171
+     ],
+     "false_alarm_rate": [
+      0.0432,
+      0.1359
+     ],
+     "image_accuracy": [
+      0.8658,
+      0.9503
+     ],
+     "image_balanced_accuracy": [
+      0.8054,
+      0.9029
+     ]
+    },
+    "false_alarms_by_kind": {
+     "brazil": {
+      "images": 6907,
+      "with_false_alarm": 804,
+      "rate": 0.1164
+     }
+    },
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 273,
+      "recall": 0.7949
+     },
+     "0.5% to 2%": {
+      "potholes": 101,
+      "recall": 0.7525
+     },
+     "over 2%": {
+      "potholes": 37,
+      "recall": 0.7027
+     }
+    }
+   }
+  }
+ },
+ "new_is_better": true
+}
