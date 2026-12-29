@@ -262,6 +262,7 @@ All of it can be downloaded by anyone. The large sets are not in this repository
 | [RDD2022](https://doi.org/10.6084/m9.figshare.21431547), India, Japan and Czechia | Training and testing the detectors | CC BY-SA 4.0 |
 | [BR-RoadDefects-GoPro](https://doi.org/10.5281/zenodo.24990106), Brazil | Training the second detector, false alarms per km | CC BY 4.0 |
 | 762 photos from five Indian sets, [listed here](pothole_detector_retraining/README_SECOND.md) | Training the second detector | Mixed, two are non-commercial |
+| Cutting false alarms by counting a pothole only when several video frames show it | 1,047 test clips from Turkey, 544 potholes | Did not pass: 59% of false alarms are left (needed under 50%) and 84% of the potholes found before are kept: [details](pothole_detector_retraining/README_VIDEO.md) |
 | [RoadAb-India 2026](https://zenodo.org/records/21701636) | Testing only | CC BY 4.0 |
 | [Indian Roads](https://www.kaggle.com/datasets/mitangshu11/indian-roads-dataset) | Training the retrained detector, and one test | Not stated |
 | [CARD](https://huggingface.co/CARD-Data), Germany, camera and laser | Checking distance, size and depth | CC BY 4.0 |

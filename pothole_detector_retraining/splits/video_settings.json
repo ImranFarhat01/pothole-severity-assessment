@@ -1,0 +1,40 @@
+{
+ "today": {
+  "found": 0.37254901960784315,
+  "false_per_clean_clip": 0.522889842632332
+ },
+ "careful, video": {
+  "frames": 8,
+  "sure": 0.15,
+  "found": 0.3065953654188948,
+  "false_per_clean_clip": 0.3397711015736767
+ },
+ "careful, one frame": {
+  "frames": 1,
+  "sure": 0.3,
+  "found": 0.3502673796791444,
+  "false_per_clean_clip": 0.4513590844062947
+ },
+ "strict, video": {
+  "frames": 10,
+  "sure": 0.25,
+  "found": 0.19340463458110516,
+  "false_per_clean_clip": 0.12589413447782546
+ },
+ "strict, one frame": {
+  "frames": 1,
+  "sure": 0.4,
+  "found": 0.22816399286987524,
+  "false_per_clean_clip": 0.23462088698140202
+ },
+ "careful, three together": {
+  "sure": 0.13,
+  "found": 0.3342245989304813,
+  "false_per_clean_clip": 0.31759656652360513
+ },
+ "strict, three together": {
+  "sure": 0.2,
+  "found": 0.1925133689839572,
+  "false_per_clean_clip": 0.1630901287553648
+ }
+}

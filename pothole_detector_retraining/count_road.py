@@ -1,6 +1,7 @@
 """False alarms per km and share of real potholes found on the Brazil test drives.
 
-  python count_road.py FOLDER      the folder of final_second.py, after `detect` (trains and runs nothing)
+  python count_road.py FOLDER          the folder of final_second.py, after `detect` (trains and runs nothing)
+  python count_road.py FOLDER video    only the stricter confidences of README_VIDEO.md, an extra
 
 Rules: README_SECOND.md, "Counting per km".
 """
@@ -77,11 +78,16 @@ def summary(counts, clusters):
                    for k, v in point.items()})
 
 
-def main(folder):
+def main(folder, video=False):
     choice = json.loads((folder / "second_compare.json").read_text())["scores"]
     items, use, out = F.brazil(folder), keep(folder), {}
     clusters = [m["cluster"] for m, u in zip(items, use) if u]
-    for group, ways in {"old": [F.way(m, True) for m in F.OLD], "new": F.NEW}.items():
+    groups = {"old": [F.way(m, True) for m in F.OLD], "new": F.NEW}
+    if video:
+        chosen = json.loads((F.run.HERE / "splits" / "video_settings.json").read_text())
+        groups = {name: F.NEW for name in chosen if "one frame" in name}
+    for group, ways in groups.items():
+        sure = {w: chosen[group]["sure"] if video else choice[w]["threshold"] for w in ways}
         runs = []
         for w in ways:
             found = [im for i in range(0, len(items), F.PART)
@@ -90,11 +96,11 @@ def main(folder):
             runs.append(M.merge_doubles([f for f, u in zip(found, use) if u], choice[w]["overlap"]))
         for iou in (0.1, 0.5):
             for name, top in (("main strip", TOP), ("wider strip", 600 / 1080)):
-                counts = [[count(im, choice[w]["threshold"], iou, top) for im in r] for w, r in zip(ways, runs)]
+                counts = [[count(im, sure[w], iou, top) for im in r] for w, r in zip(ways, runs)]
                 out[f"{group}, IoU {iou}, {name}"] = summary(counts, clusters)
-    (folder / "count_road.json").write_text(json.dumps(out, indent=1))
+    (folder / ("count_road_strict.json" if video else "count_road.json")).write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), sys.argv[2:] == ["video"])
