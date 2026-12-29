@@ -170,3 +170,18 @@ The village road test needs false alarms per km and the share of real potholes f
 - **Distance:** the paper says one photo per 5 m. At the survey's 60 to 80 km/h, frame numbers give 3.3 to 5 m, and the movement of objects gives about 3.5 m. So both 5 m and 3.3 m are reported, and the shorter one gives more false alarms per km.
 - **Answer:** the average of the three new runs, with a 95% range from resampling recordings. The old detector, photos without a labelled pothole in the strip, and a wider strip (from row 600) are reported beside it.
 - **Limits:** these are highways in Brazil, in the same dataset the new detector trained on, so the numbers are probably too kind for Indian village roads. RoadAb-India is not a drive and gives no numbers per km.
+
+### Result: it finds far more real potholes, and raises far more false alarms
+
+Averages of three runs, 95% ranges over 24 recordings, 195 labelled potholes in the strip.
+
+| Main rule, IoU 0.1 | Old, whole photos | New |
+|---|---|---|
+| Real potholes found | 41% (12 to 56%) | **82%** (62 to 91%) |
+| False alarms per km, at 5 m per photo | 4.9 (1.7 to 11.0) | **14.6** (3.2 to 30.5) |
+| False alarms per km, at 3.3 m per photo | 7.5 (2.6 to 16.7) | **22.1** (4.9 to 46.3) |
+| The same in photos without a real pothole in the strip, 5 m | 4.5 (1.6 to 9.8) | 12.6 (3.0 to 25.7) |
+
+These drives have 5.9 labelled potholes per km at 5 m per photo (8.9 at 3.3 m). So for each real pothole it finds, the new detector raises about 3 false alarms. With IoU 0.5 it finds 78% and raises 14.8 per km. The wider strip gives 80% and 16.2 per km.
+
+**What this means:** the first village road test assumed that false alarms shrink when a road has few potholes, for example 0.44 per km at 1 pothole per km. The measured number is many times higher, so that assumption was too kind. False alarms differ a lot between recordings, so the average alone is not enough for the road test. Every number: [count_road.json](count_road.json).
