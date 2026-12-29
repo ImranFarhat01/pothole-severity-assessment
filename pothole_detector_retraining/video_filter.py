@@ -166,6 +166,41 @@ def table(c, frames, sure):
     return np.array([(a, b, f * k["clean"], k["clean"], f * (not k["clean"])) for (a, b, f), k in zip(j, c)], float)
 
 
+def fuse(found, overlap=0.45):
+    """One frame, several models: boxes of the same thing become one, its confidence is the sum shared by all models."""
+    b = np.concatenate([np.asarray(x[0], float).reshape(-1, 4) for x in found])
+    c = np.concatenate([np.asarray(x[1], float) for x in found])
+    model = np.repeat(np.arange(len(found)), [len(x[1]) for x in found])
+    m, free, boxes, conf = M.iou_matrix(b, b), np.ones(len(b), bool), [], []
+    for i in np.argsort(-c, kind="stable"):
+        if free[i]:
+            near = free & (m[i] >= overlap)
+            best = [j[np.argmax(c[j])] for j in (np.flatnonzero(near & (model == k)) for k in range(len(found))) if len(j)]
+            free &= ~near
+            boxes.append(np.average(b[best], 0, c[best]))
+            conf.append(c[best].sum() / len(found))
+    return np.array(boxes).reshape(-1, 4), np.array(conf)
+
+
+def together(data):
+    """The clips with tracks made from all models at once."""
+    out = []
+    for same in zip(*data.values()):
+        frames = [[([], []) for _ in range(16)] for _ in same]
+        for f, k in zip(frames, same):
+            for t, b, c in (x for track in k["tracks"] for x in track):
+                f[t][0].append(b)
+                f[t][1].append(c)
+        out.append({**same[0], "tracks": tracks([fuse([f[t] for f in frames]) for t in range(16)])})
+    return out
+
+
+def table_together(c, sure):
+    """As table, but a track counts if its confidence averaged over all 16 frames is at least sure."""
+    kept = [{**k, "tracks": [t for t in k["tracks"] if sum(x[2] for x in t) / 16 >= sure]} for k in c]
+    return table(kept, 1, 0)
+
+
 def rates(t):
     n = t.sum(0)
     return n[1] / n[0], n[2] / n[3]   # share of potholes found, false alarms per clean clip
@@ -191,6 +226,11 @@ def cmd_choose(folder):
         for way, g in (("video", grid), ("one frame", {k: v for k, v in grid.items() if k[0] == 1})):
             p = pick(g, now[0], keep)
             out[f"{name}, {way}"] = p and dict(frames=p[0], sure=p[1], found=grid[p][0], false_per_clean_clip=grid[p][1])
+    joined = together(data)
+    grid_joined = {(1, s): rates(table_together(joined, s)) for s in np.arange(0.02, 0.6, 0.01).round(2).tolist()}
+    for name, keep in KEEP.items():
+        p = pick(grid_joined, now[0], keep)
+        out[f"{name}, three together"] = p and dict(sure=p[1], found=grid_joined[p][0], false_per_clean_clip=grid_joined[p][1])
     SETTINGS.write_text(json.dumps(out, indent=1))
     (folder / "practice_grid.json").write_text(json.dumps([(*k, *v) for k, v in grid.items()]))
     print(json.dumps(out, indent=1))
@@ -212,10 +252,12 @@ def compare(new, old, clusters, resamples=RESAMPLES):
 def cmd_score(folder):
     data, base, chosen = {m: load(folder, m, "test") for m in NEW}, today(folder), json.loads(SETTINGS.read_text())
     places = [k["place"] for k in data[NEW[0]]]
+    joined = together(data)
     old, out, tables = [table(data[m], *base[m]) for m in NEW], {}, {}
     for name, s in chosen.items():
         if s and name != "today":
-            tables[name] = [table(data[m], s["frames"], s["sure"]) for m in NEW]
+            tables[name] = ([table_together(joined, s["sure"])] * len(NEW) if "together" in name
+                            else [table(data[m], s["frames"], s["sure"]) for m in NEW])
             out[name] = dict(setting=s, **compare(tables[name], old, places), counts=[t.sum(0).tolist() for t in tables[name]])
     for name in KEEP:
         if f"{name}, video" in tables and f"{name}, one frame" in tables:

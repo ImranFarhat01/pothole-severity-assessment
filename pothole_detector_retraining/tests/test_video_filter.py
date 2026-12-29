@@ -44,3 +44,17 @@ def test_compare_gives_what_is_left():
     new = [np.array([[1, 1, 0, 0, 0], [0, 0, 1, 1, 0]] * 5, float)]
     out = V.compare(new, old, [i // 2 for i in range(10)], 50)
     assert out["false_left"]["value"] == 0.25 and out["found_kept"]["value"] == 1.0
+
+
+def test_fuse_joins_one_thing_and_shares_confidence():
+    a, b = [0.1, 0.1, 0.3, 0.3], [0.6, 0.6, 0.8, 0.8]
+    boxes, conf = V.fuse([([a], [0.9]), ([a, b], [0.6, 0.3]), ([], [])])
+    assert np.allclose(boxes, [a, b]) and np.allclose(conf, [0.5, 0.1])
+
+
+def test_together_needs_a_confident_track_over_the_whole_clip():
+    k = dict(real=[], uncertain=[], clean=True)
+    data = {"a": [{**k, "tracks": V.tracks(frames(moving(16, 0.6), moving(1, 0.9, x=0.8)))}], "b": [{**k, "tracks": []}]}
+    c = V.together(data)
+    assert V.table_together(c, 0.2)[0].tolist() == [0, 0, 1, 1, 0]
+    assert V.table_together(c, 0.4)[0].tolist() == [0, 0, 0, 1, 0]
