@@ -1,6 +1,6 @@
 # Third round: more Indian roads, and things that look like potholes
 
-The second detector found only 3 or 4 of 26 potholes marked by eye on village roads ([README_VILLAGE.md](README_VILLAGE.md)), and most of its false alarms on real drives were real things such as manhole covers and worn patches ([README_VIDEO.md](README_VIDEO.md)). README_SECOND.md said that no recipe would follow. The user reopened that on 31 December 2026. This round trains the **same network with the same settings**. Only the training photos change.
+The second detector found only 3 or 4 of 26 potholes marked by eye on village roads ([README_VILLAGE.md](README_VILLAGE.md)), and most of its false alarms on real drives were real things such as manhole covers and worn patches ([README_VIDEO.md](README_VIDEO.md)). README_SECOND.md said that no recipe would follow. The user reopened that on 31 December 2026. This round trains the **same network with the same learning rate**. What changes is the training photos.
 
 ## Rules, fixed on 31 December 2026 before any test photo was marked or searched
 
@@ -10,6 +10,7 @@ The second detector found only 3 or 4 of 26 potholes marked by eye on village ro
 - Tests that are used up and can no longer judge anything: the test part of RDD2022 India, RoadAb-India, the Brazil test part and the Turkish clips. Their patches, covers, cracks and clean roads stay in as examples of what is not a pothole. They can never be quoted as a test again.
 - Mapillary village photos from the training blocks only, marked by Claude by eye.
 - Indian Roads (Kaggle) stays out, because its licence is unknown.
+- **Start:** each of the three runs continues from one of the three `halves-india` models, so it already knows what the second detector learned. At most 40 epochs, stopping after 12 without a better score (`third_kaggle.py`). Fixed before training.
 
 **Validation photos** (they choose the best epoch, the confidence and the overlap): the RDD2022 India and Brazil validation photos as before, plus village photos from training blocks that are kept out of training.
 
