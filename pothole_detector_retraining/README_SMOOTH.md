@@ -46,6 +46,7 @@ App detector at confidence 0.15:
 - DataCluster can't settle it: one shooting session holds 123 of its 166 potholes, and there the smooth way found 47 against 49.
 - With the labels as published, on all photos: average gain +0.020, range -0.014 to 0.044. With `gentle`: +0.019, range -0.064 to 0.045. Both point the same way and neither is certain.
 - The true boxes are one reviewer's judgement (Claude), and only clear potholes were kept, which favours big and near ones. So use the figures to compare the two ways, not as the detector's accuracy.
-- These photos are now used up for this question. The app was not changed.
+- These photos are now used up for this question.
+- After the result, the app was switched to the smooth way as a judgement call, not because of a pass: it was better on average on all three photo sets, including RoadAb-India, and raised no extra false alarms. Don't describe it as proven. Photos up to 1,280 px are searched exactly as before.
 
 All numbers: `smooth_test.json`.

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("ultralytics")
-from unified_pothole_pipeline.scripts.unified_pipeline import UnifiedPotholePipeline
+from unified_pothole_pipeline.scripts.unified_pipeline import UnifiedPotholePipeline, shrink_smoothly
 
 SAMPLES = Path(__file__).resolve().parents[1] / "streamlit_app" / "samples"
 
@@ -38,3 +38,16 @@ def test_shock_does_not_change_the_size(pipeline):
         entries = json.loads(Path(result["report_path"]).read_text())
         sizes.append([e["dimensions"] for e in entries])
     assert sizes[0] == sizes[1] and sizes[0]
+
+
+def test_only_big_photos_are_shrunk():
+    small = np.zeros((720, 1280, 3), np.uint8)
+    assert shrink_smoothly(small) is small
+    assert shrink_smoothly(np.zeros((3000, 4000, 3), np.uint8)).shape == (960, 1280, 3)
+
+
+def test_boxes_of_a_big_photo_are_in_its_own_pixels(pipeline):
+    photo = cv2.imread(str(SAMPLES / "India_000100.jpg"))
+    big = cv2.resize(photo, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
+    box, big_box = pipeline.detect(photo)[0][0], pipeline.detect(big)[0][0]
+    assert np.allclose(big_box / 4, box, atol=0.03 * max(photo.shape))

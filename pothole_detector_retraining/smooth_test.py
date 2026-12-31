@@ -24,15 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "unified_pothole_pipeline" / "scripts"))
 CONFIDENCE, OVERLAP, RESAMPLES = 0.15, 0.35, 2000  # the app's own settings
 MAX_LOSS, MAX_MORE_ALARMS = 0.02, 0.05
-SMOOTH_SIDE = 1280  # longest side in pixels after the smooth shrink
 SETS, WAYS = ("CMIRD", "DataCluster"), ("now", "smooth")
-
-
-def shrink_smoothly(img):
-    """A smaller copy of a big photo, with nearby pixels averaged."""
-    import cv2
-    scale = SMOOTH_SIDE / max(img.shape[:2])
-    return cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else img
 
 
 def read(path):
@@ -101,7 +93,7 @@ def photos(work):
 def detect(work, part, parts):
     import cv2
     from ultralytics import YOLO
-    from unified_pipeline import MIN_BOX_PX
+    from unified_pipeline import MIN_BOX_PX, shrink_smoothly
     models = {"app": YOLO(str(ROOT / "unified_pothole_pipeline" / "models" / "best_pothole_model.pt")),
               "gentle": YOLO(str(work / "gentle.pt"))}
     out = {}

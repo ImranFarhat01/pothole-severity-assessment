@@ -33,6 +33,20 @@ from pothole_3d import UNKNOWN_LENGTH_RATIO, from_photo
 from road_geometry import DEFAULT_CAMERA, box_geometry, depth_prior_cm
 
 MIN_BOX_PX = 10    # Smaller boxes are too rough to size
+SMOOTH_SIDE = 1280  # Longest side in pixels of the copy that the detector searches
+
+
+def shrink_smoothly(img_bgr):
+    """A smaller copy of a big photo, with nearby pixels averaged.
+
+    YOLO shrinks photos to 640 px by skipping pixels, which leaves false speckle on
+    big photos. Better on average on new Indian photos, but the test did not pass
+    its rule: pothole_detector_retraining/README_SMOOTH.md.
+    """
+    scale = SMOOTH_SIDE / max(img_bgr.shape[:2])
+    if scale >= 1:
+        return img_bgr
+    return cv2.resize(img_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
 class UnifiedPotholePipeline:
     def __init__(self, pipeline_root=None):
@@ -125,8 +139,9 @@ class UnifiedPotholePipeline:
 
     def detect(self, img_bgr, conf_thresh=0.15):
         """Potholes in one frame as a list of (box in pixels, confidence)."""
-        result = self.yolo_model.predict(img_bgr, conf=conf_thresh, iou=0.35, verbose=False)[0]
-        found = zip(result.boxes.xyxy.cpu().numpy(), result.boxes.conf.cpu().numpy())
+        result = self.yolo_model.predict(shrink_smoothly(img_bgr), conf=conf_thresh, iou=0.35, verbose=False)[0]
+        h, w = img_bgr.shape[:2]
+        found = zip(result.boxes.xyxyn.cpu().numpy() * (w, h, w, h), result.boxes.conf.cpu().numpy())
         return [(box, conf) for box, conf in found if min(box[2] - box[0], box[3] - box[1]) >= MIN_BOX_PX]
 
     # ── MASTER END-TO-END EXECUTION ──
