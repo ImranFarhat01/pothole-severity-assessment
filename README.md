@@ -205,6 +205,8 @@ An earlier test assumed fewer false alarms and gave 62% to 78%, which was too ki
 | Second detector against the retrained one, on new Indian photos | 1,625 test photos (RoadAb-India, many taken on foot), 512 potholes, average of 3 trainings each | AP50 0.109 against 0.050 (gain 0.059, 95% range 0.035 to 0.087). Recall 0.26, precision 0.17 |
 | App detector, with big photos shrunk more smoothly first | 896 new Indian photos from two sets, 307 potholes | Did not pass: AP50 gain 0.036, 95% range -0.027 to 0.070. The app uses it anyway, because it was better on average, but the gain is not proven: [details](pothole_detector_retraining/README_SMOOTH.md) |
 | Same two detectors, counted along a drive | 24 Brazilian highway recordings, 195 potholes | 82% of potholes found against 42%, but 14.6 false alarms per km against 4.9 |
+| Same two detectors, on real Indian village roads | 38 km of street photos on 125 village roads in Madhya Pradesh, alarms judged by eye | 1.6 false alarms per km against 2.0, but only 3 or 4 of 26 potholes marked by eye were found, against 1: [details](pothole_detector_retraining/README_VILLAGE.md) |
+| Cutting false alarms by counting a pothole only when several video frames show it | 1,047 test clips from Turkey, 544 potholes | Did not pass: 59% of false alarms are left (needed under 50%) and 84% of the potholes found before are kept: [details](pothole_detector_retraining/README_VIDEO.md) |
 | Retrained detector without Indian Roads in its training, tested on that dataset | 1,898 photos (Indian Roads) | Almost complete failure: AP50 0.019, 4% of pothole photos caught |
 | Distance formula, with the camera measured | 2,793 car photos with laser scans (RSRD, China) | Typical error 4.7%, or 1.4% with a tilt correction |
 | Distance formula, with the camera measured | 261 boxes in 204 car photos with laser scans (CARD, 7 German roads) | Typical error 1.8% |
@@ -263,13 +265,13 @@ All of it can be downloaded by anyone. The large sets are not in this repository
 | [RDD2022](https://doi.org/10.6084/m9.figshare.21431547), India, Japan and Czechia | Training and testing the detectors | CC BY-SA 4.0 |
 | [BR-RoadDefects-GoPro](https://doi.org/10.5281/zenodo.24990106), Brazil | Training the second detector, false alarms per km | CC BY 4.0 |
 | 762 photos from five Indian sets, [listed here](pothole_detector_retraining/README_SECOND.md) | Training the second detector | Mixed, two are non-commercial |
-| Cutting false alarms by counting a pothole only when several video frames show it | 1,047 test clips from Turkey, 544 potholes | Did not pass: 59% of false alarms are left (needed under 50%) and 84% of the potholes found before are kept: [details](pothole_detector_retraining/README_VIDEO.md) |
 | [RoadAb-India 2026](https://zenodo.org/records/21701636) | Testing only | CC BY 4.0 |
 | [Indian Roads](https://www.kaggle.com/datasets/mitangshu11/indian-roads-dataset) | Training the retrained detector, and one test | Not stated |
 | [CARD](https://huggingface.co/CARD-Data), Germany, camera and laser | Checking distance, size and depth | CC BY 4.0 |
 | [RSRD](https://thu-rsxd.com/rsrd/), China, camera and laser | Checking distance and depth | CC BY-NC |
 | [Stereo pothole datasets](https://github.com/ruirangerfan/stereo_pothole_datasets) | Checking depth | MIT |
 | Phone shaking from 5 drives in Pittsburgh, [arXiv 1710.02595](https://arxiv.org/abs/1710.02595) | Finding potholes from shaking | Not confirmed |
+| [Mapillary](https://www.mapillary.com) street photos, 3,485 used | Testing the detectors on village roads | CC BY-SA 4.0 |
 | Government rural road data (PMGSY, 2022) | Village roads and people | Government Open Data License of India |
 | Overture Maps and Microsoft Road Detections | Comparing road maps | ODbL |
 
