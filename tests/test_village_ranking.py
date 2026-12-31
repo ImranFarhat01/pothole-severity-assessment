@@ -82,3 +82,22 @@ def test_measured_false_alarms_do_not_depend_on_potholes():
 def test_wide_range_gives_uneven_roads():
     import measured_rates_test as mr
     assert mr.shape_of({"value": 2.0, "ci95": [0.5, 3.5]}) < 1 < mr.shape_of({"value": 2.0, "ci95": [1.9, 2.1]})
+
+
+def test_village_rates_match_the_published_counts():
+    import village_test as vt
+    rates = vt.load_rates()
+    assert np.isclose(rates["km"].sum(), 38.2, atol=0.05) and np.isclose(rates["worth"], 10.9, atol=0.05)
+    draws = np.array([vt.draw(rates, "new", vt.SETTINGS[0], np.random.default_rng(i)) for i in range(2000)])
+    assert np.isclose(draws[:, 0].mean(), 1.62, atol=0.1)
+    assert np.isclose(draws[:, 1].mean(), (10 / 78 * rates["worth"] + 0.5) / (rates["worth"] + 1), atol=0.01)
+
+
+def test_village_evenness_and_counts():
+    import village_test as vt
+    rng, km = np.random.default_rng(0), np.full(20000, 2.0)
+    count = rng.poisson(rng.gamma(0.5, 3.0 / 0.5, 20000) * km)[:, None].astype(float)
+    assert np.isclose(vt.shape_of(count, km), 0.5, rtol=0.1)
+    out = vt.simulate(km, np.ones((3, 2)), 5, 2.0, {"new": (3.0, 0.2)}, {"new": 0.5}, rng)
+    for name in ("new", "new, even"):
+        assert np.isclose(out[name].sum(), 20000 * 2 * (5 * 0.2 + 3.0) * (1 + rt.HEIGHT_ERROR ** 2), rtol=0.05)

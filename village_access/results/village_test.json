@@ -1,0 +1,893 @@
+{
+  "note": "Potholes are simulated. Rates come from 38.2 km of village roads in Madhya Pradesh.",
+  "rates_used": {
+    "new, unclear left out": {
+      "false_per_km": [
+        1.616,
+        0.998,
+        2.24
+      ],
+      "found": [
+        0.159,
+        0.021,
+        0.4
+      ],
+      "evenness": 0.65
+    },
+    "new, unclear counted as wrong": {
+      "false_per_km": [
+        2.143,
+        1.237,
+        3.505
+      ],
+      "found": [
+        0.158,
+        0.017,
+        0.392
+      ],
+      "evenness": 0.54
+    },
+    "old, unclear left out": {
+      "false_per_km": [
+        1.975,
+        1.057,
+        3.592
+      ],
+      "found": [
+        0.077,
+        0.002,
+        0.268
+      ],
+      "evenness": 0.37
+    },
+    "old, unclear counted as wrong": {
+      "false_per_km": [
+        2.352,
+        1.336,
+        4.167
+      ],
+      "found": [
+        0.076,
+        0.001,
+        0.273
+      ],
+      "evenness": 0.37
+    }
+  },
+  "good_enough_to_choose": {
+    "unclear left out, 1 per km, uneven": false,
+    "unclear left out, 1 per km, more even": false,
+    "unclear left out, 5 per km, uneven": false,
+    "unclear left out, 5 per km, more even": false,
+    "unclear left out, 20 per km, uneven": false,
+    "unclear left out, 20 per km, more even": false,
+    "unclear counted as wrong, 1 per km, uneven": false,
+    "unclear counted as wrong, 1 per km, more even": false,
+    "unclear counted as wrong, 5 per km, uneven": false,
+    "unclear counted as wrong, 5 per km, more even": false,
+    "unclear counted as wrong, 20 per km, uneven": false,
+    "unclear counted as wrong, 20 per km, more even": false
+  },
+  "camera_adds_something": {
+    "unclear left out, 1 per km, uneven": false,
+    "unclear left out, 1 per km, more even": false,
+    "unclear left out, 5 per km, uneven": false,
+    "unclear left out, 5 per km, more even": false,
+    "unclear left out, 20 per km, uneven": true,
+    "unclear left out, 20 per km, more even": false,
+    "unclear counted as wrong, 1 per km, uneven": false,
+    "unclear counted as wrong, 1 per km, more even": false,
+    "unclear counted as wrong, 5 per km, uneven": false,
+    "unclear counted as wrong, 5 per km, more even": false,
+    "unclear counted as wrong, 20 per km, uneven": true,
+    "unclear counted as wrong, 20 per km, more even": false
+  },
+  "new_detector_is_better": {
+    "unclear left out, 1 per km, uneven": false,
+    "unclear left out, 1 per km, more even": false,
+    "unclear left out, 5 per km, uneven": false,
+    "unclear left out, 5 per km, more even": false,
+    "unclear left out, 20 per km, uneven": false,
+    "unclear left out, 20 per km, more even": false,
+    "unclear counted as wrong, 1 per km, uneven": false,
+    "unclear counted as wrong, 1 per km, more even": false,
+    "unclear counted as wrong, 5 per km, uneven": false,
+    "unclear counted as wrong, 5 per km, more even": false,
+    "unclear counted as wrong, 20 per km, uneven": false,
+    "unclear counted as wrong, 20 per km, more even": false
+  },
+  "results": {
+    "unclear left out, 1 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.373,
+          0.32,
+          0.453
+        ],
+        "old": [
+          0.317,
+          0.267,
+          0.392
+        ],
+        "new, even": [
+          0.453,
+          0.402,
+          0.522
+        ],
+        "old, even": [
+          0.43,
+          0.386,
+          0.496
+        ],
+        "people only": [
+          0.386,
+          0.36,
+          0.413
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.438,
+          0.32,
+          0.525
+        ],
+        "old": [
+          0.524,
+          0.404,
+          0.6
+        ],
+        "new, even": [
+          0.336,
+          0.25,
+          0.396
+        ],
+        "old, even": [
+          0.365,
+          0.287,
+          0.422
+        ],
+        "people only": [
+          0.427,
+          0.393,
+          0.461
+        ]
+      },
+      "new_minus_people_only": [
+        0.011,
+        -0.084,
+        0.097
+      ],
+      "new_minus_old": [
+        -0.086,
+        -0.214,
+        0.059
+      ]
+    },
+    "unclear left out, 1 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.438,
+          0.387,
+          0.514
+        ],
+        "old": [
+          0.366,
+          0.328,
+          0.418
+        ],
+        "new, even": [
+          0.559,
+          0.508,
+          0.61
+        ],
+        "old, even": [
+          0.543,
+          0.5,
+          0.59
+        ],
+        "people only": [
+          0.499,
+          0.472,
+          0.53
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.352,
+          0.263,
+          0.421
+        ],
+        "old": [
+          0.447,
+          0.35,
+          0.502
+        ],
+        "new, even": [
+          0.219,
+          0.165,
+          0.268
+        ],
+        "old, even": [
+          0.235,
+          0.192,
+          0.275
+        ],
+        "people only": [
+          0.285,
+          0.262,
+          0.312
+        ]
+      },
+      "new_minus_people_only": [
+        0.067,
+        -0.021,
+        0.137
+      ],
+      "new_minus_old": [
+        -0.095,
+        -0.193,
+        0.021
+      ]
+    },
+    "unclear left out, 5 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.522,
+          0.368,
+          0.673
+        ],
+        "old": [
+          0.393,
+          0.292,
+          0.608
+        ],
+        "new, even": [
+          0.591,
+          0.459,
+          0.714
+        ],
+        "old, even": [
+          0.505,
+          0.421,
+          0.685
+        ],
+        "people only": [
+          0.402,
+          0.371,
+          0.43
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.257,
+          0.129,
+          0.451
+        ],
+        "old": [
+          0.409,
+          0.168,
+          0.558
+        ],
+        "new, even": [
+          0.192,
+          0.095,
+          0.326
+        ],
+        "old, even": [
+          0.274,
+          0.116,
+          0.373
+        ],
+        "people only": [
+          0.399,
+          0.358,
+          0.434
+        ]
+      },
+      "new_minus_people_only": [
+        -0.142,
+        -0.281,
+        0.042
+      ],
+      "new_minus_old": [
+        -0.152,
+        -0.374,
+        0.145
+      ]
+    },
+    "unclear left out, 5 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.566,
+          0.43,
+          0.712
+        ],
+        "old": [
+          0.442,
+          0.356,
+          0.615
+        ],
+        "new, even": [
+          0.672,
+          0.576,
+          0.769
+        ],
+        "old, even": [
+          0.619,
+          0.549,
+          0.713
+        ],
+        "people only": [
+          0.533,
+          0.506,
+          0.562
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.206,
+          0.09,
+          0.346
+        ],
+        "old": [
+          0.336,
+          0.168,
+          0.457
+        ],
+        "new, even": [
+          0.119,
+          0.053,
+          0.199
+        ],
+        "old, even": [
+          0.158,
+          0.084,
+          0.211
+        ],
+        "people only": [
+          0.241,
+          0.217,
+          0.267
+        ]
+      },
+      "new_minus_people_only": [
+        -0.034,
+        -0.153,
+        0.112
+      ],
+      "new_minus_old": [
+        -0.13,
+        -0.298,
+        0.113
+      ]
+    },
+    "unclear left out, 20 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.688,
+          0.464,
+          0.834
+        ],
+        "old": [
+          0.525,
+          0.301,
+          0.804
+        ],
+        "new, even": [
+          0.731,
+          0.532,
+          0.842
+        ],
+        "old, even": [
+          0.615,
+          0.424,
+          0.842
+        ],
+        "people only": [
+          0.405,
+          0.375,
+          0.433
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.122,
+          0.037,
+          0.324
+        ],
+        "old": [
+          0.266,
+          0.051,
+          0.544
+        ],
+        "new, even": [
+          0.091,
+          0.03,
+          0.236
+        ],
+        "old, even": [
+          0.179,
+          0.035,
+          0.357
+        ],
+        "people only": [
+          0.394,
+          0.364,
+          0.425
+        ]
+      },
+      "new_minus_people_only": [
+        -0.272,
+        -0.363,
+        -0.084
+      ],
+      "new_minus_old": [
+        -0.144,
+        -0.43,
+        0.132
+      ]
+    },
+    "unclear left out, 20 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.707,
+          0.524,
+          0.825
+        ],
+        "old": [
+          0.56,
+          0.372,
+          0.78
+        ],
+        "new, even": [
+          0.769,
+          0.65,
+          0.846
+        ],
+        "old, even": [
+          0.696,
+          0.584,
+          0.83
+        ],
+        "people only": [
+          0.541,
+          0.518,
+          0.571
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.095,
+          0.033,
+          0.221
+        ],
+        "old": [
+          0.216,
+          0.052,
+          0.436
+        ],
+        "new, even": [
+          0.057,
+          0.022,
+          0.125
+        ],
+        "old, even": [
+          0.101,
+          0.03,
+          0.19
+        ],
+        "people only": [
+          0.23,
+          0.206,
+          0.252
+        ]
+      },
+      "new_minus_people_only": [
+        -0.135,
+        -0.206,
+        0.0
+      ],
+      "new_minus_old": [
+        -0.121,
+        -0.348,
+        0.087
+      ]
+    },
+    "unclear counted as wrong, 1 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.358,
+          0.31,
+          0.433
+        ],
+        "old": [
+          0.309,
+          0.267,
+          0.376
+        ],
+        "new, even": [
+          0.45,
+          0.395,
+          0.513
+        ],
+        "old, even": [
+          0.427,
+          0.387,
+          0.489
+        ],
+        "people only": [
+          0.386,
+          0.354,
+          0.413
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.459,
+          0.35,
+          0.535
+        ],
+        "old": [
+          0.536,
+          0.417,
+          0.599
+        ],
+        "new, even": [
+          0.337,
+          0.259,
+          0.398
+        ],
+        "old, even": [
+          0.366,
+          0.287,
+          0.417
+        ],
+        "people only": [
+          0.425,
+          0.389,
+          0.469
+        ]
+      },
+      "new_minus_people_only": [
+        0.034,
+        -0.067,
+        0.113
+      ],
+      "new_minus_old": [
+        -0.077,
+        -0.187,
+        0.032
+      ]
+    },
+    "unclear counted as wrong, 1 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.419,
+          0.371,
+          0.477
+        ],
+        "old": [
+          0.366,
+          0.329,
+          0.431
+        ],
+        "new, even": [
+          0.562,
+          0.522,
+          0.603
+        ],
+        "old, even": [
+          0.548,
+          0.512,
+          0.586
+        ],
+        "people only": [
+          0.499,
+          0.467,
+          0.526
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.377,
+          0.297,
+          0.442
+        ],
+        "old": [
+          0.449,
+          0.349,
+          0.498
+        ],
+        "new, even": [
+          0.215,
+          0.172,
+          0.256
+        ],
+        "old, even": [
+          0.229,
+          0.187,
+          0.266
+        ],
+        "people only": [
+          0.287,
+          0.254,
+          0.317
+        ]
+      },
+      "new_minus_people_only": [
+        0.09,
+        0.0,
+        0.157
+      ],
+      "new_minus_old": [
+        -0.072,
+        -0.165,
+        0.036
+      ]
+    },
+    "unclear counted as wrong, 5 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.484,
+          0.339,
+          0.664
+        ],
+        "old": [
+          0.382,
+          0.288,
+          0.553
+        ],
+        "new, even": [
+          0.568,
+          0.438,
+          0.722
+        ],
+        "old, even": [
+          0.498,
+          0.412,
+          0.642
+        ],
+        "people only": [
+          0.404,
+          0.375,
+          0.435
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.295,
+          0.133,
+          0.47
+        ],
+        "old": [
+          0.419,
+          0.218,
+          0.559
+        ],
+        "new, even": [
+          0.213,
+          0.099,
+          0.339
+        ],
+        "old, even": [
+          0.281,
+          0.147,
+          0.374
+        ],
+        "people only": [
+          0.397,
+          0.361,
+          0.438
+        ]
+      },
+      "new_minus_people_only": [
+        -0.102,
+        -0.262,
+        0.079
+      ],
+      "new_minus_old": [
+        -0.124,
+        -0.352,
+        0.169
+      ]
+    },
+    "unclear counted as wrong, 5 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.533,
+          0.408,
+          0.66
+        ],
+        "old": [
+          0.437,
+          0.354,
+          0.565
+        ],
+        "new, even": [
+          0.664,
+          0.579,
+          0.749
+        ],
+        "old, even": [
+          0.622,
+          0.56,
+          0.7
+        ],
+        "people only": [
+          0.534,
+          0.507,
+          0.559
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.233,
+          0.122,
+          0.377
+        ],
+        "old": [
+          0.341,
+          0.189,
+          0.46
+        ],
+        "new, even": [
+          0.124,
+          0.069,
+          0.196
+        ],
+        "old, even": [
+          0.155,
+          0.093,
+          0.207
+        ],
+        "people only": [
+          0.239,
+          0.22,
+          0.263
+        ]
+      },
+      "new_minus_people_only": [
+        -0.006,
+        -0.124,
+        0.126
+      ],
+      "new_minus_old": [
+        -0.107,
+        -0.283,
+        0.066
+      ]
+    },
+    "unclear counted as wrong, 20 per km, uneven": {
+      "same_top5": {
+        "new": [
+          0.665,
+          0.445,
+          0.825
+        ],
+        "old": [
+          0.522,
+          0.308,
+          0.765
+        ],
+        "new, even": [
+          0.721,
+          0.567,
+          0.85
+        ],
+        "old, even": [
+          0.615,
+          0.443,
+          0.804
+        ],
+        "people only": [
+          0.405,
+          0.377,
+          0.43
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.137,
+          0.036,
+          0.317
+        ],
+        "old": [
+          0.266,
+          0.073,
+          0.533
+        ],
+        "new, even": [
+          0.098,
+          0.026,
+          0.213
+        ],
+        "old, even": [
+          0.178,
+          0.049,
+          0.341
+        ],
+        "people only": [
+          0.393,
+          0.363,
+          0.427
+        ]
+      },
+      "new_minus_people_only": [
+        -0.255,
+        -0.362,
+        -0.076
+      ],
+      "new_minus_old": [
+        -0.129,
+        -0.443,
+        0.149
+      ]
+    },
+    "unclear counted as wrong, 20 per km, more even": {
+      "same_top5": {
+        "new": [
+          0.679,
+          0.484,
+          0.81
+        ],
+        "old": [
+          0.555,
+          0.372,
+          0.775
+        ],
+        "new, even": [
+          0.761,
+          0.63,
+          0.844
+        ],
+        "old, even": [
+          0.699,
+          0.567,
+          0.824
+        ],
+        "people only": [
+          0.541,
+          0.513,
+          0.567
+        ]
+      },
+      "need_missed": {
+        "new": [
+          0.116,
+          0.038,
+          0.272
+        ],
+        "old": [
+          0.222,
+          0.056,
+          0.436
+        ],
+        "new, even": [
+          0.063,
+          0.024,
+          0.136
+        ],
+        "old, even": [
+          0.101,
+          0.031,
+          0.199
+        ],
+        "people only": [
+          0.231,
+          0.211,
+          0.253
+        ]
+      },
+      "new_minus_people_only": [
+        -0.115,
+        -0.192,
+        0.041
+      ],
+      "new_minus_old": [
+        -0.106,
+        -0.338,
+        0.134
+      ]
+    }
+  }
+}
