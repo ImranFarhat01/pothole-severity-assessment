@@ -33,19 +33,6 @@ from pothole_3d import UNKNOWN_LENGTH_RATIO, from_photo
 from road_geometry import DEFAULT_CAMERA, box_geometry, depth_prior_cm
 
 MIN_BOX_PX = 10    # Smaller boxes are too rough to size
-SMOOTH_SIDE = 1280  # Longest side in pixels of the copy that the detector searches
-
-
-def shrink_smoothly(img_bgr):
-    """A smaller copy of a big photo, with nearby pixels averaged.
-
-    YOLO shrinks photos to 640 px by picking a few pixels and skipping the rest,
-    which leaves false speckle on big photos. Averaging first avoids that.
-    """
-    scale = SMOOTH_SIDE / max(img_bgr.shape[:2])
-    if scale >= 1:
-        return img_bgr
-    return cv2.resize(img_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
 class UnifiedPotholePipeline:
     def __init__(self, pipeline_root=None):

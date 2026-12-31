@@ -21,3 +21,31 @@ On RoadAb-India this raised AP50 from 0.062 to 0.109 (2026-12-30). That was foun
 - `halves-india` is left out, because it was trained on some of these photos.
 - Known limit: the app detector's training script names RDD2022, Indian Roads and Bharat Pothole, not these two sets. The photo list itself is lost, so an overlap can't be ruled out fully.
 - The result is reported whatever it shows.
+
+## Result, 2026-12-31: did not pass
+
+The average gain is positive, but its range reaches below zero, so rule 1 fails. Rules 2 and 3 hold.
+
+| AP50 gain | Value | 95% range |
+|---|---|---|
+| Average of the two sets (decides) | +0.036 | -0.027 to 0.070 |
+| CMIRD, vehicle camera | +0.030 | 0.001 to 0.056 |
+| DataCluster, on foot | +0.041 | -0.081 to 0.108 |
+
+App detector at confidence 0.15:
+
+| | CMIRD now | CMIRD smooth | DataCluster now | DataCluster smooth |
+|---|---|---|---|---|
+| Photos (with potholes), potholes | 817 (109), 141 | same | 79 (79), 166 | same |
+| AP50 | 0.094 | 0.124 | 0.350 | 0.391 |
+| Potholes found | 33 (23%) | 44 (31%) | 70 (42%) | 71 (43%) |
+| Wrong boxes | 282 | 246 | 109 | 88 |
+| Pothole-free photos with a false alarm | 26.0% | 22.2% | none in the set | none in the set |
+
+- The vehicle camera photos alone point to a real gain, but judging by them alone was not the rule.
+- DataCluster can't settle it: one shooting session holds 123 of its 166 potholes, and there the smooth way found 47 against 49.
+- With the labels as published, on all photos: average gain +0.020, range -0.014 to 0.044. With `gentle`: +0.019, range -0.064 to 0.045. Both point the same way and neither is certain.
+- The true boxes are one reviewer's judgement (Claude), and only clear potholes were kept, which favours big and near ones. So use the figures to compare the two ways, not as the detector's accuracy.
+- These photos are now used up for this question. The app was not changed.
+
+All numbers: `smooth_test.json`.
