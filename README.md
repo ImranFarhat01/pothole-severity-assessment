@@ -203,6 +203,7 @@ An earlier test assumed fewer false alarms and gave 62% to 78%, which was too ki
 | Retrained detector, finding each pothole | 1,541 test photos (RDD2022 India), places kept apart from training, average of 3 trainings | AP50 0.357, precision 0.46, recall 0.38, F1 0.42 |
 | Telling whether a photo has a pothole, same detector | Same photos | 77% of pothole photos caught, 6% false alarms on the others |
 | Second detector against the retrained one, on new Indian photos | 1,625 test photos (RoadAb-India, many taken on foot), 512 potholes, average of 3 trainings each | AP50 0.109 against 0.050 (gain 0.059, 95% range 0.035 to 0.087). Recall 0.26, precision 0.17 |
+| App detector, with big photos shrunk more smoothly first | 896 new Indian photos from two sets, 307 potholes | Did not pass: AP50 gain 0.036, 95% range -0.027 to 0.070. The app uses it anyway, because it was better on average, but the gain is not proven: [details](pothole_detector_retraining/README_SMOOTH.md) |
 | Same two detectors, counted along a drive | 24 Brazilian highway recordings, 195 potholes | 82% of potholes found against 42%, but 14.6 false alarms per km against 4.9 |
 | Retrained detector without Indian Roads in its training, tested on that dataset | 1,898 photos (Indian Roads) | Almost complete failure: AP50 0.019, 4% of pothole photos caught |
 | Distance formula, with the camera measured | 2,793 car photos with laser scans (RSRD, China) | Typical error 4.7%, or 1.4% with a tilt correction |

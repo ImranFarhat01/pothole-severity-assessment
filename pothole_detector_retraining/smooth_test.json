@@ -1,0 +1,563 @@
+{
+ "app, main": {
+  "gain": {
+   "average": 0.0358,
+   "ci95": [
+    -0.0267,
+    0.0697
+   ],
+   "sets": [
+    {
+     "gain": 0.0302,
+     "ci95": [
+      0.0011,
+      0.0555
+     ]
+    },
+    {
+     "gain": 0.0414,
+     "ci95": [
+      -0.0808,
+      0.1077
+     ]
+    }
+   ]
+  },
+  "more_false_alarms": -0.0381,
+  "scores": {
+   "CMIRD, now": {
+    "images": 817,
+    "images_with_potholes": 109,
+    "true_potholes": 141,
+    "true_positives": 33,
+    "false_positives": 282,
+    "ap": 0.0937,
+    "precision": 0.1048,
+    "recall": 0.234,
+    "f1": 0.1447,
+    "image_recall": 0.4954,
+    "false_alarm_rate": 0.2599,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 67,
+      "recall": 0.1642
+     },
+     "0.5% to 2%": {
+      "potholes": 46,
+      "recall": 0.2826
+     },
+     "over 2%": {
+      "potholes": 28,
+      "recall": 0.3214
+     }
+    }
+   },
+   "CMIRD, smooth": {
+    "images": 817,
+    "images_with_potholes": 109,
+    "true_potholes": 141,
+    "true_positives": 44,
+    "false_positives": 246,
+    "ap": 0.1238,
+    "precision": 0.1517,
+    "recall": 0.3121,
+    "f1": 0.2042,
+    "image_recall": 0.578,
+    "false_alarm_rate": 0.2218,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 67,
+      "recall": 0.1791
+     },
+     "0.5% to 2%": {
+      "potholes": 46,
+      "recall": 0.4348
+     },
+     "over 2%": {
+      "potholes": 28,
+      "recall": 0.4286
+     }
+    }
+   },
+   "DataCluster, now": {
+    "images": 79,
+    "images_with_potholes": 79,
+    "true_potholes": 166,
+    "true_positives": 70,
+    "false_positives": 109,
+    "ap": 0.3498,
+    "precision": 0.3911,
+    "recall": 0.4217,
+    "f1": 0.4058,
+    "image_recall": 0.9114,
+    "false_alarm_rate": null,
+    "groups": 13,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 12,
+      "recall": 0.1667
+     },
+     "0.5% to 2%": {
+      "potholes": 53,
+      "recall": 0.4528
+     },
+     "over 2%": {
+      "potholes": 101,
+      "recall": 0.4356
+     }
+    }
+   },
+   "DataCluster, smooth": {
+    "images": 79,
+    "images_with_potholes": 79,
+    "true_potholes": 166,
+    "true_positives": 71,
+    "false_positives": 88,
+    "ap": 0.3912,
+    "precision": 0.4465,
+    "recall": 0.4277,
+    "f1": 0.4369,
+    "image_recall": 0.9494,
+    "false_alarm_rate": null,
+    "groups": 13,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 12,
+      "recall": 0.25
+     },
+     "0.5% to 2%": {
+      "potholes": 53,
+      "recall": 0.4151
+     },
+     "over 2%": {
+      "potholes": 101,
+      "recall": 0.4554
+     }
+    }
+   }
+  }
+ },
+ "gentle, main": {
+  "gain": {
+   "average": 0.0192,
+   "ci95": [
+    -0.0644,
+    0.0448
+   ],
+   "sets": [
+    {
+     "gain": 0.0123,
+     "ci95": [
+      -0.0095,
+      0.0508
+     ]
+    },
+    {
+     "gain": 0.0262,
+     "ci95": [
+      -0.1409,
+      0.0565
+     ]
+    }
+   ]
+  },
+  "more_false_alarms": -0.0014,
+  "scores": {
+   "CMIRD, now": {
+    "images": 817,
+    "images_with_potholes": 109,
+    "true_potholes": 141,
+    "true_positives": 7,
+    "false_positives": 73,
+    "ap": 0.0348,
+    "precision": 0.0875,
+    "recall": 0.0496,
+    "f1": 0.0633,
+    "image_recall": 0.1835,
+    "false_alarm_rate": 0.0692,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 67,
+      "recall": 0.0149
+     },
+     "0.5% to 2%": {
+      "potholes": 46,
+      "recall": 0.0652
+     },
+     "over 2%": {
+      "potholes": 28,
+      "recall": 0.1071
+     }
+    }
+   },
+   "CMIRD, smooth": {
+    "images": 817,
+    "images_with_potholes": 109,
+    "true_potholes": 141,
+    "true_positives": 10,
+    "false_positives": 83,
+    "ap": 0.0471,
+    "precision": 0.1075,
+    "recall": 0.0709,
+    "f1": 0.0855,
+    "image_recall": 0.2569,
+    "false_alarm_rate": 0.0678,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 67,
+      "recall": 0.0299
+     },
+     "0.5% to 2%": {
+      "potholes": 46,
+      "recall": 0.087
+     },
+     "over 2%": {
+      "potholes": 28,
+      "recall": 0.1429
+     }
+    }
+   },
+   "DataCluster, now": {
+    "images": 79,
+    "images_with_potholes": 79,
+    "true_potholes": 166,
+    "true_positives": 38,
+    "false_positives": 102,
+    "ap": 0.1547,
+    "precision": 0.2714,
+    "recall": 0.2289,
+    "f1": 0.2484,
+    "image_recall": 0.8481,
+    "false_alarm_rate": null,
+    "groups": 13,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 12,
+      "recall": 0.0
+     },
+     "0.5% to 2%": {
+      "potholes": 53,
+      "recall": 0.1132
+     },
+     "over 2%": {
+      "potholes": 101,
+      "recall": 0.3168
+     }
+    }
+   },
+   "DataCluster, smooth": {
+    "images": 79,
+    "images_with_potholes": 79,
+    "true_potholes": 166,
+    "true_positives": 40,
+    "false_positives": 90,
+    "ap": 0.1809,
+    "precision": 0.3077,
+    "recall": 0.241,
+    "f1": 0.2703,
+    "image_recall": 0.8608,
+    "false_alarm_rate": null,
+    "groups": 13,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 12,
+      "recall": 0.0
+     },
+     "0.5% to 2%": {
+      "potholes": 53,
+      "recall": 0.1509
+     },
+     "over 2%": {
+      "potholes": 101,
+      "recall": 0.3168
+     }
+    }
+   }
+  }
+ },
+ "app, as published": {
+  "gain": {
+   "average": 0.0195,
+   "ci95": [
+    -0.0135,
+    0.0439
+   ],
+   "sets": [
+    {
+     "gain": 0.0159,
+     "ci95": [
+      0.0051,
+      0.026
+     ]
+    },
+    {
+     "gain": 0.0231,
+     "ci95": [
+      -0.0428,
+      0.0706
+     ]
+    }
+   ]
+  },
+  "more_false_alarms": -0.0381,
+  "scores": {
+   "CMIRD, now": {
+    "images": 1085,
+    "images_with_potholes": 377,
+    "true_potholes": 584,
+    "true_positives": 57,
+    "false_positives": 396,
+    "ap": 0.045,
+    "precision": 0.1258,
+    "recall": 0.0976,
+    "f1": 0.1099,
+    "image_recall": 0.4218,
+    "false_alarm_rate": 0.2599,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 300,
+      "recall": 0.0667
+     },
+     "0.5% to 2%": {
+      "potholes": 184,
+      "recall": 0.125
+     },
+     "over 2%": {
+      "potholes": 100,
+      "recall": 0.14
+     }
+    }
+   },
+   "CMIRD, smooth": {
+    "images": 1085,
+    "images_with_potholes": 377,
+    "true_potholes": 584,
+    "true_positives": 73,
+    "false_positives": 369,
+    "ap": 0.0609,
+    "precision": 0.1652,
+    "recall": 0.125,
+    "f1": 0.1423,
+    "image_recall": 0.4403,
+    "false_alarm_rate": 0.2218,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 300,
+      "recall": 0.0633
+     },
+     "0.5% to 2%": {
+      "potholes": 184,
+      "recall": 0.1848
+     },
+     "over 2%": {
+      "potholes": 100,
+      "recall": 0.2
+     }
+    }
+   },
+   "DataCluster, now": {
+    "images": 112,
+    "images_with_potholes": 112,
+    "true_potholes": 296,
+    "true_positives": 90,
+    "false_positives": 146,
+    "ap": 0.2605,
+    "precision": 0.3814,
+    "recall": 0.3041,
+    "f1": 0.3383,
+    "image_recall": 0.8929,
+    "false_alarm_rate": null,
+    "groups": 23,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 82,
+      "recall": 0.0244
+     },
+     "0.5% to 2%": {
+      "potholes": 77,
+      "recall": 0.3896
+     },
+     "over 2%": {
+      "potholes": 137,
+      "recall": 0.4234
+     }
+    }
+   },
+   "DataCluster, smooth": {
+    "images": 112,
+    "images_with_potholes": 112,
+    "true_potholes": 296,
+    "true_positives": 95,
+    "false_positives": 126,
+    "ap": 0.2836,
+    "precision": 0.4299,
+    "recall": 0.3209,
+    "f1": 0.3675,
+    "image_recall": 0.9196,
+    "false_alarm_rate": null,
+    "groups": 23,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 82,
+      "recall": 0.061
+     },
+     "0.5% to 2%": {
+      "potholes": 77,
+      "recall": 0.4026
+     },
+     "over 2%": {
+      "potholes": 137,
+      "recall": 0.4307
+     }
+    }
+   }
+  }
+ },
+ "gentle, as published": {
+  "gain": {
+   "average": 0.0184,
+   "ci95": [
+    -0.0092,
+    0.0434
+   ],
+   "sets": [
+    {
+     "gain": 0.0046,
+     "ci95": [
+      -0.0052,
+      0.0159
+     ]
+    },
+    {
+     "gain": 0.0323,
+     "ci95": [
+      -0.0243,
+      0.0798
+     ]
+    }
+   ]
+  },
+  "more_false_alarms": -0.0014,
+  "scores": {
+   "CMIRD, now": {
+    "images": 1085,
+    "images_with_potholes": 377,
+    "true_potholes": 584,
+    "true_positives": 16,
+    "false_positives": 102,
+    "ap": 0.02,
+    "precision": 0.1356,
+    "recall": 0.0274,
+    "f1": 0.0456,
+    "image_recall": 0.1485,
+    "false_alarm_rate": 0.0692,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 300,
+      "recall": 0.0033
+     },
+     "0.5% to 2%": {
+      "potholes": 184,
+      "recall": 0.0435
+     },
+     "over 2%": {
+      "potholes": 100,
+      "recall": 0.07
+     }
+    }
+   },
+   "CMIRD, smooth": {
+    "images": 1085,
+    "images_with_potholes": 377,
+    "true_potholes": 584,
+    "true_positives": 21,
+    "false_positives": 120,
+    "ap": 0.0246,
+    "precision": 0.1489,
+    "recall": 0.036,
+    "f1": 0.0579,
+    "image_recall": 0.1883,
+    "false_alarm_rate": 0.0678,
+    "groups": 24,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 300,
+      "recall": 0.0133
+     },
+     "0.5% to 2%": {
+      "potholes": 184,
+      "recall": 0.0489
+     },
+     "over 2%": {
+      "potholes": 100,
+      "recall": 0.08
+     }
+    }
+   },
+   "DataCluster, now": {
+    "images": 112,
+    "images_with_potholes": 112,
+    "true_potholes": 296,
+    "true_positives": 50,
+    "false_positives": 140,
+    "ap": 0.1134,
+    "precision": 0.2632,
+    "recall": 0.1689,
+    "f1": 0.2058,
+    "image_recall": 0.8214,
+    "false_alarm_rate": null,
+    "groups": 23,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 82,
+      "recall": 0.0
+     },
+     "0.5% to 2%": {
+      "potholes": 77,
+      "recall": 0.0909
+     },
+     "over 2%": {
+      "potholes": 137,
+      "recall": 0.3139
+     }
+    }
+   },
+   "DataCluster, smooth": {
+    "images": 112,
+    "images_with_potholes": 112,
+    "true_potholes": 296,
+    "true_positives": 54,
+    "false_positives": 126,
+    "ap": 0.1457,
+    "precision": 0.3,
+    "recall": 0.1824,
+    "f1": 0.2269,
+    "image_recall": 0.8571,
+    "false_alarm_rate": null,
+    "groups": 23,
+    "recall_by_size": {
+     "under 0.5% of image": {
+      "potholes": 82,
+      "recall": 0.0
+     },
+     "0.5% to 2%": {
+      "potholes": 77,
+      "recall": 0.1299
+     },
+     "over 2%": {
+      "potholes": 137,
+      "recall": 0.3212
+     }
+    }
+   }
+  }
+ },
+ "passed": false
+}
