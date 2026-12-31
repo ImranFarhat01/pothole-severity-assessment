@@ -111,8 +111,17 @@ def choices(work):
 WAYS = [F.way(m, True) for m in F.OLD] + list(F.NEW)
 
 
+def full_precision():
+    """Some processors make OpenVINO round to 16 bits by itself, which moves confidences by up to 0.017."""
+    import openvino as ov
+    compile_model = ov.Core.compile_model
+    ov.Core.compile_model = lambda self, model, device_name=None, config=None: compile_model(
+        self, model, device_name, {**(config or {}), "INFERENCE_PRECISION_HINT": ov.Type.f32})
+
+
 def detect(work, model):
     from second import predict
+    full_precision()
     whole = model in F.OLD
     name = F.way(model, True) if whole else model
     assert run.sha(work / "models" / f"{model}.pt") == choices(work)[name]["sha256"], "not the model that was tested"
