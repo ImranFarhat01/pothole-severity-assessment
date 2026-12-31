@@ -5,7 +5,7 @@ Until now false alarms per km were counted only on Brazilian highways ([README_S
 ## Rules, fixed on 31 December 2026 before any detector saw these photos
 
 - **Photos:** public street photos from [Mapillary](https://www.mapillary.com) (CC BY-SA 4.0), taken with a 360 degree GoPro on a car roof. 131 of the 18,130 candidate roads have such photos along at least half their length.
-- **Road pieces:** one random piece of about 300 m from each road, from one drive, with 4 to 16 m between photos. Two roads had no such piece that did not overlap another, a photo looked at earlier, or a gap. Two more were left out because the camera sat on a motorcycle, so its height and tilt differ. Left: 125 roads, 3,484 photos, 38.2 km, 21 blocks, 2020 to 2022 (`splits/village_photos.csv`).
+- **Road pieces:** one random piece of about 300 m from each road, from one drive, with 4 to 16 m between photos. Two roads had no such piece that did not overlap another, a photo looked at earlier, or a gap. Two more were left out because the camera sat on a motorcycle, so its height and tilt differ. Left: 125 roads, 3,485 photos, 38.2 km, 21 blocks, 2020 to 2022 (`splits/village_photos.csv`).
 - **Seen before:** Claude looked at 96 other photos of these roads, and at one photo per piece to find the direction of travel. No detector was run on any of them.
 - **Forward view:** cut out of each 360 degree photo, 1,280 x 720 pixels, 75 degrees wide, looking 10 degrees down. About the sharpness of the original.
 - **Detectors:** the three `halves-india` runs (new) and the three `gentle` runs (old, whole photo), each with the confidence and overlap locked on validation photos. Every number is the average of three runs.
