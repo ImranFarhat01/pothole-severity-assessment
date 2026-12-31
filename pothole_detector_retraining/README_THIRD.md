@@ -55,6 +55,6 @@ One pothole can be in both halves of a photo and is then counted twice. Links an
 
 **Village photos** (`splits/third_village.json`): 8,169 forward and backward views from the training blocks were searched with the second detector. The 300 best (at most 150 per road) were judged by eye by Claude, three were left out. Training has 220 photos from which 190 real potholes come. Things the detector wrongly took for a pothole, such as shadows, goats, painted stones and the car's own roof, stay in as examples of what is not one. 267 unclear places are painted grey. The other 77 photos, with 47 potholes, are validation: all photos of roads 870259, 876305 and 869761.
 
-**Limits:** these potholes were all found by the second detector first, so the ones it misses completely are hardly in the training. No check for the same place seen in two sources was made in this round, except that no test road or test photo is in the training list.
+**Limits:** nearly all of these potholes were found by the second detector first, so the ones it misses completely are hardly in the training. No check for the same place seen in two sources was made in this round, except that no test road or test photo is in the training list.
 
 Photos: Mapillary contributors, CC BY-SA 4.0. They are not stored here, only their numbers.
