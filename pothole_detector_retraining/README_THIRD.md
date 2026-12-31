@@ -38,4 +38,23 @@ The second detector found only 3 or 4 of 26 potholes marked by eye on village ro
 
 **Known limits:** one judge, an AI, marks the potholes. A few photographers took nearly all photos, and one of them also took most of the training ones. The view is cut out of a 360 degree photo from a car roof, so it is higher and softer than a dashcam. The test says how well the detector works on such photos, not on every camera.
 
+## Training set, fixed on 31 December 2026 before training
+
+| Source | Training pictures | Potholes | Patches | Validation pictures |
+| --- | ---: | ---: | ---: | ---: |
+| RDD2022 India, old training and test part | 6,935 | 2,875 | 0 | 771 |
+| Brazil training part (halves) | 2,047 | 418 | 1,739 | 1,400 |
+| Brazil test part, a selection (halves) | 915 | 501 | 534 | 0 |
+| RoadAb-India | 1,871 | 547 | 0 | 0 |
+| Turkish clips, road squares | 2,454 | 1,688 | 0 | 0 |
+| Licensed Indian photos of the second round (`splits/india.csv`) | 871 | 379 | 0 | 0 |
+| Mapillary village photos (halves, those with a pothole three times) | 772 | 783 | 0 | 154 |
+| **All** | **15,865** | **7,191** | **2,273** | **2,325** |
+
+One pothole can be in both halves of a photo and is then counted twice. Links and licences of the older sources are in README_SECOND.md and README_VIDEO.md.
+
+**Village photos** (`splits/third_village.json`): 8,169 forward and backward views from the training blocks were searched with the second detector. The 300 best (at most 150 per road) were judged by eye by Claude, three were left out. Training has 220 photos from which 190 real potholes come. Things the detector wrongly took for a pothole, such as shadows, goats, painted stones and the car's own roof, stay in as examples of what is not one. 267 unclear places are painted grey. The other 77 photos, with 47 potholes, are validation: all photos of roads 870259, 876305 and 869761.
+
+**Limits:** these potholes were all found by the second detector first, so the ones it misses completely are hardly in the training. No check for the same place seen in two sources was made in this round, except that no test road or test photo is in the training list.
+
 Photos: Mapillary contributors, CC BY-SA 4.0. They are not stored here, only their numbers.
