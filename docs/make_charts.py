@@ -103,22 +103,25 @@ def detector():
 def village():
     first = json.loads((ROOT / "village_access/results/ranking_test.json").read_text())["results"].values()
     rerun = json.loads((ROOT / "village_access/results/measured_rates_test.json").read_text())["results"].values()
+    fields = json.loads((ROOT / "village_access/results/village_test.json").read_text())["results"].values()
+    why = json.loads((ROOT / "village_access/results/village_why.json").read_text())["results"].values()
     rows = [("Pothole size errors only", first, "size error", GREY),
             ("All errors, false alarms assumed", first, "camera (primary)", GREY),
-            ("All errors measured, retrained detector", rerun, "old", ORANGE),
-            ("All errors measured, second detector", rerun, "new", ORANGE),
-            ("No camera, people cut off only", rerun, "people only", GREY),
+            ("Second detector, highway error rates", rerun, "new", ORANGE),
+            ("Second detector, village road error rates", fields, "new", ORANGE),
+            ("No camera, people cut off only", fields, "people only", GREY),
+            ("No camera, people x road length", why, "people x length", GREY),
             ("Another road map, no camera errors", first, "wrong map only", GREY)][::-1]
-    figure, axes = titled((8, 4.2), "The camera is not good enough to choose which road to repair first",
+    figure, axes = titled((8, 4.8), "The camera is not good enough to choose which road to repair first",
                           "Share of the top 5 roads that stays the same. Simulated potholes on real roads, range over all cases")
     for place, (_, cases, key, colour) in enumerate(rows):
         shares = [100 * case["same_top5"][key][0] for case in cases]
         axes.barh(place, max(shares) - min(shares), left=min(shares), height=0.42, color=colour)
         axes.text(102, place, f"{whole(min(shares))} to {whole(max(shares))}%", va="center")
     axes.axvline(80, color=SOFT, linewidth=1.5, linestyle=(0, (6, 4)), zorder=0)
-    axes.text(79, 5.55, "needed, 80%", color=SOFT, fontsize=9.5, ha="right")
+    axes.text(79, 6.55, "needed, 80%", color=SOFT, fontsize=9.5, ha="right")
     axes.set_yticks(range(len(rows)), [row[0] for row in rows])
-    axes.set(xlim=(0, 118), ylim=(-0.5, 5.9), xlabel="Same top 5 roads as a perfect measurement (%)")
+    axes.set(xlim=(0, 118), ylim=(-0.5, 6.9), xlabel="Same top 5 roads as a perfect measurement (%)")
     axes.set_xticks(range(0, 101, 20))
     axes.tick_params(axis="y", length=0)
     save(figure, "result_village.png")

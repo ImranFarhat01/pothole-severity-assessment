@@ -23,7 +23,7 @@ Developed as part of the EPICS project at VIT Bhopal.
 | Can it measure depth from one photo? | No. The app marks that 3D view as an illustration |
 | Can it measure depth from a video? | Often, with a typical error of about half a centimetre on German roads, but a few answers are far off. Phone and dashcam videos are untested |
 | Can phone shaking show potholes? | Partly, on repeat drives of one route. About half of its alarms are wrong |
-| Can it choose which village road to repair first? | Not yet. False alarms change the choice too much |
+| Can it choose which village road to repair first? | Not yet. Missed potholes and false alarms change the choice too much |
 
 ## Architecture
 
@@ -104,14 +104,14 @@ Code: `video_potholes.py`, `measure_video.py` and `depth_validation/video_depth.
 flowchart TB
     roads["18,130 real village roads<br/>and the people who have<br/>no other way out"] --> made["Simulated potholes<br/>on those roads"]
     errors["Real size errors of<br/>78 potholes, camera<br/>against laser"] --> camera
-    rates["Real misses and false<br/>alarms per km, 24<br/>highway recordings"] --> camera
+    rates["Real misses and false<br/>alarms per km, 38 km<br/>of village roads"] --> camera
     made --> truth["Perfect<br/>measurement"]
     made --> camera["What the camera<br/>would report"]
     truth --> top1["5 neediest roads<br/>in each block"]
     camera --> top2["5 neediest roads<br/>in each block"]
     top1 --> same{{"Are they the same roads,<br/>at least 80% of the time?"}}
     top2 --> same
-    same -- "only 28% to 66%" --> fail["Not good enough yet"]
+    same -- "only 36% to 71%" --> fail["Not good enough yet"]
 
     class roads,errors,rates input
     class made,truth,camera,top1,top2,same study
@@ -189,11 +189,11 @@ The app can now do this from a video, and says "not sure" when it cannot tell. T
 
 ### Choosing which village road to repair first
 
-Our measured errors were put into a ranking of real roads in Madhya Pradesh, with simulated potholes. Errors in pothole size hardly change the choice. False alarms change it a lot: with the rates counted on real drives, only 28% to 66% of the top 5 roads stay the same, and we needed 80%. That is not clearly better than ignoring the camera and using only the number of people cut off, except on roads with very many potholes.
+Our measured errors were put into a ranking of real roads in Madhya Pradesh, with simulated potholes. Errors in pothole size hardly change the choice. Missed potholes and false alarms change it a lot: with the rates counted on real village roads, only 36% to 71% of the top 5 roads stay the same, and we needed 80%. A free plan without any camera, people cut off x road length, does about as well: 45% to 66%.
 
-<img src="docs/images/result_village.png" alt="Same top 5 roads: size errors only 91 to 98 percent, all errors with assumed false alarms 62 to 78, measured with the retrained detector 30 to 69, with the second detector 28 to 66, people cut off only 39 to 54, another road map 27 to 30. 80 percent was needed" width="760">
+<img src="docs/images/result_village.png" alt="Same top 5 roads: size errors only 91 to 98 percent, all errors with assumed false alarms 62 to 78, second detector with highway error rates 28 to 66, with village road error rates 36 to 71, people cut off only 39 to 54, people times road length 45 to 66, another road map 27 to 30. 80 percent was needed" width="760">
 
-An earlier test assumed fewer false alarms and gave 62% to 78%, which was too kind. False alarms would have to fall about 30 to 100 times. The road map matters even more than the camera. Details: [village_access/README.md](village_access/README.md).
+Two earlier tests gave 62% to 78% (false alarms assumed, too kind) and 28% to 66% (rates from Brazilian highways). On village roads the detector is quiet but finds only about 1 in 8 potholes, so finding more of them matters most now. The road map matters even more than the camera. Details: [village_access/README.md](village_access/README.md).
 
 ### All results
 
@@ -215,7 +215,7 @@ An earlier test assumed fewer false alarms and gave 62% to 78%, which was too ki
 | Depth formula, given the true size | 8 clear potholes with laser depth (RSRD) | Error 0.94 cm, no better than a plain guess (0.86 cm) |
 | Depth from several photos of a moving car | 62 potholes with laser depth (CARD, 5 held-out roads) | Median error 0.52 cm, against 1.00 cm for a plain guess. 51 of 62 answered |
 | Same, with "not sure" allowed | 20 potholes with laser depth (CARD, 16 other roads) | Median error 0.41 cm, against 1.58 cm for a plain guess. 12 of 20 answered, 2 of them off by more than 1.2 cm |
-| Choosing which village road to repair first, with measured false alarms | Simulated potholes on 18,130 real roads | Not good enough: 28% to 66% of the top 5 roads stay the same, 80% was needed. An earlier test that assumed fewer false alarms gave 62% to 78% |
+| Choosing which village road to repair first, with rates measured on village roads | Simulated potholes on 18,130 real roads | Not good enough: 36% to 71% of the top 5 roads stay the same, 80% was needed. Earlier tests: 28% to 66% with highway rates, 62% to 78% with assumed ones |
 | Depth and severity from one photo | See the rows above | Not supported. The app labels its 3D view of a photo as an illustration and gives no severity |
 
 <details>
@@ -229,7 +229,7 @@ An earlier test assumed fewer false alarms and gave 62% to 78%, which was too ki
 - The app's own detector scored precision 0.60, recall 0.55 and F1 0.57 on 153 images, with a looser match (IoU 0.35). Its training list is lost and it probably saw some of the photos used later, so these numbers are not a fair test and can't be compared with the retrained one. All of those 153 images contain potholes.
 - The retrained detector's full test, with ranges and every recipe tried, is in [pothole_detector_retraining/README.md](pothole_detector_retraining/README.md).
 - The second detector was built after an earlier version failed its own rule on validation photos. That failure and every rule are in [README_SECOND.md](pothole_detector_retraining/README_SECOND.md). The Brazilian drives come from the same dataset as part of its training.
-- The village road result is uncertain. The false alarm rates come from only 24 recordings, so in a single setting the match could be as low as 24% or as high as 90%.
+- The village road result is uncertain. The share of potholes found rests on 26 marked potholes, 17 of them in one block, so in a single setting the match could be as low as 31% or as high as 83%.
 - Depth from several photos needs the camera's height, a known pothole position and sharp photos. It was not tested on phone video, and cannot tell a hole from a flat patch reliably. In the 16-road test the gain over the plain guess is not certain, because the 95% range includes zero.
 - `multimodal_fusion_pipeline/` reports 91.10% tier agreement and 0.1758 cm error. These compare a model with the formula that made its labels, using sensor inputs simulated from that formula. They are not accuracy on real potholes.
 
@@ -241,7 +241,7 @@ An earlier test assumed fewer false alarms and gave 62% to 78%, which was too ki
 - **It gives no severity.** Severity needs a dependable depth. One photo cannot give any, and depth from a video is not sure enough yet.
 - **Sizes need your camera's settings.** Without the real height, tilt and lens, width and length are only guesses.
 - **It cannot choose repairs.** The road ranking did not pass our own rule, and it uses simulated potholes.
-- **It has not been tested on Indian village roads.** Depth and size were checked on German and Chinese roads, shaking on one route in the USA, and false alarms per km on Brazilian highways.
+- **It is hardly tested on Indian village roads.** Only the detectors were, on 38 km of street photos, and they missed most potholes. Depth and size were checked on German and Chinese roads, and shaking on one route in the USA.
 
 ## Features
 
@@ -306,6 +306,7 @@ python vibration_detection/leave_one_trip_out.py
 python vibration_detection/robustness_checks.py
 python village_access/ranking_test.py          # about 2 minutes
 python village_access/measured_rates_test.py   # about 2 minutes
+python village_access/village_test.py          # under 1 minute
 python docs/make_charts.py                     # redraws the charts above
 ```
 

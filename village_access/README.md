@@ -6,7 +6,7 @@ Need of a road = damage on it x people for whom it is the only way out. The test
 
 ## Result
 
-**By our own rule, the camera is not good enough to choose the roads.** It needed the same top 5 in at least 80% of picks in all six cases. The first test gave 62% to 78%. With false alarms measured on real drives it is much worse: **28% to 66%**, see the rerun below.
+**By our own rule, the camera is not good enough to choose the roads.** It needed the same top 5 in at least 80% of picks in all six cases. The first test gave 62% to 78%. With detector rates measured on real drives it is worse: 28% to 66% with rates from Brazilian highways, and **36% to 71% with rates from real village roads**, the most relevant of the three. See the two reruns below. **A free plan without any camera, people cut off x road length, does about as well (45% to 66%).**
 
 First test, with detector rates from single photos:
 
@@ -57,6 +57,41 @@ Checked afterwards (`results/measured_rates_why.json`), new detector, 5 m per ph
 
 So false alarms must fall about 30 times if roads have 5 or more potholes per km, and about 100 times or more if they have only 1. This assumes the detector still finds 82% of potholes, which a stricter detector would not.
 
+## Rerun with rates from real village roads
+
+The detectors were later run on 38.2 km of village roads in Madhya Pradesh ([README_VILLAGE.md](../pothole_detector_retraining/README_VILLAGE.md)). The rules were pushed before this ranking was run (PLAN.md, last section), but the rates themselves were already known. It was run once.
+
+| | First test | Brazil rates, new detector | **Village rates, new detector** | Village rates, old detector | People only (village rerun) |
+|---|---|---|---|---|---|
+| Potholes found | 38% | 82% | **13%** (3 or 4 of 26) | 4% (1 of 26) | none |
+| False alarms per km | 0.44 to 8.8 | 14.6 or 22.1 | **1.6 or 2.1** | 2.0 or 2.4 | none |
+| **Same top 5** | 62 to 78% | 28 to 66% | **36 to 71%** | 31 to 56% | 39 to 54% |
+| **Need missed** | 5 to 17% | 14 to 57% | **10 to 46%** | 22 to 54% | 23 to 43% |
+
+The two false alarm rates leave unclear alarms out, or count them as wrong. The ranges cover both and all six cases. The marks are few and close together, so the share found is drawn from a wide range (about 2 to 40%, average 16%).
+
+| Rule, needed in all 12 settings | Answer |
+|---|---|
+| New detector good enough to choose the roads | **No**, fails in all 12 |
+| New detector clearly better than using people only | **No**, clear in 2 of 12, both with 20 potholes per km |
+| New detector clearly better than the old one for this job | **No**, clear in none. It is better on average in all 12 |
+
+With false alarms spread almost evenly between roads the new detector gets 45 to 77%, which also fails.
+
+Checked afterwards (`results/village_why.json`), unclear alarms left out:
+
+| Same top 5 | 1 pothole per km | 5 per km | 20 per km |
+|---|---|---|---|
+| New detector as measured | 37 to 44% | 52 to 56% | 68 to 73% |
+| **No camera: people cut off x road length** | **45 to 59%** | **46 to 65%** | **46 to 66%** |
+| Without any false alarms | 52 to 58% | 69 to 74% | 81 to 83% |
+| Finds 82% of potholes, same false alarms | 54 to 57% | 77 to 78% | 87% |
+| Finds 82%, half the false alarms | 64 to 65% | 83% | 88 to 89% |
+| Finds 82%, a fifth of the false alarms | 74 to 75% | 86 to 87% | 88 to 90% |
+
+- **"People only" was too weak a plan to compare with.** A longer road has more potholes, and road length is free to know. Against people x length, the camera missed clearly less need in none of the six cases, and clearly more in one. This is partly built in, because the simulation puts potholes on roads in proportion to length. We should have compared with it from the start, so "better than people only" anywhere on this page is not enough to show that a camera helps.
+- **On village roads the main problem is now missed potholes, not false alarms.** With 5 or more potholes per km, finding 82% and halving the false alarms would be enough. With only 1 per km, even a fifth of the false alarms is not.
+
 ## What drives it
 
 These checks belong to the first test.
@@ -106,8 +141,9 @@ Numbers: `results/map_check.json`.
 - No real pothole positions on these roads were found. How many potholes they have, and how uneven that is, are assumptions, so six cases are shown.
 - The sizes come from German roads, with boxes drawn by people and the camera measured from the laser. Our own boxes would be worse.
 - In the first test, detector rates come from single photos and false alarms are tied to the number of potholes, because precision is held constant. That is too kind where potholes are few. The rerun removes this.
-- The rerun's rates come from Brazilian highways, from the same dataset as part of the new detector's training. Indian village roads would probably be harder. Nobody has measured the rates there.
-- How uneven false alarms are between roads is estimated from the spread between those 24 recordings, and matters a lot (table above). Missed potholes are assumed random, not tied to size.
+- The first rerun's rates come from Brazilian highways, from the same dataset as part of the new detector's training.
+- The village rates rest on one judge (an AI), 26 marked potholes of which 17 are in one block, roads that somebody happened to photograph, and a higher, softer camera than a phone behind a windscreen. The wide range for the share found does not fully cover this.
+- How uneven false alarms are between roads is estimated from 24 recordings (Brazil) or 125 road pieces of 300 m (village), probably too uneven, and matters a lot. Missed potholes are assumed random, not tied to size.
 - The depth step was not rerun with these rates.
 - People cut off comes from one map, and no map here is reliable for single villages, see below. A pothole counts for everyone the road cuts off, wherever it sits.
 
@@ -120,6 +156,8 @@ python village_access/ranking_test.py    # about 2 minutes
 python village_access/weak_points.py     # about 1 minute
 python village_access/measured_rates_test.py    # about 2 minutes
 python village_access/measured_rates_why.py     # about 1 minute
+python village_access/village_test.py     # under 1 minute, rates from village_rates.py
+python village_access/village_why.py      # under 1 minute
 python village_access/depth_test.py      # about 2 minutes
 python village_access/depth_why.py       # about 2 minutes
 python -m pytest tests/test_village_ranking.py
@@ -127,4 +165,4 @@ python -m pytest tests/test_village_ranking.py
 
 ## Data credit
 
-`results/candidate_roads.csv` is derived from the PMGSY Rural Connectivity Datasets (Ministry of Rural Development, 2022, Government Open Data License of India) and Overture Maps 2026-12-16 (© OpenStreetMap contributors, Overture Maps Foundation, ODbL). Third map: Microsoft Road Detections (ODbL), from the Source Cooperative copy. Pothole sizes: CARD, arXiv 2605.05014, CC BY 4.0.
+`results/candidate_roads.csv` is derived from the PMGSY Rural Connectivity Datasets (Ministry of Rural Development, 2022, Government Open Data License of India) and Overture Maps 2026-12-16 (© OpenStreetMap contributors, Overture Maps Foundation, ODbL). Third map: Microsoft Road Detections (ODbL), from the Source Cooperative copy. Pothole sizes: CARD, arXiv 2605.05014, CC BY 4.0. Village rates: counted on Mapillary photos (CC BY-SA 4.0), none stored here.
